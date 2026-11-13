@@ -36,8 +36,69 @@ function horaLocal(zona) {
 }
 
 function estadoVacio() {
-  return { version: 0, marcas: {}, fichajes: [], traslados: {}, notas: {},
+  return { version: 0, marcas: {}, fichajes: [], traslados: {}, notas: [],
              encargos: [], recuentos: {}, tahona: {}, zuaza: {}, encargosFecha: [], cascadas: {}, nombres: [], proveedores: [], plantilla: {} };
+}
+
+/* ------------------------------------------------------------- las notas
+   Una nota del calendario:
+     { id, texto, fecha, tipo: 'general'|'personal', quien, para, hecha }
+   · fecha es el día en que se puso y NO cambia nunca.
+   · El ARRASTRE es VISUAL: no se copia nada de un día a otro. La pantalla
+     enseña las del día y las pendientes de días anteriores.
+   · Al tickear no se borran: cambia `hecha`.
+   · `quien` es la persona que la escribió (op1, co1, ge1), como en todo lo
+     demás; `para` es el PUESTO destinatario (tienda · coordinacion ·
+     gerencia), igual que el `p` de los encargos. */
+const PUESTOS_VALIDOS = ['tienda', 'coordinacion', 'gerencia'];
+
+function puestoDeId(id) {
+  const s = String(id || '');
+  if (/^ge/.test(s)) return 'gerencia';
+  if (/^co/.test(s)) return 'coordinacion';
+  if (/^op/.test(s)) return 'tienda';
+  return '';
+}
+
+function idNota() {
+  return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+}
+
+/* Lee las notas guardadas: la LISTA de ahora o el objeto por día que se
+   guardaba antes (así las que ya hubiera no se pierden al cambiar). */
+function normalizaNotas(x) {
+  const salida = [];
+  const meter = (n, fecha) => {
+    if (!n || typeof n !== 'object') return;
+    const f = String(fecha || n.fecha || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(f)) return;
+    const texto = String(n.texto || n.t || '').trim().slice(0, 500);
+    if (!texto) return;
+    const tipo = (n.tipo || n.a) === 'personal' ? 'personal' : 'general';
+    let para = String(n.para || n.p || '').slice(0, 20);
+    if (!PUESTOS_VALIDOS.includes(para)) para = tipo === 'personal'
+      ? puestoDeId(n.quien || n.q) : '';
+    salida.push({
+      id: String(n.id || idNota()).slice(0, 40),
+      texto: texto,
+      fecha: f,
+      tipo: tipo,
+      quien: String(n.quien || n.q || '').slice(0, 20),
+      para: para || null,
+      hecha: n.hecha === true,
+      hora: String(n.hora || n.h || '').slice(0, 5),
+      qHecha: n.qHecha ? String(n.qHecha).slice(0, 20) : undefined,
+      hHecha: n.hHecha ? String(n.hHecha).slice(0, 5) : undefined
+    });
+  };
+  if (Array.isArray(x)) {
+    for (const n of x) meter(n);
+  } else if (x && typeof x === 'object') {
+    for (const f of Object.keys(x)) {
+      for (const n of (Array.isArray(x[f]) ? x[f] : [])) meter(n, f);
+    }
+  }
+  return salida;
 }
 
 /* Se queda con los últimos N días y con los fichajes de esos días. */
@@ -57,16 +118,14 @@ function podar(estado, zona) {
   for (const k of Object.keys(estado.traslados || {})) {
     if (k.split('|')[0] >= desde) traslados[k] = estado.traslados[k];
   }
-  /* Las notas son para días FUTUROS, así que no se pueden podar por antigüedad
-     del mismo modo: se guardan las de los últimos 60 días en adelante. */
+  /* Las notas son una LISTA. Las PENDIENTES no caducan nunca: se arrastran
+     para siempre, que es lo que pidió la propiedad. Solo se tiran las hechas
+     cuando ya tienen 60 días: a partir de ahí no le dicen nada a nadie. */
   const limiteNotas = new Date();
   limiteNotas.setDate(limiteNotas.getDate() - 60);
   const desdeNotas = limiteNotas.toLocaleDateString('en-CA',
     { timeZone: zona || 'Europe/Madrid' });
-  const notas = {};
-  for (const f of Object.keys(estado.notas || {})) {
-    if (f >= desdeNotas) notas[f] = estado.notas[f];
-  }
+  const notas = normalizaNotas(estado.notas).filter(n => !n.hecha || n.fecha >= desdeNotas);
   /* Los encargos NO caducan mientras no se hagan: se quitan hasta que alguien
      los cierre. Solo se tiran los ya hechos, pasados 60 días. */
   const encargos = (estado.encargos || []).filter(e => {
@@ -130,7 +189,7 @@ function crearManejador(opciones) {
       marcas: guardado.marcas && typeof guardado.marcas === 'object' ? guardado.marcas : {},
       traslados: guardado.traslados && typeof guardado.traslados === 'object'
         ? guardado.traslados : {},
-      notas: guardado.notas && typeof guardado.notas === 'object' ? guardado.notas : {},
+      notas: normalizaNotas(guardado.notas),
       encargos: Array.isArray(guardado.encargos) ? guardado.encargos : [],
       fichajes: Array.isArray(guardado.fichajes) ? guardado.fichajes : [],
       /* se guardaba, pero aquí se olvidaba: se escribía y no se leía nunca */
@@ -751,47 +810,92 @@ function crearManejador(opciones) {
                                     encargos: podado.encargos } };
     }
 
-    /* -------- añadir una nota al calendario */
+    /* -------- las notas del calendario: crear
+       Una nota es: texto · fecha (el día en que se puso, y NO cambia) · tipo
+       (general o personal) · quien (quien la escribió) · para (el puesto
+       destinatario, solo si es personal) · hecha.
+       El ARRASTRE no se guarda: se calcula al pintar con fecha < día y sin
+       hacer. Así no hay copias y siempre se sabe de cuándo viene. */
     if (ruta.endsWith('/nota') && metodo === 'POST') {
       if (!cuerpo) return { status: 400, body: { ok: false, error: 'falta la nota' } };
-      const fecha = String(cuerpo.fecha || '');
       const texto = String(cuerpo.texto || '').trim().slice(0, 500);
-      const ambito = cuerpo.ambito === 'general' ? 'general' : 'personal';
+      if (!texto) return { status: 400, body: { ok: false, error: 'la nota está vacía' } };
+      const tipo = (cuerpo.tipo === 'personal' || cuerpo.ambito === 'personal')
+        ? 'personal' : 'general';
+      /* una personal SIN destinatario no se guarda: lo pidió la propiedad */
+      const pedido = String(cuerpo.para || '');
+      if (tipo === 'personal' && !PUESTOS_VALIDOS.includes(pedido)) {
+        return { status: 400, body: { ok: false,
+          error: 'una nota personal necesita el puesto destinatario' } };
+      }
+      if (!marca) {
+        return { status: 400, body: { ok: false, error: 'falta quién la escribe' } };
+      }
+      const fecha = String(cuerpo.fecha || dia);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
         return { status: 400, body: { ok: false, error: 'fecha no válida' } };
       }
-      if (!texto) return { status: 400, body: { ok: false, error: 'la nota está vacía' } };
-      if (!marca) return { status: 400, body: { ok: false, error: 'falta quién la escribe' } };
-
       const estado = await leer();
-      if (!estado.notas[fecha]) estado.notas[fecha] = [];
       const nota = {
-        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-        q: marca, t: texto, a: ambito, h: hora
+        id: idNota(),
+        texto: texto,
+        fecha: fecha,
+        tipo: tipo,
+        quien: marca,
+        para: tipo === 'personal' ? pedido : null,
+        hecha: false,
+        hora: hora
       };
-      estado.notas[fecha].push(nota);
+      estado.notas = normalizaNotas(estado.notas).concat([nota]);
       const podado = podar(estado, zona);
       await escribir(podado);
-      return { status: 200, body: { ok: true, version: podado.version, nota: nota,
-                                    notas: podado.notas } };
+      return { status: 200, body: { ok: true, version: podado.version,
+                                    nota: nota, notas: podado.notas } };
     }
 
-    /* -------- borrar una nota */
-    if (ruta.endsWith('/nota-borrar') && metodo === 'POST') {
-      if (!cuerpo || !cuerpo.id) {
-        return { status: 400, body: { ok: false, error: 'falta el id' } };
-      }
+    /* -------- tickear una nota: NO se borra, cambia `hecha`.
+       General: la tickea cualquiera que la vea.
+       Personal: solo el puesto destinatario, y la Jefa. */
+    if (ruta.endsWith('/nota-hecha') && metodo === 'POST') {
+      const id = String((cuerpo && cuerpo.id) || '');
+      if (!id) return { status: 400, body: { ok: false, error: 'falta el id' } };
       const estado = await leer();
-      let borrada = 0;
-      for (const f of Object.keys(estado.notas)) {
-        const antes = estado.notas[f].length;
-        estado.notas[f] = estado.notas[f].filter(n => n.id !== String(cuerpo.id));
-        if (estado.notas[f].length !== antes) { borrada = 1; }
-        if (!estado.notas[f].length) delete estado.notas[f];
+      const lista = normalizaNotas(estado.notas);
+      const n = lista.find(x => x.id === id);
+      if (!n) return { status: 404, body: { ok: false, error: 'no existe esa nota' } };
+      const puesto = puestoDeId(marca);
+      if (n.tipo === 'personal' && puesto !== 'gerencia' && n.para !== puesto) {
+        return { status: 403, body: { ok: false, error: 'esa nota no es de tu puesto' } };
       }
-      if (borrada) await escribir(podar(estado, zona));
-      return { status: 200, body: { ok: true, borrada: borrada,
-                                    notas: podar(estado, zona).notas } };
+      /* se puede deshacer: si alguien tickea sin querer, se destickea */
+      const querer = (cuerpo && typeof cuerpo.hecha === 'boolean')
+        ? cuerpo.hecha === true : !n.hecha;
+      n.hecha = querer;
+      if (querer) { n.qHecha = marca || null; n.hHecha = hora; }
+      else { delete n.qHecha; delete n.hHecha; }
+      estado.notas = lista;
+      const podado = podar(estado, zona);
+      await escribir(podado);
+      return { status: 200, body: { ok: true, version: podado.version,
+                                    nota: n, notas: podado.notas } };
+    }
+
+    /* -------- borrar una nota: solo quien la escribió o la Jefa */
+    if (ruta.endsWith('/nota-borrar') && metodo === 'POST') {
+      const id = String((cuerpo && cuerpo.id) || '');
+      if (!id) return { status: 400, body: { ok: false, error: 'falta el id' } };
+      const estado = await leer();
+      const lista = normalizaNotas(estado.notas);
+      const n = lista.find(x => x.id === id);
+      if (!n) return { status: 404, body: { ok: false, error: 'no existe esa nota' } };
+      if (puestoDeId(marca) !== 'gerencia' && n.quien !== String(marca || '')) {
+        return { status: 403, body: { ok: false,
+          error: 'solo puede borrarla quien la escribió, o la Jefa' } };
+      }
+      estado.notas = lista.filter(x => x.id !== id);
+      const podado = podar(estado, zona);
+      await escribir(podado);
+      return { status: 200, body: { ok: true, borrada: 1, notas: podado.notas } };
     }
 
     /* -------- pasar una tarea a otro día (o dejarla sin día) */

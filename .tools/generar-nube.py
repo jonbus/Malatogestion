@@ -305,20 +305,39 @@ HTML = """<!DOCTYPE html>
   .punto-nota{position:absolute; bottom:3px; left:50%; transform:translateX(-50%);
               width:5px; height:5px; border-radius:50%; background:var(--azul)}
   .mes-dia.sel .punto-nota{background:#fff}
-  .notas{background:#fff; border:1px solid var(--borde); border-radius:12px;
-         margin-bottom:10px; overflow:hidden}
-  .notas-cab{font-size:11.5px; font-weight:700; text-transform:uppercase;
-             letter-spacing:.03em; padding:9px 14px; border-bottom:1px solid var(--borde)}
-  .notas.general .notas-cab{color:var(--verde-oscuro); background:var(--verde-suave)}
-  .notas.personal .notas-cab{color:#8A4B00; background:#FFF8E6}
-  .nota{display:flex; align-items:flex-start; gap:10px; padding:10px 14px;
-        border-top:1px solid #F2F7F3}
-  .nota:first-of-type{border-top:none}
-  .nota-t{flex:1 1 auto; font-size:14px}
-  .nota-q{font-size:10.5px; color:var(--gris); white-space:nowrap}
   .nota-x{border:none; background:transparent; color:var(--gris); font-size:13px;
           cursor:pointer; padding:0 2px}
   .nota-x:hover{color:var(--rojo)}
+  /* ---- las notas del calendario ---- */
+  .notas-barra{display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+               margin:8px 0 10px}
+  .notas-lista{display:flex; flex-direction:column; gap:6px}
+  .nota-fila{display:flex; align-items:flex-start; gap:10px; background:#fff;
+             border:1px solid var(--borde); border-radius:12px; padding:10px 12px}
+  .nota-fila.hecha{background:#F7FAF8}
+  .nota-caja{flex:0 0 auto; width:38px; height:38px; border-radius:10px;
+             border:2px solid var(--borde); background:#fff; color:transparent;
+             font-size:18px; font-weight:800; line-height:1; cursor:pointer;
+             display:flex; align-items:center; justify-content:center; padding:0}
+  .nota-fila.hecha .nota-caja{background:var(--verde); border-color:var(--verde);
+                              color:#fff}
+  .nota-cuerpo{flex:1 1 auto; min-width:0}
+  .nota-texto{display:block; font-size:14.5px; line-height:1.35; overflow-wrap:anywhere}
+  .nota-fila.hecha .nota-texto{text-decoration:line-through; color:var(--gris)}
+  .nota-meta{display:block; font-size:11px; color:var(--gris); margin-top:2px}
+  .nota-origen{flex:0 0 auto; font-size:10.5px; color:var(--gris); font-weight:600;
+               white-space:nowrap; margin-top:4px}
+  .nota-form{background:#fff; border:1px solid var(--borde); border-radius:12px;
+             padding:12px; display:flex; flex-direction:column; gap:9px;
+             margin-bottom:10px}
+  .nota-form input[type=text]{border:1px solid var(--borde); border-radius:9px;
+             padding:11px 12px; font-family:inherit; font-size:14.5px}
+  .nota-form .fila{display:flex; align-items:center; gap:14px; flex-wrap:wrap}
+  .nota-form select{border:1px solid var(--borde); border-radius:9px; padding:10px;
+             font-family:inherit; font-size:13.5px; background:#fff}
+  .nota-op{display:flex; align-items:center; gap:7px; font-size:13.5px; cursor:pointer}
+  .nota-op input{width:20px; height:20px}
+  .aviso-falta{color:var(--rojo); font-weight:700}
   .nueva-nota{display:flex; gap:6px; align-items:center; background:#fff;
               border:1px solid var(--borde); border-radius:12px; padding:10px;
               margin-top:12px; flex-wrap:wrap}
@@ -516,7 +535,6 @@ HTML = """<!DOCTYPE html>
              border-radius:9px; padding:9px 15px; font-size:13px; font-weight:700;
              cursor:pointer}
   .pista{font-size:11.5px; color:var(--gris)}
-  .notas.encargos .notas-cab{color:#7B2D8E; background:#F3EBF7}
   .punto-nota.es-encargo{background:#7B2D8E}
   .mes-dia.sel .punto-nota.es-encargo{background:#fff}
   .dia-btn{flex:0 0 auto; border:1px solid var(--borde); background:#fff; border-radius:9px;
@@ -710,10 +728,11 @@ let DIA = "";              // AAAA-MM-DD de hoy, lo dice el servidor
 let fechaSel = "";         // el día que se está mirando
 let marcas = {};           // lo que hay guardado (compartido)
 let traslados = {};        // claves con «para cuándo»
-let notas = {};            // el calendario: { "AAAA-MM-DD": [ {id,q,t,a,h} ] }
+let notas = [];            // las notas: lista de {id,texto,fecha,tipo,quien,para,hecha}
+let formNota = false;      // ¿está abierto el formulario de escribir una nota?
 let encargos = [];         // tareas que alguien manda a otro puesto
 const OPCIONES = {};       // lo elegido en cada desplegable
-let textoNota = "", ambitoNota = "general";
+let textoNota = "", tipoNota = "general", paraNota = "";
 let formTarea = false, textoTarea = "", puestoTarea = "tienda";
 let formOfertas = false, ofertasDesde = "", ofertasHasta = "", ofertasTitulo = "";
 let recuentos = {};   // el recuento del lunes, por fecha del lunes
@@ -930,7 +949,7 @@ async function cargar(){
     if(d.version >= versionVista){
       marcas = d.marcas || {};
       traslados = d.traslados || {};
-      notas = d.notas || {};
+      notas = Array.isArray(d.notas) ? d.notas : [];
       encargos = d.encargos || [];
       recuentos = d.recuentos || {};
       tahona = d.tahona || {};
@@ -991,7 +1010,7 @@ setInterval(async ()=>{
 /* Una fecha que no vale rompe todo lo que venga detrás: el cálculo del
    turno acaba leyendo de undefined y la aplicación se cae. */
 function fechaBuena(f){
-  return /^\d{4}-\d{2}-\d{2}$/.test(String(f || "")) ? String(f) : DIA;
+  return /^\\d{4}-\\d{2}-\\d{2}$/.test(String(f || "")) ? String(f) : DIA;
 }
 
 function semanaDe(f){                     // "2026-10-22" -> "JUE"
@@ -1603,8 +1622,8 @@ function mesPan(){
 /* el rango que se está mirando (por defecto, el mes) */
 function rangoPan(){
   const mes = mesPan();
-  const d = /^\d{4}-\d{2}-\d{2}$/.test(panDesde) ? panDesde : mes.desde;
-  const h = /^\d{4}-\d{2}-\d{2}$/.test(panHasta) ? panHasta : mes.hasta;
+  const d = /^\\d{4}-\\d{2}-\\d{2}$/.test(panDesde) ? panDesde : mes.desde;
+  const h = /^\\d{4}-\\d{2}-\\d{2}$/.test(panHasta) ? panHasta : mes.hasta;
   return d <= h ? { desde: d, hasta: h } : { desde: h, hasta: d };
 }
 
@@ -2484,10 +2503,89 @@ function nombreDe(id){
 const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio",
                "agosto","septiembre","octubre","noviembre","diciembre"];
 
-/* Lo que puede ver cada uno: lo general lo ve todo el mundo,
-   lo personal solo su dueña (y gerencia, cuando exista). */
-function notasDe(f){
-  return (notas[f] || []).filter(n => n.a === "general" || n.q === quien.id);
+/* ----------------------------------------------------------- LAS NOTAS
+   Una nota se queda SIEMPRE en el día en que se puso (`fecha`, que no
+   cambia) y se ARRASTRA a los días siguientes mientras no esté hecha.
+   El arrastre es VISUAL: no se copia nada, se calcula al pintar. Copiándola
+   habría cuatro notas iguales a los cuatro días y tickar una no quitaría
+   las otras tres.
+   · general:  una sola casilla, la tickea cualquiera que la vea.
+   · personal: `para` es el puesto destinatario; cada puesto ve la suya y
+     la Jefa las ve todas, con el nombre de quien la escribió.
+   El puesto es tienda · coordinacion · gerencia; `quien` es la persona. */
+const NOMBRE_DE_PUESTO = { tienda: "Tienda", coordinacion: "Coordinación", gerencia: "Jefa" };
+
+/* ¿esta nota la puede ver quien está delante? */
+function notaVisible(n){
+  if(!n) return false;
+  if(n.tipo !== "personal") return true;
+  if(!quien) return false;
+  if(quien.puesto === "gerencia") return true;
+  return String(n.para || "") === quien.puesto;
+}
+
+/* ¿la puede tickear? General: cualquiera. Personal: su puesto y la Jefa. */
+function notaTickeable(n){
+  if(!n) return false;
+  if(n.tipo !== "personal") return true;
+  return !!quien && (quien.puesto === "gerencia" || String(n.para || "") === quien.puesto);
+}
+
+/* Solo la borra quien la escribió o la Jefa. */
+function notaBorable(n){
+  return !!quien && !!n &&
+    (quien.puesto === "gerencia" || String(n.quien || "") === quien.id);
+}
+
+/* «de ayer», «del martes», «del 3 de octubre»: de cuándo viene. */
+function etiquetaOrigen(f, D){
+  const dias = Math.round(
+    (new Date(D + "T12:00:00") - new Date(f + "T12:00:00")) / 86400000);
+  if(dias <= 1) return "de ayer";
+  if(dias < 7){
+    const w = semanaDe(f);
+    const nombre = (DIAS.find(x => x[0] === w) || [w, w])[1];
+    return "del " + nombre.toLowerCase();
+  }
+  return "del " + bonito(f);
+}
+
+/* Lo que se pinta en el día D:
+     1 · las notas con fecha === D
+     2 · las notas con fecha < D y sin hacer (las arrastradas), con su origen
+   Generales primero y las hechas al final. */
+function notasDelDia(D){
+  const salida = [];
+  (notas || []).forEach(n => {
+    if(!notaVisible(n)) return;
+    const f = String(n.fecha || "");
+    if(f === D){
+      salida.push({ n: n, origen: "", arrastrada: false });
+    } else if(f < D && !n.hecha){
+      salida.push({ n: n, origen: etiquetaOrigen(f, D), arrastrada: true });
+    }
+  });
+  const clave = x => [
+    x.n.hecha ? 1 : 0,                 /* las hechas, abajo del todo */
+    x.n.tipo === "personal" ? 1 : 0,    /* las generales, primero */
+    x.arrastrada ? 1 : 0,               /* primero las del propio día */
+    String(x.n.fecha || ""),
+    String(x.n.id || "")
+  ];
+  salida.sort((a, b) => {
+    const ka = clave(a), kb = clave(b);
+    for(let i = 0; i < ka.length; i++){
+      if(ka[i] < kb[i]) return -1;
+      if(ka[i] > kb[i]) return 1;
+    }
+    return 0;
+  });
+  return salida;
+}
+
+/* cuántas quedan sin hacer en un día: el numero del botón «Notas» */
+function notasPendientesDe(D){
+  return notasDelDia(D).filter(x => !x.n.hecha).length;
 }
 
 function abrirCal(k){
@@ -2496,6 +2594,8 @@ function abrirCal(k){
   if(calBloque === "encargos"){ formEncargo = false; encProveedor = ""; resumenEncargos = false; diaResumen = ""; }
   /* al abrir «Tareas» se abre el formulario entero, no un botón que hay que pulsar */
   if(calBloque === "tareas") formTarea = true;
+  /* al abrir «Notas» primero se lee lo que hay; el formulario, si se pide */
+  if(calBloque === "notas"){ formNota = false; textoNota = ""; }
   pinta();
 }
 
@@ -2505,7 +2605,7 @@ let cascPara = "";          /* la tarea cuya cascada se está montando */
 
 function normNombre(x){
   return String(x || "").toLowerCase().normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
+    .replace(/[\u0300-\u036f]/g, "").replace(/\\s+/g, " ").trim();
 }
 
 function cascadaDe(tarea){
@@ -2719,7 +2819,7 @@ let plantA = "";       /* el texto original de la tarea que se está cambiando *
 
 function normTarea(x){
   return String(x || "").toLowerCase().normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
+    .replace(/[\u0300-\u036f]/g, "").replace(/\\s+/g, " ").trim();
 }
 
 /* se aplican los cambios al guion, al arrancar */
@@ -3021,7 +3121,7 @@ function pintaCalendario(){
   for(let i = 0; i < hueco; i++) html += `<div></div>`;
   for(let d = 1; d <= cuantos; d++){
     const f = a + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0");
-    const hayNota = notasDe(f).length;
+    const hayNota = notasDelDia(f).length;
     const hayEnc = (encargos || []).some(e => !e.hecho && e.f === f);
     /* el día tiene encargo si ese día hay entrega, o si ese día toca pedirlo */
     const hayEncF = (encargosFecha || []).some(e =>
@@ -3061,56 +3161,28 @@ function pintaCalendario(){
     html += `</div>`;
   }
 
-  const lista = notasDe(fechaSel);
-  const gen = lista.filter(n => n.a === "general");
-  const per = lista.filter(n => n.a === "personal");
-
-  html += `<h2 class="bloque">${DIAS.find(x=>x[0]===semanaDe(fechaSel))[1]} ${bonito(fechaSel)}` +
-          `<small>${lista.length} ${lista.length===1?"nota":"notas"}</small></h2>`;
-
-  const pintaNotas = (titulo, arr, clase) => {
-    if(!arr.length) return "";
-    let s = `<div class="notas ${clase}"><div class="notas-cab">${titulo}</div>`;
-    arr.forEach(n=>{
-      s += `<div class="nota"><span class="nota-t">${n.t}</span>` +
-           `<span class="nota-q">${nombreDe(n.q)}${n.h ? " · " + n.h : ""}</span>` +
-           `<button class="nota-x" data-borrar="${n.id}" title="Borrar">✕</button></div>`;
-    });
-    return s + `</div>`;
-  };
-  html += pintaNotas("General · lo ve todo el mundo", gen, "general");
-  html += pintaNotas("Personal · solo lo ves tú", per, "personal");
-
-  if(!lista.length){
-    html += `<div class="lista"><div class="aviso-item">Este día no tiene notas.</div></div>`;
-  }
-
   /* Las tareas extra NO se listan aquí: van a las tareas del día de su
      puesto, que es donde se trabajan. En el calendario solo se AÑADEN.
      (Antes salían en los dos sitios y se trabajaban en ninguno.) */
 
   /* los tres botones: el calendario primero, y luego lo que se quiera hacer */
+  const cuantasNotas = notasPendientesDe(fechaSel);
   html += `<div class="menu-grupo cal-menu">` +
-    [["encargos", "Encargos", "📦"], ["llamadas", "Llamadas", "📞"],
+    [["notas", "Notas", "🗒️"], ["encargos", "Encargos", "📦"],
+     ["llamadas", "Llamadas", "📞"],
      ["tareas", "Tareas", "✏️"], ["cascadas", "Cascadas", "🔗"]]
       .map(([k, n, d]) => `<button class="menu-btn${calBloque === k ? " activo" : ""}" ` +
         `type="button" onclick="abrirCal('${k}')">` +
-        `<span class="menu-dibujo">${d}</span><b>${n}</b></button>`).join("") +
+        `<span class="menu-dibujo">${d}</span><b>${n}</b>` +
+        ((k === "notas" && cuantasNotas)
+          ? `<span class="menu-num">${cuantasNotas}</span>` : "") +
+        `</button>`).join("") +
     `</div>`;
 
+  if(calBloque === "notas") html += bloqueNotas();
   if(calBloque === "llamadas") html += bloqueLlamada();
   if(calBloque === "encargos") html += bloqueFormEncargo();
   if(calBloque === "cascadas") html += bloqueListaCascadas();
-
-  html += `<div class="nueva-nota">
-      <input type="text" id="nota-txt" maxlength="500"
-             placeholder="Añadir una nota para este día…" value="${textoNota}">
-      <select id="nota-amb">
-        <option value="general"${ambitoNota === "general" ? " selected" : ""}>General</option>
-        <option value="personal"${ambitoNota === "personal" ? " selected" : ""}>Personal</option>
-      </select>
-      <button id="nota-add" class="btn-add" type="button">Añadir</button>
-    </div>`;
 
   /* anadir una tarea extra a un puesto para este día */
   if(calBloque === "tareas") html += `<div class="nueva-nota fila-tarea">
@@ -3171,11 +3243,13 @@ function pintaCalendario(){
   document.querySelectorAll("[data-cf]").forEach(el=>{
     el.addEventListener("click", ()=>{ fechaSel = el.dataset.cf; textoNota = ""; pinta(); });
   });
-  const inp = document.getElementById("nota-txt");
-  inp.addEventListener("input", ()=>{ textoNota = inp.value; });
-  inp.addEventListener("keydown", e=>{ if(e.key === "Enter"){ e.preventDefault(); anadirNota(); } });
-  document.getElementById("nota-amb").addEventListener("change", e=>{ ambitoNota = e.target.value; });
-  document.getElementById("nota-add").addEventListener("click", anadirNota);
+  /* el Enter guarda la nota; el resto de los campos van por atributo */
+  const inpNota = document.getElementById("nota-txt");
+  if(inpNota){
+    inpNota.addEventListener("keydown", e=>{
+      if(e.key === "Enter"){ e.preventDefault(); guardarNota(); }
+    });
+  }
   document.getElementById("tarea-txt") && (()=>{
     const t = document.getElementById("tarea-txt");
     t.addEventListener("input", ()=>{ textoTarea = t.value; });
@@ -3184,29 +3258,182 @@ function pintaCalendario(){
   document.querySelectorAll("[data-borrar-enc]").forEach(b=>{
     b.addEventListener("click", async e=>{ e.stopPropagation(); await encargoBorrar(b.dataset.borrarEnc); });
   });
-  document.querySelectorAll("[data-borrar]").forEach(b=>{
-    b.addEventListener("click", async e=>{ e.stopPropagation(); await borrarNota(b.dataset.borrar); });
-  });
 }
 
-async function anadirNota(){
-  const t = (textoNota || "").trim();
-  if(!t) return;
+/* ------------------------------------------- EL BLOQUE «NOTAS»
+   Las notas del día elegido: las suyas y las que se arrastran de días
+   anteriores (notasDelDia hace ese cálculo). */
+function notaDelDiaTexto(f){
+  const w = semanaDe(f);
+  const d = DIAS.find(x => x[0] === w);
+  return (d ? d[1] : "") + " " + bonito(f);
+}
+
+function bloqueNotas(){
+  const lista = notasDelDia(fechaSel);
+  const pend = lista.filter(x => !x.n.hecha).length;
+  const hechas = lista.length - pend;
+  let html = `<h2 class="bloque">Notas · ${notaDelDiaTexto(fechaSel)}` +
+    `<small>${pend ? pend + " sin hacer" : "nada pendiente"}` +
+    `${hechas ? " · " + hechas + (hechas === 1 ? " hecha" : " hechas") : ""}` +
+    `</small></h2>`;
+
+  html += `<div class="notas-barra">` +
+    `<button class="btn-add-2" type="button" onclick="escribirNota()">` +
+    (formNota ? "Cancelar" : "+ Escribir una nota") + `</button>` +
+    `<span class="pista">Se queda en su día: mientras no se haga, sigue saliendo` +
+    `</span></div>`;
+
+  if(formNota) html += formNotaHtml();
+
+  if(!lista.length){
+    return html + `<div class="lista"><div class="aviso-item">` +
+      `Este día no tiene notas.</div></div>`;
+  }
+  html += `<div class="notas-lista">`;
+  lista.forEach(x => { html += filaNota(x); });
+  html += `</div>`;
+  return html;
+}
+
+/* El formulario corto: el texto, general o personal, y el puesto.
+   El desplegable de puestos SOLO sale si se elige «Personal». */
+function formNotaHtml(){
+  const esJefa = !!(quien && quien.puesto === "gerencia");
+  const para = paraNota || (esJefa ? "" : (quien ? quien.puesto : ""));
+  const opc = (v, txt) =>
+    `<option value="${v}"${para === v ? " selected" : ""}>${txt}</option>`;
+  return `<div class="nota-form">` +
+    `<input type="text" id="nota-txt" maxlength="500" autocomplete="off" ` +
+      `placeholder="Escribe la nota…" value="${escapaTexto(textoNota)}" ` +
+      `oninput="textoNota=this.value">` +
+    `<div class="fila">` +
+      `<label class="nota-op"><input type="radio" name="nota-tipo" value="general"` +
+        `${tipoNota === "general" ? " checked" : ""}` +
+        ` onchange="ponerTipoNota('general')"> General — para todos</label>` +
+      `<label class="nota-op"><input type="radio" name="nota-tipo" value="personal"` +
+        `${tipoNota === "personal" ? " checked" : ""}` +
+        ` onchange="ponerTipoNota('personal')"> Personal — para:</label>` +
+      (tipoNota === "personal"
+        ? `<select id="nota-para" onchange="ponerParaNota(this.value)">` +
+          `<option value=""${para === "" ? " selected" : ""}>` +
+          `— elige el puesto —</option>` +
+          opc("tienda", "Tienda") + opc("coordinacion", "Coordinación") +
+          opc("gerencia", "Jefa") + `</select>`
+        : "") +
+    `</div>` +
+    `<div class="fila">` +
+      `<button class="btn-add" type="button" onclick="guardarNota()">Guardar</button>` +
+      (tipoNota === "personal" && para === ""
+        ? `<span class="pista aviso-falta">Elige el puesto: sin destinatario no se` +
+          ` guarda</span>`
+        : `<span class="pista">${tipoNota === "personal"
+            ? "Solo lo verá ese puesto" : "Lo verá todo el mundo"}</span>`) +
+    `</div></div>`;
+}
+
+/* Una fila: la casilla grande a la izquierda, el texto, y el origen a la
+   derecha en pequeño. Las hechas van tachadas. */
+function filaNota(x){
+  const n = x.n, hecha = n.hecha === true;
+  let meta = (n.tipo === "personal")
+    ? "personal · " + (NOMBRE_DE_PUESTO[n.para] || "sin puesto")
+    : "general";
+  /* la Jefa ve de quién es cada una */
+  if(quien && quien.puesto === "gerencia"){
+    meta += " · la escribió " + (nombreDe(n.quien) || "alguien");
+  }
+  return `<div class="nota-fila${hecha ? " hecha" : ""}">` +
+    `<button class="nota-caja" type="button" data-nota="${n.id}" ` +
+      `title="${hecha ? "Destickear" : "Tickear"}" aria-pressed="${hecha}" ` +
+      `onclick="tickNota('${n.id}')">✓</button>` +
+    `<span class="nota-cuerpo">` +
+      `<span class="nota-texto">${escapaTexto(n.texto)}</span>` +
+      `<span class="nota-meta">${escapaTexto(meta)}</span></span>` +
+    (x.origen ? `<span class="nota-origen">${escapaTexto(x.origen)}</span>` : "") +
+    (notaBorable(n)
+      ? `<button class="nota-x" type="button" title="Borrar" ` +
+        `onclick="borrarNota('${n.id}')">✕</button>`
+      : "") +
+    `</div>`;
+}
+
+function escribirNota(){
+  formNota = !formNota;
+  if(!formNota) textoNota = "";
+  pinta();
+  if(formNota){
+    const i = document.getElementById("nota-txt");
+    if(i) i.focus();
+  }
+}
+
+function ponerTipoNota(t){
+  tipoNota = (t === "personal") ? "personal" : "general";
+  /* los demás puestos empiezan por el suyo; la Jefa tiene que elegir */
+  if(tipoNota === "personal" && !paraNota && quien && quien.puesto !== "gerencia"){
+    paraNota = quien.puesto;
+  }
+  pinta();
+  const i = document.getElementById("nota-txt");
+  if(i){ i.focus(); i.selectionStart = i.selectionEnd = i.value.length; }
+}
+
+function ponerParaNota(v){
+  paraNota = String(v || "");
+}
+
+async function guardarNota(){
+  const inp = document.getElementById("nota-txt");
+  const texto = String((inp ? inp.value : textoNota) || "").trim();
+  if(!texto){ ponerSync("error", "La nota está vacía"); return; }
+  const tipo = tipoNota === "personal" ? "personal" : "general";
+  let para = null;
+  if(tipo === "personal"){
+    const sel = document.getElementById("nota-para");
+    para = String((sel ? sel.value : paraNota) || "");
+    /* sin destinatario NO se guarda: lo pidió la propiedad */
+    if(!para){
+      ponerSync("error", "Elige el puesto de la nota personal");
+      const s2 = document.getElementById("nota-para");
+      if(s2) s2.focus();
+      return;
+    }
+  }
   ponerSync("trabajando", "Guardando la nota…");
   try{
     const r = await fetch("/api/nota", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ quien: quien.id, fecha: fechaSel, texto: t, ambito: ambitoNota })
+      body: JSON.stringify({ quien: quien.id, fecha: fechaSel, texto: texto,
+                             tipo: tipo, para: para })
     });
-    if(!r.ok) throw new Error("HTTP " + r.status);
     const d = await r.json();
-    notas = d.notas || {};
-    textoNota = "";
+    if(!r.ok || !d.ok) throw new Error((d && d.error) || ("HTTP " + r.status));
+    notas = Array.isArray(d.notas) ? d.notas : notas;
+    textoNota = ""; paraNota = ""; tipoNota = "general"; formNota = false;
     ponerSync("ok", "Nota guardada");
-    pinta();
   }catch(e){
     ponerSync("error", "No se pudo guardar la nota");
   }
+  pinta();
+}
+
+/* La casilla: NO borra la nota, la tickea (o la destickea). */
+async function tickNota(id){
+  ponerSync("trabajando", "Guardando…");
+  try{
+    const r = await fetch("/api/nota-hecha", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ quien: quien.id, id: id })
+    });
+    const d = await r.json();
+    if(!r.ok || !d.ok) throw new Error((d && d.error) || ("HTTP " + r.status));
+    notas = Array.isArray(d.notas) ? d.notas : notas;
+    ponerSync("ok", "Nota actualizada");
+  }catch(e){
+    ponerSync("error", "No se pudo tickear la nota");
+  }
+  pinta();
 }
 
 /* se lee de la casilla en el momento del clic: asi no depende de que
@@ -3554,16 +3781,16 @@ async function borrarNota(id){
   try{
     const r = await fetch("/api/nota-borrar", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: id })
+      body: JSON.stringify({ quien: quien.id, id: id })
     });
-    if(!r.ok) throw new Error("HTTP " + r.status);
     const d = await r.json();
-    notas = d.notas || {};
+    if(!r.ok || !d.ok) throw new Error((d && d.error) || ("HTTP " + r.status));
+    notas = Array.isArray(d.notas) ? d.notas : notas;
     ponerSync("ok", "Nota borrada");
-    pinta();
   }catch(e){
     ponerSync("error", "No se pudo borrar la nota");
   }
+  pinta();
 }
 
 /* ---------------------------------------------------- gerencia */
@@ -4545,7 +4772,7 @@ window.addEventListener("unhandledrejection", e =>
 document.getElementById("cuerpo").addEventListener("click", atenderClic);
 
 /* arranque */
-const VERSION = "v-2026-10-27-100";
+const VERSION = "v-2026-10-27-101";
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();

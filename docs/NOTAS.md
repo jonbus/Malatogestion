@@ -1,6 +1,6 @@
-# NOTAS DEL CALENDARIO · lo que hay que montar
+# NOTAS DEL CALENDARIO · montadas y probadas
 
-> **Decidido con la propiedad. Solo falta el código.**
+> **Decidido con la propiedad · montado el 13 de noviembre de 2026.**
 > **Va entero o no va: toca base de datos, calendario y tickeo.**
 
 ---
@@ -114,7 +114,7 @@ Para pintar el día `D`, se enseña:
 
 ---
 
-## 6 · Lo que hay que tocar
+## 6 · Lo que se tocó
 
 ### En `nucleo.js`
 
@@ -127,7 +127,7 @@ Para pintar el día `D`, se enseña:
 
 ### En `generar-nube.py`
 
-7. **`pintaNotas()`**: el bloque, con el cálculo del arrastre
+7. **`bloqueNotas()`**: el bloque, con el cálculo del arrastre
 8. **`escribirNota()`**: el formulario
 9. **`tickNota(id)`**: la casilla
 10. **El bloque dentro del calendario**, **como «Tareas» o «Encargos»**
@@ -153,3 +153,42 @@ Para pintar el día `D`, se enseña:
 7. **Tickearla** → **desaparece de los días posteriores y queda tachada en el suyo**
 
 **Si los siete salen bien, se sube.** **Si falla uno, no se sube.**
+
+**Las siete ya están automatizadas**, contra el servidor local y contra la pantalla de verdad:
+
+```
+node docs/nube/prueba-nucleo.mjs     el núcleo entero (los casos 15 a 18 son las notas)
+node .tools/probar-notas.mjs         las siete, contra el servidor local
+python .tools/notas-navegador.py     y en un navegador de verdad, con clics
+```
+
+**El 13 de noviembre de 2026 salieron las tres:** **núcleo, servidor y navegador**
+*(Chrome sin ventana, sin un solo error de JavaScript)*. **La prueba de navegador se borra
+sola las notas que crea.** **El estado de la tienda no se toca: las de verdad siguen ahí.**
+
+---
+
+## 9 · Dónde está montado
+
+| | |
+|---|---|
+| **El núcleo** | `docs/nube/netlify/functions/nucleo.js` — **`normalizaNotas`, `/api/nota`, `/api/nota-hecha`, `/api/nota-borrar`, y `notas` en `estadoVacio`, `leer`, `podar` y `/api/estado`** |
+| **La pantalla** | `.tools/generar-nube.py` — **`bloqueNotas`, `filaNota`, `formNotaHtml`, `escribirNota`, `tickNota`, y `notasDelDia` (el arrastre)** |
+| **La pantalla servida** | `docs/nube/public/index.html` — **se genera; no se toca a mano** |
+| **Las pruebas** | `docs/nube/prueba-nucleo.mjs` · `.tools/probar-notas.mjs` · `.tools/notas-navegador.py` |
+
+**El arrastre sigue sin guardarse: se calcula al pintar.** **Lo único que se guarda es la
+lista `notas`, con la fecha de cada una.** **Las pendientes no caducan nunca; las hechas se
+tiran a los 60 días**, que es lo que ya se hace con los encargos hechos.
+
+**El formato viejo (un objeto por día) se sigue leyendo**, así que las notas que ya hubiera
+no se pierden al cambiar a lista: **se pasan a lista la primera vez que se leen.**
+
+---
+
+## 10 · Lo que queda
+
+- **Subirla**: el código está montado y probado **en el proyecto**; **falta desplegarlo**
+  (la clave de Cloudflare no está en esta sesión).
+- **Probarla un día en la tienda** con una nota de verdad, y tickearla desde otro puesto.
+
