@@ -188,7 +188,21 @@ no se pierden al cambiar a lista: **se pasan a lista la primera vez que se leen.
 
 ## 10 · Lo que queda
 
-- **Subirla**: el código está montado y probado **en el proyecto**; **falta desplegarlo**
-  (la clave de Cloudflare no está en esta sesión).
+- **Subirla a la Pi**, que es la que está en uso. **Ya está todo montado en el proyecto**:
+  **solo falta copiar dos ficheros y reiniciar**, y eso lo hace un comando:
+
+  ```
+  pwsh -File .tools/subir-pi.ps1
+  ```
+
+  **Pide la contraseña de la clave SSH.** **Antes de tocar nada guarda copia de lo de antes
+  en `/opt/malato-gestion/.copias/`**, **reinicia `malato-gestion`**, **comprueba que la app
+  responde con las notas** y, **si no, vuelve atrás sola**. **No toca `.datos/estado.json`.**
+
+- **Las notas de antes no se pierden**: **las que ya hay en la Pi están en el formato viejo**
+  (un objeto por día) **y se pasan a lista la primera vez que se leen**. **La «Puerta entrada»
+  de coordinación se queda con su puesto**, aunque el formato viejo no lo apuntaba.
+
 - **Probarla un día en la tienda** con una nota de verdad, y tickearla desde otro puesto.
+
 
