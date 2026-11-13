@@ -186,23 +186,49 @@ no se pierden al cambiar a lista: **se pasan a lista la primera vez que se leen.
 
 ---
 
-## 10 · Lo que queda
+## 10 · En la Pi desde el 13 de noviembre de 2026
 
-- **Subirla a la Pi**, que es la que está en uso. **Ya está todo montado en el proyecto**:
-  **solo falta copiar dos ficheros y reiniciar**, y eso lo hace un comando:
+**Subida a las 14:51 y comprobada con la app en marcha.**
 
-  ```
-  pwsh -File .tools/subir-pi.ps1
-  ```
+| | |
+|---|---|
+| **La de la tienda** | **http://orangepi4pro.local:3001** |
+| **Privada (Tailscale)** | https://orangepi4pro.tail369549.ts.net:8443/ |
+| **Pública (con clave)** | https://supermalato.es/workers/ |
+| **Antes de tocar** | estado en `.datos/estado-antes-notas.json` · código en `.copias/20261113-145006` y `.copias/20261113-145143` |
+| **Los números** | **tahona 15 · zuaza 7 · marcas 1.183 — iguales antes y después** |
+| **Las notas** | **las 2 que había, ya en lista**: «Prueba» (general del 28 de octubre, se arrastra) y «Puerta entrada» (personal de coordinación, que recupera su puesto) |
+| **El estado** | **sin tocar**: el fichero quedó byte a byte igual (mismo sha256) |
 
-  **Pide la contraseña de la clave SSH.** **Antes de tocar nada guarda copia de lo de antes
-  en `/opt/malato-gestion/.copias/`**, **reinicia `malato-gestion`**, **comprueba que la app
-  responde con las notas** y, **si no, vuelve atrás sola**. **No toca `.datos/estado.json`.**
+**No se tocó nada más**: **ni la puerta con contraseña, ni el aviso de la nube**, ni los
+servicios de la portada o el asador.
 
-- **Las notas de antes no se pierden**: **las que ya hay en la Pi están en el formato viejo**
-  (un objeto por día) **y se pasan a lista la primera vez que se leen**. **La «Puerta entrada»
-  de coordinación se queda con su puesto**, aunque el formato viejo no lo apuntaba.
+### Cómo se comprueba, sin escribir nada
 
-- **Probarla un día en la tienda** con una nota de verdad, y tickearla desde otro puesto.
+```
+node .tools/probar-pi.mjs
+```
+
+**Abre la app de la Pi en Chrome sin ventana, entra como coordinación, abre «Notas» y mira que
+salen las dos notas de verdad, que la del 28 de octubre viene con su etiqueta y que las dos
+pasan a mañana.** **No crea, no tickea y no borra: el estado no cambia** (se comprueba al final:
+la versión del estado tiene que ser la misma).
+
+### Cómo se vuelve a subir
+
+```
+$env:MALATO_PW = 'la contraseña de jonserver'
+pwsh -File .tools/subir-pi.ps1
+```
+
+**Copia los dos ficheros, comprueba que llegan iguales (sha256), guarda copia del código y del
+estado, reinicia `malato-gestion`, compara los números y, si ha bajado algo, vuelve atrás.**
+
+### Lo que queda
+
+- **La nota «Prueba» del 28 de octubre** sigue pendiente y **sale arrastrada todos los días**.
+  Si era de prueba, **se tickea o se borra** (la borra coordinación 2 o la Jefa).
+- **Probarla un día entero en la tienda**, y tickearla desde otro puesto.
+
 
 
