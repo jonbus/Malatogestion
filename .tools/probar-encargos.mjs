@@ -1,58 +1,90 @@
-/* Prueba de los encargos: un día, una serie, y el aviso de pedir.
-   node .tools\probar-encargos.mjs
-*/
-const U = 'https://app.supermalato.workers.dev';
-const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
-const pedir = (r, o) => fetch(U + r, Object.assign({
-  headers: Object.assign({ 'User-Agent': UA }, (o || {}).headers || {}) }, o || {}));
-const post = (r, c) => pedir(r, {
-  method: 'POST', headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify(c ?? {})
-}).then(async x => ({ status: x.status, body: await x.json().catch(() => ({})) }));
+/* Los encargos: un día, una serie, el aviso de pedir... y VARIOS PRODUCTOS
+   en el mismo encargo.
 
+   Uso (con el servidor local levantado):
+     node docs/nube/servidor-local.mjs 8099
+     node .tools/probar-encargos.mjs
+
+   Crea encargos de prueba con un cliente marcado y los borra al terminar.
+   NO se lanza contra la app de la Pi: crearía y borraría cosas de verdad.
+*/
+const BASE = process.env.BASE || 'http://127.0.0.1:8099';
+if (/100\.120\.34\.2|orangepi4pro|supermalato\.(es|workers\.dev)/.test(BASE) && !process.env.A_PROPOSITO) {
+  console.log('\n   Esta prueba crea y borra encargos: solo contra el servidor local.');
+  console.log('   Si de verdad quieres lanzarla contra ' + BASE + ', pon A_PROPOSITO=1\n');
+  process.exit(2);
+}
+
+const MARCA = 'PRUEBA-ENCARGOS-' + Math.random().toString(36).slice(2, 6).toUpperCase();
 let fallos = 0;
 const ok = (n, c, extra) => {
   console.log(`   ${c ? 'OK  ' : 'FALLO'}  ${n}${!c && extra !== undefined ? '  -> ' + JSON.stringify(extra) : ''}`);
   if (!c) fallos++;
 };
-const T = 'PRUEBA-' + Date.now();
 
-console.log('   === un día suelto (lo de Ana) ===');
+const pedir = (ruta, opciones) => fetch(BASE + ruta, Object.assign({ cache: 'no-store' }, opciones || {}));
+const post = (ruta, cuerpo) => pedir(ruta, {
+  method: 'POST', headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(cuerpo ?? {})
+}).then(async r => ({ status: r.status, body: await r.json().catch(() => ({})) }));
+const estado = () => pedir('/api/estado').then(r => r.json());
+
+const hoy = new Date().toLocaleDateString('en-CA');
+const manana = (() => {
+  const d = new Date();
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).toLocaleDateString('en-CA');
+})();
+
+function sacarFuncion(src, nombre) {
+  const ini = src.indexOf('function ' + nombre + '(');
+  if (ini < 0) throw new Error('no está la función ' + nombre);
+  let nivel = 0;
+  for (let k = src.indexOf('{', ini); k < src.length; k++) {
+    if (src[k] === '{') nivel++;
+    else if (src[k] === '}') { nivel--; if (nivel === 0) return src.slice(ini, k + 1); }
+  }
+  throw new Error('no se cierra la función ' + nombre);
+}
+
+console.log(`\n   === ${BASE} ===\n   marca de prueba: ${MARCA}\n`);
+
+/* ------------------------------------------------- un día, serie y semana */
+console.log('   1) un día suelto');
 const a = await post('/api/encargo-fecha', {
-  quien: 'ge1', que: '1 pan molde Zuaza y 2 pasas', cliente: 'Ana',
+  quien: 'ge1', que: '1 pan molde Zuaza y 2 pasas', cliente: `${MARCA} Ana`,
   tipo: 'dia', desde: '2099-03-10', antelacion: 1, quienPide: 'coordinacion'
 });
 ok('se crea', a.status === 200 && a.body.ok === true, a.body);
-const ea = (a.body.encargosFecha || []).find(x => x.cliente === 'Ana');
-ok('guarda el cliente', ea && ea.cliente === 'Ana');
+const ea = (a.body.encargosFecha || []).find(x => x.cliente === `${MARCA} Ana`);
+ok('guarda el cliente', ea && ea.cliente === `${MARCA} Ana`);
 ok('guarda la antelación', ea && ea.antelacion === 1, ea && ea.antelacion);
 
-console.log('\n   === una serie entre fechas (lo de Carmen) ===');
+console.log('\n   2) una serie entre fechas');
 const b = await post('/api/encargo-fecha', {
-  quien: 'co1', que: '1 txapata', cliente: 'Carmen',
+  quien: 'co1', que: '1 txapata', cliente: `${MARCA} Carmen`,
   tipo: 'rango', desde: '2099-04-05', hasta: '2099-04-09', antelacion: 1
 });
 ok('se crea la serie', b.body.ok === true, b.body);
-const eb = (b.body.encargosFecha || []).find(x => x.cliente === 'Carmen');
+const eb = (b.body.encargosFecha || []).find(x => x.cliente === `${MARCA} Carmen`);
 ok('guarda desde y hasta', eb && eb.desde === '2099-04-05' && eb.hasta === '2099-04-09',
   eb && { d: eb.desde, h: eb.hasta });
 
-console.log('\n   === varios días de la semana (lo de Juan) ===');
+console.log('\n   3) varios días de la semana');
 const c = await post('/api/encargo-fecha', {
-  quien: 'ge1', que: '1 pan casero', cliente: 'Juan',
+  quien: 'ge1', que: '1 pan casero', cliente: `${MARCA} Juan`,
   tipo: 'semana', desde: '2099-05-04', hasta: '2099-05-31', dias: [2, 4]
 });
 ok('se crea', c.body.ok === true, c.body);
-const ec = (c.body.encargosFecha || []).find(x => x.cliente === 'Juan');
+const ec = (c.body.encargosFecha || []).find(x => x.cliente === `${MARCA} Juan`);
 ok('guarda los días', ec && ec.dias.join() === '2,4', ec && ec.dias);
 
-console.log('\n   === una serie sin días, se rechaza ===');
-const d = await post('/api/encargo-fecha', {
-  quien: 'ge1', que: 'x', tipo: 'semana', desde: '2099-05-04', dias: []
-});
-ok('se rechaza con 400', d.status === 400, d.status);
+console.log('\n   4) una serie sin días, se rechaza');
+ok('se rechaza con 400',
+  (await post('/api/encargo-fecha', {
+    quien: 'ge1', que: 'x', tipo: 'semana', desde: '2099-05-04', dias: []
+  })).status === 400);
 
-console.log('\n   === se marca pedido y recibido ===');
+console.log('\n   5) se marca pedido y recibido');
 const m1 = await post('/api/encargo-fecha-hecho', {
   id: ea.id, cual: 'pedido', fecha: '2099-03-10', quien: 'co1' });
 ok('se marca pedido', m1.body.ok === true, m1.body);
@@ -62,24 +94,132 @@ const m2 = await post('/api/encargo-fecha-hecho', {
   id: ea.id, cual: 'recibido', fecha: '2099-03-10' });
 ok('se marca recibido', m2.body.ok === true);
 
-console.log('\n   === la pantalla ===');
-const html = await (await pedir('/')).text();
-ok('el botón de añadir', html.includes('Añadir un encargo'));
-ok('el aviso gordo', html.includes('encargo-gordo'));
-ok('dice PEDIR HOY', html.includes('PEDIR HOY'));
-ok('el formulario', html.includes('guardarEncargo'));
-ok('los tres tipos', html.includes('Un día') && html.includes('Todos los días') &&
-   html.includes('Varios días de la semana'));
+/* ------------------------------------------------------- varios productos */
+console.log('\n   6) un encargo con varios productos');
+const tres = [
+  { nombre: 'Casero', cantidad: 2 },
+  { nombre: 'Txoripan', cantidad: 5 },
+  { nombre: 'Molde', cantidad: 1 }
+];
+const r1 = await post('/api/encargo-fecha', {
+  quien: 'co2', que: 'Zuaza', cliente: `${MARCA} varios`, tipo: 'dia',
+  desde: manana, hasta: manana, antelacion: 1, quienPide: 'coordinacion',
+  productos: tres
+});
+ok('se guarda', r1.status === 200 && r1.body.ok === true, r1.body);
+const e1 = (r1.body.encargosFecha || []).find(x => x.cliente === `${MARCA} varios`);
+ok('con los tres productos', e1 && Array.isArray(e1.productos) && e1.productos.length === 3,
+  e1 && e1.productos);
+ok('cada uno con su nombre', e1 && e1.productos[0].nombre === 'Casero' && e1.productos[2].nombre === 'Molde');
+ok('y con su cantidad', e1 && e1.productos[0].cantidad === 2 && e1.productos[1].cantidad === 5);
+ok('el viejo «producto» se rellena con el primero', e1 && e1.producto === 'Casero' && e1.cantidad === 2);
+ok('y «qué es» sigue siendo el proveedor', e1 && e1.que === 'Zuaza');
+ok('también está en /api/estado',
+  ((await estado()).encargosFecha || []).some(x => x.cliente === `${MARCA} varios`));
 
-console.log('\n   === limpieza ===');
-for (const x of ((await (await pedir('/api/estado')).json()).encargosFecha || [])) {
-  if (['Ana','Carmen','Juan'].includes(x.cliente)) {
-    await post('/api/encargo-fecha-borrar', { id: x.id });
-  }
+console.log('\n   7) los productos se limpian');
+const r2 = await post('/api/encargo-fecha', {
+  quien: 'co2', que: 'Tahona', cliente: `${MARCA} sucio`, desde: manana, hasta: manana,
+  productos: [
+    { nombre: '  ', cantidad: 3 },          /* sin nombre: fuera */
+    { nombre: 'Barra', cantidad: '4' },     /* texto que es número: 4 */
+    { nombre: 'Hogaza' },                   /* sin cantidad: null */
+    { nombre: 'Bollo', cantidad: -5 },      /* negativa: 0 */
+    { nombre: 'Torta', cantidad: 12345 },   /* demasiado: 9999 */
+    { nombre: 'Pan', cantidad: 'mucho' }    /* no es número: null */
+  ]
+});
+const e2 = (r2.body.encargosFecha || []).find(x => x.cliente === `${MARCA} sucio`);
+ok('se guarda', r2.status === 200, r2.body);
+ok('cinco, la vacía fuera', e2 && e2.productos.length === 5, e2 && e2.productos);
+ok('la cantidad de texto se hace número', e2 && e2.productos[0].cantidad === 4);
+ok('sin cantidad queda sin cantidad (null)', e2 && e2.productos[1].cantidad === null);
+ok('la negativa pasa a 0', e2 && e2.productos[2].cantidad === 0);
+ok('la enorme se topa en 9999', e2 && e2.productos[3].cantidad === 9999);
+ok('la que no es número queda sin cantidad', e2 && e2.productos[4].cantidad === null);
+
+console.log('\n   8) tope de veinte productos');
+const r3 = await post('/api/encargo-fecha', {
+  quien: 'co2', que: 'Zuaza', cliente: `${MARCA} muchos`, desde: manana, hasta: manana,
+  productos: Array.from({ length: 25 }, (_, i) => ({ nombre: 'P' + i, cantidad: i }))
+});
+const e3 = (r3.body.encargosFecha || []).find(x => x.cliente === `${MARCA} muchos`);
+ok('se guardan veinte, no veinticinco', e3 && e3.productos.length === 20, e3 && e3.productos.length);
+
+console.log('\n   9) el encargo de antes (un producto) sigue valiendo');
+const r4 = await post('/api/encargo-fecha', {
+  quien: 'co2', que: 'Zuaza', cliente: `${MARCA} viejo`, desde: manana, hasta: manana,
+  producto: 'Integral', cantidad: 3
+});
+const e4 = (r4.body.encargosFecha || []).find(x => x.cliente === `${MARCA} viejo`);
+ok('se guarda', r4.status === 200 && !!e4, r4.status);
+ok('sin lista de productos', e4 && e4.productos === undefined, e4 && e4.productos);
+ok('con su producto y su cantidad', e4 && e4.producto === 'Integral' && e4.cantidad === 3);
+
+/* ----------------------------------------------------------- la pantalla */
+console.log('\n   10) la pantalla que se sirve');
+const html = await (await pedir('/')).text();
+for (const [n, s] of [
+  ['la lista de productos en el formulario', 'class="enc-lineas"'],
+  ['el botón de otro producto', '+ otro producto'],
+  ['el estilo de cada línea', '.enc-linea{'],
+  ['el botón de añadir', 'Añadir un encargo'],
+  ['el aviso gordo', 'encargo-gordo'],
+  ['dice PEDIR HOY', 'PEDIR HOY'],
+  ['los tres tipos', 'Un día'],
+  ['la función que lee los productos', 'function productosDeE'],
+  ['el texto con varios productos', 'function textoProductosEnc'],
+  ['el texto para la pantalla', 'function textoProductosHtml'],
+  ['el texto del pedido', 'function textoPedidoProveedor']
+]) ok(n, html.includes(s));
+
+const guion = html.split('<script>').pop().split('</script>')[0];
+const fuente = ['escapaTexto', 'productosDeE', 'cantidadTexto', 'textoProductosEnc',
+  'textoProductosHtml', 'textoEncargo', 'diaDeManana', 'textoPedidoProveedor']
+  .map(n => sacarFuncion(guion, n)).join('\n');
+const montar = lista => new Function(
+  'encargosFecha', 'DIA', 'escapaTexto',
+  fuente + '\nreturn { productosDeE, textoProductosEnc, textoProductosHtml, textoEncargo, textoPedidoProveedor };'
+)(lista, hoy, (x => String(x == null ? '' : x)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;')));
+
+const api = montar([
+  { desde: manana, que: 'Zuaza', cliente: `${MARCA} varios`, nota: 'sin sal', productos: tres },
+  { desde: manana, que: 'Zuaza', cliente: '', producto: 'Integral', cantidad: 3 }
+]);
+
+console.log('\n   11) el texto de la pantalla');
+const nuevo = api.textoProductosHtml({ productos: tres });
+ok('los tres, con la cantidad en negrita',
+  nuevo === '<b>2</b> Casero · <b>5</b> Txoripan · <b>1</b> Molde', nuevo);
+ok('el de antes también sale',
+  api.textoProductosHtml({ producto: 'Integral', cantidad: 3 }) === '<b>3</b> Integral');
+ok('sin productos no sale nada', api.textoProductosHtml({ que: 'Varios' }) === '');
+ok('la tarjeta lleva los productos',
+  api.textoEncargo({ que: 'Zuaza', productos: tres }) ===
+  'Zuaza — <b>2</b> Casero · <b>5</b> Txoripan · <b>1</b> Molde',
+  api.textoEncargo({ que: 'Zuaza', productos: tres }));
+ok('la tarjeta del encargo cualquiera, sin productos',
+  api.textoEncargo({ que: '1 txapata' }) === '1 txapata');
+
+console.log('\n   12) el pedido de WhatsApp');
+const texto = api.textoPedidoProveedor('Zuaza');
+ok('lleva los tres productos', ['2 Casero', '5 Txoripan', '1 Molde'].every(x => texto.includes(x)), texto);
+ok('y el de antes', texto.includes('3 Integral'), texto);
+ok('una línea por producto',
+  texto.split('\n').filter(l => /\d+ (Casero|Txoripan|Molde|Integral)/.test(l)).length === 4, texto);
+ok('con la observación', texto.includes('(sin sal)'), texto);
+ok('y sin los de otro proveedor', api.textoPedidoProveedor('Tahona') === '');
+
+/* ---------------------------------------------------------- la limpieza */
+console.log('\n   limpieza');
+for (const e of (await estado()).encargosFecha.filter(x => String(x.cliente).startsWith(MARCA))) {
+  await post('/api/encargo-fecha-borrar', { id: e.id, quien: 'co2' });
 }
-const fin = (await (await pedir('/api/estado')).json()).encargosFecha || [];
-ok('sin basura', !fin.some(x => ['Ana','Carmen','Juan'].includes(x.cliente)),
-  fin.map(x => x.cliente));
+const sobran = (await estado()).encargosFecha.filter(x => String(x.cliente).startsWith(MARCA));
+ok('no queda ninguno de prueba', sobran.length === 0, sobran.map(x => x.cliente));
+ok('y los de verdad siguen', (await estado()).encargosFecha.length > 0);
 
 console.log(`\n   ${fallos === 0 ? 'TODO BIEN' : 'FALLOS: ' + fallos}`);
 process.exit(fallos === 0 ? 0 : 1);

@@ -540,11 +540,29 @@ function crearManejador(opciones) {
         ? Math.max(0, Math.min(60, Number(c.antelacion))) : 0;
       const estado = await leer();
       if (!estado.encargosFecha) estado.encargosFecha = [];
+      /* Un encargo puede llevar VARIOS productos: [{nombre, cantidad}].
+         El de antes (uno solo) se sigue aceptando: producto + cantidad. */
+      let productos = [];
+      if (Array.isArray(c.productos)) {
+        productos = c.productos
+          .filter(x => x && String(x.nombre || '').trim())
+          .slice(0, 20)
+          .map(x => {
+            const nombre = String(x.nombre).trim().slice(0, 60);
+            const n = Number(x.cantidad);
+            return { nombre: nombre,
+                     cantidad: Number.isFinite(n) ? Math.max(0, Math.min(9999, n)) : null };
+          });
+      }
+      const primero = productos[0] || null;
       const e = {
         id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
         que: que,
-        producto: c.producto ? String(c.producto).slice(0, 40) : undefined,
-        cantidad: Number.isFinite(Number(c.cantidad)) ? Number(c.cantidad) : undefined,
+        producto: primero ? primero.nombre
+          : (c.producto ? String(c.producto).slice(0, 40) : undefined),
+        cantidad: primero ? (primero.cantidad === null ? undefined : primero.cantidad)
+          : (Number.isFinite(Number(c.cantidad)) ? Number(c.cantidad) : undefined),
+        productos: productos.length ? productos : undefined,
         nota: c.nota ? String(c.nota).slice(0, 300) : undefined,
         cliente: String(c.cliente || '').trim().slice(0, 60),
         tipo: tipo, desde: desde, hasta: hasta, dias: dias,

@@ -60,7 +60,29 @@ Y un formulario con **cinco cosas**:
 - **Sí** → **además** nace **un aviso para pedirlo** en la pantalla de **quien lo pide**,
   **el día que toca pedirlo**.
 
+### Varios productos en el mismo encargo
+
+**Cuando es de Zuaza o de la Tahona**, un encargo puede llevar **uno o varios productos**,
+**cada uno con su cantidad**:
+
+```
+┌────────────────────────────────────────────────────────────┐
+│ Pedido a Zuaza                                              │
+│   [ Casero ▾ ]        [ 2 ]                                 │
+│   [ Molde ▾ ]         [ 3 ]        ✕                        │
+│   [ + otro producto ]                                       │
+│   Para quién   [ Carmen ]                                   │
+└────────────────────────────────────────────────────────────┘
+```
+
+- **Un cliente que quiere dos cosas es UN encargo, no dos.**
+- **Se recibe de una vez**: un solo «Recibido» para todo.
+- **El pedido de WhatsApp sale con una línea por producto** («2 Casero», «3 Molde»).
+- **El resumen por días y la tarjeta del día enseñan todos los productos.**
+- **Los encargos que ya había, con un producto, se siguen viendo igual.**
+
 ---
+
 
 ## 4 · La cascada
 

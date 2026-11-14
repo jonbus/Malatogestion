@@ -135,10 +135,37 @@ try {
   })()`);
   salida.manana = manana;
 
-  /* 3 · ¿ha escrito algo sin querer? el estado no debe haber cambiado */
+  /* 3 · el alta de un encargo con varios productos, SIN guardar nada */
+  const enc = await evaluar(`(async () => {
+    const r = {};
+    const espera = ms => new Promise(ok => setTimeout(ok, ms));
+    const boton = re => [...document.querySelectorAll('#cuerpo button')]
+        .find(x => re.test((x.textContent || '').trim()));
+    tab = 'calendario'; fechaSel = DIA; pinta();
+    const p = boton(/Encargos/);
+    if (!p) return { error: 'no sale la pestaña Encargos' };
+    p.click(); await espera(250);
+    const z = boton(/^Zuaza$/);
+    if (!z) return { error: 'no sale el botón Zuaza' };
+    z.click(); await espera(250);
+    const lineas = () => document.querySelectorAll('.enc-linea');
+    r.lineas = lineas().length;
+    r.selects = document.querySelectorAll('.enc-linea select').length;
+    r.botonOtro = !!boton(/otro producto/);
+    if (r.botonOtro) { boton(/otro producto/).click(); await espera(250); }
+    r.lineasConDos = lineas().length;
+    r.selectsConDos = document.querySelectorAll('.enc-linea select').length;
+    /* y se cierra el formulario sin guardar: no se manda nada */
+    if (typeof abrirCal === 'function') { abrirCal('encargos'); }
+    return r;
+  })()`);
+  salida.encargos = enc;
+
+  /* 4 · ¿ha escrito algo sin querer? el estado no debe haber cambiado */
   const antes = await fetch(PAGINA + 'api/estado').then(r => r.json());
   salida.versionEstado = antes.version;
   salida.notasServidor = antes.notas.length;
+  salida.encargosServidor = antes.encargosFecha.length;
 } catch (e) {
   salida.excepcion = String(e && e.message || e);
 } finally {
@@ -159,6 +186,10 @@ if (!salida.etiqueta28oct) fallos.push('la nota del 28 de octubre no dice su ori
 if (!salida.metaPersonal) fallos.push('la personal no dice de qué puesto es');
 if (!salida.manana || salida.manana.bloqueManana !== true) fallos.push('mañana no sale el bloque');
 if (!salida.manana || !salida.manana.pruebaManana) fallos.push('la general no se arrastra a mañana');
+if (!salida.encargos || salida.encargos.error) fallos.push('encargos: ' + (salida.encargos && salida.encargos.error || 'no se pudo abrir'));
+if (salida.encargos && salida.encargos.lineas !== 1) fallos.push('el formulario no empieza con un producto');
+if (salida.encargos && salida.encargos.lineasConDos !== 2) fallos.push('«+ otro producto» no añade la segunda línea');
+if (salida.encargos && salida.encargos.selectsConDos !== 2) fallos.push('faltan los desplegables de producto');
 if (salida.errores && salida.errores.length) fallos.push('errores JS: ' + salida.errores.join(' | '));
 
 console.log(fallos.length ? '\n   FALLOS: ' + fallos.join(' | ') : '\n   TODO BIEN');

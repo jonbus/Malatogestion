@@ -345,6 +345,12 @@ HTML = """<!DOCTYPE html>
               border-radius:8px; padding:9px 11px; font-family:inherit; font-size:13.5px}
   .nueva-nota select{border:1px solid var(--borde); border-radius:8px; padding:9px 8px;
               font-family:inherit; font-size:13px; background:#fff}
+  /* los productos de un encargo: uno o varios, cada uno en su línea */
+  .enc-lineas{display:flex; flex-direction:column; gap:6px; flex:1 1 100%}
+  .enc-linea{display:flex; align-items:center; gap:6px}
+  .enc-linea select{flex:1 1 auto; min-width:0}
+  .enc-linea input[type=number]{flex:0 0 92px; border:1px solid var(--borde);
+              border-radius:8px; padding:9px 8px; font-family:inherit; font-size:13px}
   .btn-add{border:none; border-radius:9px; padding:10px 16px; font-size:13.5px;
            font-weight:700; color:#fff; cursor:pointer;
            background:linear-gradient(135deg,var(--verde),var(--verde-oscuro))}
@@ -1960,9 +1966,33 @@ function encargosParaRecibir(f){
 
 const DIAS_CORTOS = ["L","M","X","J","V","S","D"];
 
+/* Los productos de un encargo: los nuevos (varios) o el de antes (uno solo). */
+function productosDeE(e){
+  if(e && Array.isArray(e.productos) && e.productos.length) return e.productos;
+  if(e && e.producto) return [{ nombre: e.producto, cantidad: e.cantidad }];
+  return [];
+}
+
+function cantidadTexto(p){
+  return (p.cantidad === null || p.cantidad === undefined || p.cantidad === "")
+    ? "?" : p.cantidad;
+}
+
+/* para el texto de WhatsApp: «2 Casero · 1 Txoripan» */
+function textoProductosEnc(e, sep){
+  return productosDeE(e).map(p => cantidadTexto(p) + " " + p.nombre).join(sep || " · ");
+}
+
+/* para la pantalla: la cantidad en negrita */
+function textoProductosHtml(e, sep){
+  return productosDeE(e).map(p =>
+    `<b>${escapaTexto(cantidadTexto(p))}</b> ${escapaTexto(p.nombre)}`).join(sep || " · ");
+}
+
 function textoEncargo(e){
-  const quien = e.cliente ? `<b>${e.cliente}</b> · ` : "";
-  return `${quien}${e.que}`;
+  const quien = e.cliente ? `<b>${escapaTexto(e.cliente)}</b> · ` : "";
+  const prods = textoProductosHtml(e);
+  return `${quien}${escapaTexto(e.que)}${prods ? " — " + prods : ""}`;
 }
 
 function cuandoEncargo(e, f){
@@ -2033,7 +2063,9 @@ let formEncargo = false, encQue = "", encCliente = "", encTipo = "dia",
     encDesde = "", encHasta = "", encDias = [], encAntes = "1", encPide = "coordinacion";
 /* de quién es el encargo: "zuaza", "tahona", o "" cuando es uno cualquiera */
 let encProveedor = "";
-let encCantidad = "", encNota = "";
+/* los productos del encargo: uno o VARIOS, cada uno con su cantidad */
+let encLineas = [{ producto: "", cantidad: "" }];
+let encNota = "";
 let resumenEncargos = false;   // ¿se está mirando el resumen por días?
 
 /* los productos de cada proveedor, para el desplegable */
@@ -2055,7 +2087,7 @@ function pintaResumenEncargos(){
   /* se agrupa por proveedor */
   const grupos = {};
   for(const e of lista){
-    const g = e.producto ? (e.que || "Proveedor") : "Varios";
+    const g = productosDeE(e).length ? (e.que || "Proveedor") : "Varios";
     if(!grupos[g]) grupos[g] = [];
     grupos[g].push(e);
   }
@@ -2075,7 +2107,7 @@ function pintaResumenEncargos(){
   if(f === DIA){
     const deManana = (encargosFecha || []).filter(e => e.desde === manana);
     const vista = deManana.map(e =>
-      e.producto ? `<b>${e.cantidad || "?"}</b> ${e.producto}` : e.que).join(" · ");
+      textoProductosHtml(e) || escapaTexto(e.que)).join(" · ");
     const hayZu = deManana.some(e => e.que === "Zuaza");
     const hayTa = deManana.some(e => e.que === "Tahona");
 
@@ -2109,8 +2141,8 @@ function pintaResumenEncargos(){
     html += `<div style="padding:6px 0"><b style="font-size:12px">${g}</b>`;
     for(const e of grupos[g]){
       html += `<div style="padding:4px 0 4px 12px;font-size:13px">
-        ${e.producto ? `<b>${e.cantidad || "?"}</b> ${e.producto}` : `${e.que}`}
-        ${e.nota ? `<span class="n" style="display:block">${e.nota}</span>` : ""}
+        ${textoProductosHtml(e) || escapaTexto(e.que)}
+        ${e.nota ? `<span class="n" style="display:block">${escapaTexto(e.nota)}</span>` : ""}
       </div>`;
     }
     html += `</div>`;
@@ -2136,15 +2168,16 @@ function diaDeManana(){
 function textoPedidoProveedor(prov){
   const f = diaDeManana();
   const lista = (encargosFecha || []).filter(e =>
-    e.desde === f && e.producto && (e.que || "") === prov);
+    e.desde === f && productosDeE(e).length && (e.que || "") === prov);
   if(!lista.length) return "";
   const SALTO = String.fromCharCode(10);
   const partes = ["Kaixo, tenemos encargado para mañana:", ""];
   for(const e of lista){
-    let linea = (e.cantidad === "" || e.cantidad === null || e.cantidad === undefined
-      ? "?" : e.cantidad) + " " + e.producto;
-    if(e.nota) linea += " (" + e.nota + ")";
-    partes.push(linea);
+    /* un encargo puede llevar varios productos: una línea por producto */
+    for(const p of productosDeE(e)){
+      partes.push(cantidadTexto(p) + " " + p.nombre);
+    }
+    if(e.nota) partes.push("(" + e.nota + ")");
   }
   partes.push("", "Mila esker,", "Malato");
   return partes.join(SALTO);
@@ -2188,14 +2221,24 @@ function bloqueFormEncargo(){
     : "Encargo";
   html += `<div class="lista"><div class="nueva-nota">
       <span class="pista" style="font-weight:700;flex:1 0 100%">${deQuien}</span>
-      ${encProveedor ? `<select id="enc-que" onchange="encQue=this.value">
-        <option value="">Elige el producto…</option>
-        ${productosDeEncargo().map(n =>
-          `<option value="${n}"${encQue === n ? " selected" : ""}>${n}</option>`).join("")}
-      </select>
-      <input type="number" min="0" inputmode="numeric" id="enc-cant" placeholder="Cantidad"
-             oninput="encCantidad=this.value" value="${encCantidad}" style="flex:0 1 110px">`
-      : `<input type="text" id="enc-que" maxlength="200" placeholder="Qué es (1 txapata, 25 pollos…)"
+      ${encProveedor
+        ? `<div class="enc-lineas">` + encLineas.map((l, i) =>
+            `<div class="enc-linea">
+               <select onchange="ponerLineaEnc(${i},'producto',this.value)">
+                 <option value="">Elige el producto…</option>
+                 ${productosDeEncargo().map(n =>
+                   `<option value="${n}"${l.producto === n ? " selected" : ""}>${n}</option>`).join("")}
+               </select>
+               <input type="number" min="0" inputmode="numeric" placeholder="Cantidad"
+                      value="${l.cantidad}" oninput="ponerLineaEnc(${i},'cantidad',this.value)"
+                      style="flex:0 1 100px">
+               ${encLineas.length > 1
+                 ? `<button class="nota-x" type="button" title="Quitar este producto"
+                            onclick="quitarLineaEnc(${i})">✕</button>` : ""}
+             </div>`).join("") +
+           `<button class="btn-add-2" type="button" onclick="anadirLineaEnc()">+ otro producto</button>
+            </div>`
+        : `<input type="text" id="enc-que" maxlength="200" placeholder="Qué es (1 txapata, 25 pollos…)"
              oninput="encQue=this.value" value="${encQue}">`}
       <input type="text" id="enc-cli" maxlength="60" placeholder="Para quién"
              oninput="encCliente=this.value" value="${encCliente}" style="flex:0 1 130px">
@@ -2246,6 +2289,7 @@ function bloqueFormEncargo(){
 function abrirEncargoProveedor(c){
   encProveedor = (c === "zuaza" || c === "tahona") ? c : "";
   encQue = "";
+  encLineas = [{ producto: "", cantidad: "" }];
   formEncargo = true;
   pinta();
 }
@@ -2255,16 +2299,48 @@ function alternarDiaEnc(i){
   pinta();
 }
 
+/* -------------------------------------------- los productos del encargo
+   Uno o varios. Se guarda lo que se escribe sin repintar, para no perder el
+   foco; al añadir o quitar una línea sí se repinta. */
+function ponerLineaEnc(i, campo, valor){
+  if(!encLineas[i]) return;
+  encLineas[i][campo] = valor;
+}
+
+function anadirLineaEnc(){
+  if(encLineas.length >= 20) return;
+  encLineas = encLineas.concat([{ producto: "", cantidad: "" }]);
+  pinta();
+}
+
+function quitarLineaEnc(i){
+  encLineas = encLineas.filter((_, k) => k !== i);
+  if(!encLineas.length) encLineas = [{ producto: "", cantidad: "" }];
+  pinta();
+}
+
 async function guardarEncargo(){
-  const que = String(valorDe("enc-que", encQue) || "").trim();
-  if(!que){ ponerSync("error", "Escribe qué es"); return; }
   const tipo = valorDe("enc-tipo", encTipo) || "dia";
   const d = valorDe("enc-desde", encDesde) || fechaSel;
   const hasta = valorDe("enc-hasta", encHasta) || d;
-  /* si es de un proveedor, «qué es» guarda el nombre del proveedor y el
-     producto va en su campo. Así el resumen agrupa sin adivinar. */
+  /* si es de un proveedor, «qué es» guarda el nombre del proveedor y los
+     productos van en su lista: uno o varios, cada uno con su cantidad.
+     Un encargo con tres productos es UN encargo, no tres. */
   const nombreProveedor = encProveedor === "zuaza" ? "Zuaza"
     : encProveedor === "tahona" ? "Tahona" : "";
+  let lineas = [];
+  let que = "";
+  if(nombreProveedor){
+    lineas = encLineas.map(l => {
+      const nombre = String(l.producto || "").trim();
+      const c = String(l.cantidad === null || l.cantidad === undefined ? "" : l.cantidad).trim();
+      return { nombre: nombre, cantidad: c === "" ? null : Number(c) };
+    }).filter(l => l.nombre && !Number.isNaN(l.cantidad));
+    if(!lineas.length){ ponerSync("error", "Elige al menos un producto"); return; }
+  } else {
+    que = String(valorDe("enc-que", encQue) || "").trim();
+    if(!que){ ponerSync("error", "Escribe qué es"); return; }
+  }
   const cuerpo = {
     quien: quien.id, que: (nombreProveedor || que),
     cliente: String(valorDe("enc-cli", encCliente) || "").trim(),
@@ -2273,8 +2349,9 @@ async function guardarEncargo(){
     dias: tipo === "semana" ? encDias : [],
     antelacion: Number(valorDe("enc-antes", encAntes)) || 0,
     quienPide: valorDe("enc-pide", encPide) || "coordinacion",
-    producto: encProveedor ? que : undefined,
-    cantidad: encProveedor ? (Number(valorDe("enc-cant", encCantidad)) || "") : undefined,
+    producto: lineas.length ? lineas[0].nombre : undefined,
+    cantidad: lineas.length && lineas[0].cantidad !== null ? lineas[0].cantidad : undefined,
+    productos: lineas.length ? lineas : undefined,
     nota: encProveedor ? String(valorDe("enc-nota", encNota) || "").trim() : undefined
   };
   ponerSync("trabajando", "Guardando el encargo…");
@@ -2287,7 +2364,7 @@ async function guardarEncargo(){
     if(!r.ok) throw new Error(res.error || ("HTTP " + r.status));
     encargosFecha = res.encargosFecha || [];
     formEncargo = false; encQue = ""; encCliente = "";
-    encProveedor = ""; encCantidad = ""; encNota = "";
+    encProveedor = ""; encLineas = [{ producto: "", cantidad: "" }]; encNota = "";
     ponerSync("ok", "Encargo añadido");
   }catch(e){
     ponerSync("error", "No se pudo: " + e.message);
