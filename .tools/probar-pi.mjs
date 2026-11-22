@@ -21,6 +21,7 @@ const chrome = spawn(CHROME, [
 
 let salida = {};
 let arrastrada = null;
+let versionAntes = null;
 try {
   /* esperar al endpoint de depuración */
   let lista = null;
@@ -86,6 +87,7 @@ try {
 
   /* lo que TIENE que salir, sacado de los datos de verdad (no de notas fijas) */
   const est = await fetch(PAGINA + 'api/estado').then(r => r.json());
+  versionAntes = est.version;
   const visibles = (est.notas || []).filter(n => n.tipo !== 'personal' || n.para === 'coordinacion');
   const esperadasEn = f => visibles.filter(n => n.fecha === f || (n.fecha < f && !n.hecha));
   const mananaISO = (() => {
@@ -192,7 +194,46 @@ try {
   })()`);
   salida.lunes = lunes;
 
-  /* 5 · ¿ha escrito algo sin querer? el estado no debe haber cambiado */
+  /* 5 · «hacer de otro puesto»: los botones y el aviso, SIN tickear nada */
+  const hacerDe = await evaluar(`(async () => {
+    const r = {};
+    const espera = ms => new Promise(ok => setTimeout(ok, ms));
+    const boton = re => [...document.querySelectorAll('#cuerpo button')]
+        .find(x => re.test((x.getAttribute('onclick') || '') + ' ' + (x.textContent || '')));
+
+    /* coordinación tiene «Hacer de Tienda» */
+    quien = { puesto: 'coordinacion', numero: 2, id: 'co2' };
+    prestado = ''; tab = 'menu'; pintaTabs(); pinta(); await espera(250);
+    r.coordinacionVeTienda = document.getElementById('cuerpo').innerHTML.includes('Hacer de Tienda');
+    const b = boton(/abrirDeOtro\\('tienda','manana'\\)/);
+    r.hayBotonTienda = !!b;
+    if (b) { b.click(); await espera(300); }
+    r.abreTienda = prestado === 'tienda' && tab === 'manana';
+    r.avisoTienda = document.getElementById('cuerpo').innerHTML.includes('Estás haciendo las tareas de Tienda');
+    r.botonVolver = !!document.getElementById('cuerpo').innerHTML.match(/Volver a mi menú/);
+
+    /* y la Jefa tiene «Hacer de Coordinación» */
+    quien = { puesto: 'gerencia', numero: 1, id: 'ge1' };
+    prestado = ''; tab = 'menu'; pintaTabs(); pinta(); await espera(250);
+    r.jefaVeCoordinacion = document.getElementById('cuerpo').innerHTML.includes('Hacer de Coordinación');
+    const b2 = boton(/abrirDeOtro\\('coordinacion','dia'\\)/);
+    r.hayBotonCoordinacion = !!b2;
+    if (b2) { b2.click(); await espera(300); }
+    r.abreCoordinacion = prestado === 'coordinacion' && tab === 'dia';
+    r.avisoCoordinacion = document.getElementById('cuerpo').innerHTML.includes('Estás haciendo las tareas de Coordinación');
+
+    /* y tienda tiene «Hacer de Coordinación» */
+    quien = { puesto: 'tienda', numero: 1, id: 'op1' };
+    prestado = ''; tab = 'menu'; pintaTabs(); pinta(); await espera(250);
+    r.tiendaVeCoordinacion = document.getElementById('cuerpo').innerHTML.includes('Hacer de Coordinación');
+
+    /* se vuelve sin tickear: no se ha escrito nada */
+    volverAMiMenu();
+    return r;
+  })()`);
+  salida.hacerDe = hacerDe;
+
+  /* 6 · ¿ha escrito algo sin querer? el estado no debe haber cambiado */
   const antes = await fetch(PAGINA + 'api/estado').then(r => r.json());
   salida.versionEstado = antes.version;
   salida.notasServidor = antes.notas.length;
@@ -209,6 +250,7 @@ const fallos = [];
 const mismo = (a, b) => Array.isArray(a) && Array.isArray(b) &&
   a.length === b.length && a.every(x => b.includes(x));
 if (salida.excepcion) fallos.push('excepción: ' + salida.excepcion);
+if (salida.versionEstado !== versionAntes) fallos.push('la prueba ha escrito en el estado');
 if (salida.puertaPuesta !== true) fallos.push('la puerta con contraseña no sale');
 if (salida.bloque !== true) fallos.push('no sale el bloque Notas');
 if (!salida.ids) fallos.push('no se pudieron leer las notas de la pantalla');
@@ -232,6 +274,13 @@ if (salida.encargos && salida.encargos.selectsConDos !== 2) fallos.push('faltan 
 if (!salida.lunes || salida.lunes.cabecera !== true) fallos.push('el lunes de coordinación no sale');
 if (!salida.lunes || salida.lunes.tarea !== true) fallos.push('falta la tarea de los encargos de la semana');
 if (!salida.lunes || salida.lunes.nota !== true) fallos.push('la tarea de los encargos no lleva su nota');
+if (!salida.hacerDe || salida.hacerDe.coordinacionVeTienda !== true) fallos.push('coordinación no tiene «Hacer de Tienda»');
+if (!salida.hacerDe || salida.hacerDe.hayBotonTienda !== true) fallos.push('no sale el botón de la mañana de tienda');
+if (!salida.hacerDe || salida.hacerDe.abreTienda !== true) fallos.push('no se abre la mañana de tienda desde coordinación');
+if (!salida.hacerDe || salida.hacerDe.avisoTienda !== true) fallos.push('no avisa de que estás en las tareas de tienda');
+if (!salida.hacerDe || salida.hacerDe.jefaVeCoordinacion !== true) fallos.push('la Jefa no tiene «Hacer de Coordinación»');
+if (!salida.hacerDe || salida.hacerDe.abreCoordinacion !== true) fallos.push('la Jefa no abre el día de coordinación');
+if (!salida.hacerDe || salida.hacerDe.tiendaVeCoordinacion !== true) fallos.push('tienda no tiene «Hacer de Coordinación»');
 if (salida.errores && salida.errores.length) fallos.push('errores JS: ' + salida.errores.join(' | '));
 
 console.log(fallos.length ? '\n   FALLOS: ' + fallos.join(' | ') : '\n   TODO BIEN');

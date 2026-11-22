@@ -58,6 +58,24 @@ Así que **no se elige un puesto para el día**. Se elige **qué se está hacien
 
 **[falta]** Diseñar esa bandeja cuando se monte la pantalla.
 
+### 0.5 · Cuando hace de coordinación, ¿dónde lo tickea?
+
+**En la lista del puesto que está haciendo, no en la suya.** El menú tiene un grupo **«Hacer de…»**:
+
+| Quien | Lo que puede abrir |
+|---|---|
+| **La Jefa** | **Coordinación**: apertura · el día · cierre |
+| **Coordinación** | **Tienda**: mañana · tarde · cierre |
+| **Tienda** | **Coordinación**: apertura · el día · cierre |
+
+**El tick se guarda en la lista del puesto que se está haciendo** —es la que tienen que ver los
+demás— **y con el nombre de quien lo hizo**: si la Jefa hace la apertura, coordinación la ve
+hecha y en la tarea pone **«Jefa · 09:12»**. **Los turnos y los fichajes no cambian**: la app
+sigue sabiendo quién trabaja y en qué turno.
+
+**Arriba sale un aviso** («Estás haciendo las tareas de Coordinación») **y un botón para volver
+a tu menú**, para no tickear en la lista equivocada.
+
 ---
 
 ## 1 · Lo que hay, de un vistazo

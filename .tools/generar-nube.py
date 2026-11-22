@@ -766,7 +766,7 @@ function fechaPan(){
 
 function botonesDia(){
   /* la tienda no cambia de día: solo apunta el de hoy */
-  if(quien && quien.puesto === "tienda") return "";
+  if(puestoQueSeHace() === "tienda") return "";
   return '<div style="display:flex;gap:8px;margin:6px 0 10px;flex-wrap:wrap">' +
     '<button class="btn-add-2" type="button" onclick="moverFechaZuaza(-1)">día anterior</button>' +
     '<button class="btn-add-2" type="button" onclick="hoyZuaza()">hoy</button>' +
@@ -789,6 +789,9 @@ const NOMBRE_PUESTO = { tienda: "Tienda", coordinacion: "Coordinación", gerenci
 let versionVista = -1;
 let pendientes = {};       // cambios sin enviar
 let tab = "", patron = (HOY_SEMANA === "DOM" ? "B" : "A");
+/* el puesto del que se están haciendo las tareas, cuando no es el propio:
+   "" = las mías; "tienda" / "coordinacion" = las de ese puesto */
+let prestado = "";
 let estadoSync = "trabajando";
 const REG = {};
 const ARR = {};   // pendientes sin día: clave -> {t, f, k, partes, hechasN}
@@ -1038,8 +1041,13 @@ function bonito(f){
     "agosto","septiembre","octubre","noviembre","diciembre"][m - 1];
 }
 
-/* ------------------------------------------------------------------ claves */
-function prefijoPuesto(){ return quien.puesto === "tienda" ? "op" : "co"; }
+/* ------------------------------------------------------------------ claves
+   La marca va al puesto de LA LISTA que se está haciendo, no al puesto de
+   quien está delante: si la Jefa hace las tareas de coordinación, el tick
+   tiene que aparecer en la lista de coordinación; si coordinación hace las
+   de tienda, en la de tienda. Quién lo hizo se guarda aparte (`q`). */
+function puestoQueSeHace(){ return prestado || (quien && quien.puesto) || ""; }
+function prefijoPuesto(){ return puestoQueSeHace() === "tienda" ? "op" : "co"; }
 function claveEn(f, k){ return f + "|" + prefijoPuesto() + "|" + k; }
 function hechaEn(f, k){ return !!marcas[claveEn(f, k)]; }
 function clave(k){ return claveEn(fechaSel, k); }
@@ -2480,7 +2488,7 @@ function pintaTabs(){
   b.className = "tab";
   b.type = "button";
   b.textContent = "◀ Menú";
-  b.addEventListener("click", ()=>{ tab = "menu"; pintaTabs(); pinta(); guardaVista(); });
+  b.addEventListener("click", ()=>{ tab = "menu"; prestado = ""; pintaTabs(); pinta(); guardaVista(); });
   c.appendChild(b);
   return;
   const lista = [];
@@ -4543,7 +4551,7 @@ function extrasPendientes(){
 function guardaVista(){
   try{
     history.pushState(
-      { t: tab || "menu", f: fechaSel, p: panCual, e: editando || "", c: tab },
+      { t: tab || "menu", f: fechaSel, p: panCual, e: editando || "", c: tab, pr: prestado },
       ""
     );
   }catch(e){}
@@ -4555,6 +4563,7 @@ function vuelveVista(s){
   calBloque = "";
   formEncargo = false; encProveedor = ""; resumenEncargos = false;
   tab = s.t || "menu";
+  prestado = s.pr || "";
   if(s.f) fechaSel = s.f;
   if(s.p) panCual = s.p;
   editando = s.e || "";
@@ -4568,12 +4577,46 @@ window.addEventListener("popstate", function(ev){
 
 function abrirSeccion(k){
   tab = k;
+  prestado = "";
   /* al salir de encargos, el formulario se cierra: al volver, los tres botones */
   /* cada vez que se entra, se empieza por los tres botones */
   formEncargo = false; encProveedor = ""; resumenEncargos = false;
   pintaTabs();      /* sin esto no aparece el boton de volver */
   pinta();
   guardaVista();
+}
+
+/* ------------------------------------------- HACER DE OTRO PUESTO
+   La Jefa hace las tareas de coordinación, coordinación las de tienda, y
+   tienda las de coordinación. Las listas son las del puesto que se hace y
+   el tick se guarda en SU lista (ver `prefijoPuesto`), con el nombre de
+   quien lo ha hecho. */
+function abrirDeOtro(p, k){
+  prestado = (p === "tienda" || p === "coordinacion") ? p : "";
+  tab = k || "menu";
+  formEncargo = false; encProveedor = ""; resumenEncargos = false;
+  pintaTabs();
+  pinta();
+  guardaVista();
+}
+
+function volverAMiMenu(){
+  prestado = "";
+  tab = "menu";
+  pintaTabs();
+  pinta();
+  guardaVista();
+}
+
+/* el aviso de arriba, para que nadie tickee en la lista que no es */
+function bandaPrestado(){
+  if(!prestado) return "";
+  const n = NOMBRE_PUESTO[prestado] || prestado;
+  return `<div class="nota-patron" style="background:#FFF8E6;border-color:#F0D9A8;color:#7A4B00">` +
+    `<b>Estás haciendo las tareas de ${n}.</b> Lo que tickees queda en su lista, ` +
+    `con tu nombre. ` +
+    `<button class="btn-add-2" type="button" onclick="volverAMiMenu()">◀ Volver a mi menú</button>` +
+    `</div>` + botonesDia();
 }
 
 function pintaMenu(){
@@ -4593,6 +4636,26 @@ function pintaMenu(){
       `</button>`;
   });
   html += `</div>`;
+
+  /* --- hacer de…: las tareas del otro puesto, con el tick en SU lista --- */
+  const OTRO = { tienda: "coordinacion", coordinacion: "tienda", gerencia: "coordinacion" }[quien.puesto];
+  const BOTONES_OTRO = {
+    coordinacion: [["apertura", "Apertura", "🔑"], ["dia", "El día", "📋"],
+                   ["cierre", "Cierre", "🌙"]],
+    tienda: [["manana", "Mañana", "☀️"], ["tarde", "Tarde", "🌤"],
+             ["cierre", "Cierre", "🌙"]]
+  };
+  if(OTRO){
+    html += `<h2 class="bloque">Hacer de ${NOMBRE_PUESTO[OTRO]}` +
+      `<small>lo que tickees queda en su lista, con tu nombre</small></h2>` +
+      `<div class="menu-grupo">`;
+    (BOTONES_OTRO[OTRO] || []).forEach(([k, n, dibujo])=>{
+      html += `<button class="menu-btn" type="button" onclick="abrirDeOtro('${OTRO}','${k}')">` +
+        `<span class="menu-dibujo">${dibujo}</span><b>${n}</b></button>`;
+    });
+    html += `</div>`;
+  }
+
   c.innerHTML = html;
   const s = document.getElementById("sub");
   if(s) s.textContent = NOMBRE_PUESTO[quien.puesto] + " · " + bonito(fechaSel);
@@ -4648,12 +4711,12 @@ function pinta(){
   /* la pestaña «General» es de tienda y coordinación; la Jefa tiene la suya */
   if(tab === "general" && quien.puesto !== "gerencia"){ pintaTurnos(); return; }
   if(tab === "calendario"){ pintaCalendario(); return; }
-  if(quien.puesto === "gerencia"){
+  if(quien.puesto === "gerencia" && !prestado){
     if(tab === "turno"){ pintaTurnos(); return; }
     if(tab === "calendario"){ pintaCalendario(); return; }
     pintaGerencia(); return;
   }
-  let html = panelPlantilla() + panelCascada() + panelEdicion(), total = 0, hechos = 0;   /* las extra viven en el menú y en su sección */
+  let html = bandaPrestado() + panelPlantilla() + panelCascada() + panelEdicion(), total = 0, hechos = 0;   /* las extra viven en el menú y en su sección */
   const sumar = (tareas, pre) => (tareas||[]).forEach((t, i)=>{
     if(t.aviso) return;
     const k = pre + i, partes = t.partes || [];
@@ -4666,7 +4729,7 @@ function pinta(){
   const NOMBRE_DIA = DIAS.find(x=>x[0]===W)[1];
   const ES_HOY = (fechaSel === DIA);
 
-  if(quien.puesto === "tienda"){
+  if(puestoQueSeHace() === "tienda"){
     const P = DATOS.tienda[tab];
     if(tab === "cierre"){
       P.forEach((s, si)=>{ html += bloque(s.sec, s.tareas, si + "_"); sumar(s.tareas, si + "_"); });
@@ -4825,6 +4888,7 @@ async function entrar(){
   document.getElementById("titulo").textContent =
     COMO_SE_LLAMA_PUESTO[quien.puesto] || "";
   tab = "";
+  prestado = "";
   await cargar();
   fechaSel = DIA || new Date().toLocaleDateString("en-CA");   // se empieza en hoy
   pintaTabs();
