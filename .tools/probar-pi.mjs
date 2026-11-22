@@ -20,6 +20,7 @@ const chrome = spawn(CHROME, [
 ], { stdio: 'ignore', detached: false });
 
 let salida = {};
+let arrastrada = null;
 try {
   /* esperar al endpoint de depuración */
   let lista = null;
@@ -83,6 +84,18 @@ try {
   await espera(800);
   await listo();
 
+  /* lo que TIENE que salir, sacado de los datos de verdad (no de notas fijas) */
+  const est = await fetch(PAGINA + 'api/estado').then(r => r.json());
+  const visibles = (est.notas || []).filter(n => n.tipo !== 'personal' || n.para === 'coordinacion');
+  const esperadasEn = f => visibles.filter(n => n.fecha === f || (n.fecha < f && !n.hecha));
+  const mananaISO = (() => {
+    const d = new Date(est.dia + 'T12:00:00'); d.setDate(d.getDate() + 1);
+    return d.toLocaleDateString('en-CA');
+  })();
+  const esperadoHoy = esperadasEn(est.dia).map(n => n.id);
+  const esperadoManana = esperadasEn(mananaISO).map(n => n.id);
+  arrastrada = esperadasEn(est.dia).find(n => n.fecha < est.dia) || null;
+
   /* 1 · entrar como coordinación 2 y abrir el calendario, SIN fichar */
   for (let i = 0; i < 40; i++) {
     if (await evaluar(`typeof cargar === 'function'`)) break;
@@ -90,6 +103,8 @@ try {
   }
   const res = await evaluar(`(async () => {
     const r = {};
+    const ids = () => [...document.querySelectorAll('.nota-fila')]
+      .map(f => ((f.querySelector('.nota-caja') || {}).dataset || {}).nota || '');
     quien = { puesto: 'coordinacion', numero: 2, id: 'co2' };
     document.getElementById('login').hidden = true;
     document.getElementById('app').hidden = false;
@@ -107,20 +122,19 @@ try {
     const h = document.getElementById('cuerpo').innerHTML;
     r.bloque = /Notas ·/.test(h);
     r.titulo = (h.match(/Notas · [^<]+/) || [''])[0];
-    r.filas = document.querySelectorAll('.nota-fila').length;
+    r.ids = ids();
     r.casillas = document.querySelectorAll('.nota-caja').length;
-    r.tienePrueba = h.includes('Prueba');
-    r.tienePuertaEntrada = h.includes('Puerta entrada');
-    r.etiqueta28oct = /del 28 de octubre/.test(h);
-    r.metaPersonal = h.includes('personal · Coordinación');
-    r.metaGeneral = h.includes('>general<') || /class="nota-meta">general/.test(h);
-    r.hechas = document.querySelectorAll('.nota-fila.hecha').length;
+    r.conOrigen = [...document.querySelectorAll('.nota-fila')]
+      .filter(f => f.querySelector('.nota-origen'))
+      .map(f => (f.querySelector('.nota-caja') || {}).dataset.nota);
     r.errores = window.__errores || [];
     return r;
   })()`);
   salida = Object.assign(salida, res);
+  salida.esperadoHoy = esperadoHoy;
+  salida.esperadoManana = esperadoManana;
 
-  /* 2 · mañana: la general se arrastra, la personal también */
+  /* 2 · mañana: las pendientes de hoy siguen ahí */
   const manana = await evaluar(`(async () => {
     const d = new Date(fechaSel + 'T12:00:00'); d.setDate(d.getDate() + 1);
     const M = d.toLocaleDateString('en-CA');
@@ -128,9 +142,8 @@ try {
     fechaSel = M; pinta();
     const h = document.getElementById('cuerpo').innerHTML;
     r.bloqueManana = /Notas ·/.test(h);
-    r.pruebaManana = h.includes('Prueba');
-    r.puertaManana = h.includes('Puerta entrada');
-    r.etiquetasManana = (h.match(/de ayer/g) || []).length;
+    r.ids = [...document.querySelectorAll('.nota-fila')]
+      .map(f => ((f.querySelector('.nota-caja') || {}).dataset || {}).nota || '');
     return r;
   })()`);
   salida.manana = manana;
@@ -193,17 +206,25 @@ try {
 console.log(JSON.stringify(salida, null, 1));
 
 const fallos = [];
+const mismo = (a, b) => Array.isArray(a) && Array.isArray(b) &&
+  a.length === b.length && a.every(x => b.includes(x));
 if (salida.excepcion) fallos.push('excepción: ' + salida.excepcion);
 if (salida.puertaPuesta !== true) fallos.push('la puerta con contraseña no sale');
 if (salida.bloque !== true) fallos.push('no sale el bloque Notas');
-if (!salida.filas) fallos.push('no hay filas de notas');
-if (salida.casillas !== salida.filas) fallos.push('faltan casillas');
-if (!salida.tienePrueba) fallos.push('no sale la nota «Prueba»');
-if (!salida.tienePuertaEntrada) fallos.push('no sale la nota «Puerta entrada»');
-if (!salida.etiqueta28oct) fallos.push('la nota del 28 de octubre no dice su origen');
-if (!salida.metaPersonal) fallos.push('la personal no dice de qué puesto es');
+if (!salida.ids) fallos.push('no se pudieron leer las notas de la pantalla');
+else {
+  if (!mismo(salida.ids, salida.esperadoHoy)) {
+    fallos.push(`las notas de hoy no son las que toca (${salida.ids.length} en pantalla, ${salida.esperadoHoy.length} según los datos)`);
+  }
+  if (salida.casillas !== salida.ids.length) fallos.push('faltan casillas');
+  if (arrastrada && !(salida.conOrigen || []).includes(arrastrada.id)) {
+    fallos.push('la nota arrastrada no lleva su etiqueta de origen');
+  }
+}
 if (!salida.manana || salida.manana.bloqueManana !== true) fallos.push('mañana no sale el bloque');
-if (!salida.manana || !salida.manana.pruebaManana) fallos.push('la general no se arrastra a mañana');
+if (!salida.manana || !mismo(salida.manana.ids, salida.esperadoManana)) {
+  fallos.push('mañana no salen las notas que toca');
+}
 if (!salida.encargos || salida.encargos.error) fallos.push('encargos: ' + (salida.encargos && salida.encargos.error || 'no se pudo abrir'));
 if (salida.encargos && salida.encargos.lineas !== 1) fallos.push('el formulario no empieza con un producto');
 if (salida.encargos && salida.encargos.lineasConDos !== 2) fallos.push('«+ otro producto» no añade la segunda línea');
