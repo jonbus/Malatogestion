@@ -1,10 +1,13 @@
 # -*- coding: utf-8 -*-
-"""Prepara una copia de la aplicacion con un guion dentro, para probar el alta
-de un encargo con VARIOS productos con clics de verdad (Chrome sin ventana).
+"""Un encargo con VARIOS productos, una nota por producto y la observación del
+encargo; y que las dos cosas se vean en la tarjeta del día.
 
-No se toca index.html: la copia se llama _pruebas-encargos.html y se borra
-despues. Se sirve desde el mismo sitio para que /api/... sea del mismo origen.
-El encargo que crea lo borra el propio guion al terminar.
+  node docs/nube/servidor-local.mjs 8099       (en otra ventana)
+  python .tools/encargos-navegador.py
+  (y despues el Chrome sin ventana, como en las otras)
+
+Crea un encargo de prueba en el servidor LOCAL y lo borra al terminar.
+No se lanza contra la Pi.
 """
 import sys
 
@@ -28,50 +31,46 @@ addEventListener("unhandledrejection", e => window.__errores.push(
   let creado = null;
   try{
     await espera(150);
-    /* entrar como coordinacion, sin fichar y sin tocar el servidor */
     quien = { puesto: "coordinacion", numero: 2, id: "co2" };
     document.getElementById("login").hidden = true;
     document.getElementById("app").hidden = false;
     await cargar();
     tab = "calendario"; fechaSel = DIA; pinta();
 
-    /* 1 · abrir el bloque Encargos */
-    const pestana = boton(/Encargos/);
-    salida.hayPestana = !!pestana;
-    pestana.click();
-    await espera(300);
+    /* abrir el bloque de encargos y pedir a Zuaza */
+    boton(/Encargos/).click(); await espera(300);
     salida.bloqueAbierto = !!document.getElementById("enc-nueva");
-
-    /* 2 · pedir a Zuaza */
-    const deZuaza = boton(/^Zuaza$/);
-    salida.hayZuaza = !!deZuaza;
-    deZuaza.click();
-    await espera(300);
+    boton(/^Zuaza$/).click(); await espera(300);
 
     const lineas = () => document.querySelectorAll(".enc-linea");
     salida.lineasAlEmpezar = lineas().length;
-    salida.hayOtroProducto = !!boton(/otro producto/);
+    salida.hayNotaPorProducto = !!document.querySelector(".enc-nota-linea");
 
-    /* 3 · el primer producto: Casero x2 */
+    /* producto 1: Casero x2, sin sal */
     let sel = lineas()[0].querySelector("select");
     sel.value = "Casero"; sel.dispatchEvent(new Event("change"));
     let can = lineas()[0].querySelector("input[type=number]");
     can.value = "2"; can.dispatchEvent(new Event("input"));
+    let nota = lineas()[0].querySelector(".enc-nota-linea");
+    nota.value = "sin sal"; nota.dispatchEvent(new Event("input"));
 
-    /* 4 · otro producto: Molde x3 */
-    boton(/otro producto/).click();
-    await espera(300);
+    /* producto 2: Molde x3, cortado */
+    boton(/otro producto/).click(); await espera(300);
     salida.lineasConDos = lineas().length;
-    salida.primeraSiguePuesta = lineas()[0].querySelector("select").value === "Casero" &&
-      lineas()[0].querySelector("input[type=number]").value === "2";
     sel = lineas()[1].querySelector("select");
     sel.value = "Molde"; sel.dispatchEvent(new Event("change"));
     can = lineas()[1].querySelector("input[type=number]");
     can.value = "3"; can.dispatchEvent(new Event("input"));
+    nota = lineas()[1].querySelector(".enc-nota-linea");
+    nota.value = "cortado"; nota.dispatchEvent(new Event("input"));
 
-    /* 5 · para quién y guardar */
+    /* para quién y la observación del encargo */
     const cli = document.getElementById("enc-cli");
     cli.value = marca; cli.dispatchEvent(new Event("input"));
+    const obs = document.getElementById("enc-nota");
+    salida.hayObservacion = !!obs;
+    if(obs){ obs.value = "para las 9"; obs.dispatchEvent(new Event("input")); }
+
     const antes = (encargosFecha || []).length;
     boton(/Añadir el encargo/).click();
     await espera(900);
@@ -79,18 +78,18 @@ addEventListener("unhandledrejection", e => window.__errores.push(
     salida.guardado = (encargosFecha || []).length === antes + 1;
     creado = (encargosFecha || []).find(e => e.cliente === marca);
     salida.unSoloEncargo = !!creado;
-    salida.numProductos = creado ? (creado.productos || []).length : 0;
-    salida.productos = creado
-      ? (creado.productos || []).map(p => p.cantidad + " " + p.nombre) : [];
-    salida.formCerrado = !document.getElementById("enc-cli");
+    salida.dosProductos = creado ? (creado.productos || []).length === 2 : false;
+    salida.notaProducto1 = creado ? (((creado.productos || [])[0]) || {}).nota : "";
+    salida.notaProducto2 = creado ? (((creado.productos || [])[1]) || {}).nota : "";
+    salida.observacion = creado ? creado.nota : "";
 
-    /* 6 · el resumen por dias lo enseña */
-    boton(/Resumen por días/).click();
-    await espera(300);
+    /* la tarjeta del día tiene que enseñar las dos cosas */
+    tab = "dia"; pinta(); await espera(300);
     const h = document.getElementById("cuerpo").innerHTML;
-    salida.resumenCasero = h.includes("Casero");
-    salida.resumenMolde = h.includes("Molde");
-    salida.resumenCantidades = /<b>2<\/b>\s*Casero/.test(h) && /<b>3<\/b>\s*Molde/.test(h);
+    salida.tarjeta = /encargo-gordo/.test(h);
+    salida.tarjetaObservacion = h.includes("para las 9");
+    salida.tarjetaNotasProducto = h.includes("(sin sal)") && h.includes("(cortado)");
+    salida.tarjetaProductos = h.includes("Casero") && h.includes("Molde");
   }catch(e){
     salida.excepcion = String(e.message) + " || " +
       String(e.stack || "").split("\n").slice(0, 3).join(" / ");

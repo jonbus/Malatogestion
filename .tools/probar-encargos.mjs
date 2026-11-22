@@ -97,9 +97,9 @@ ok('se marca recibido', m2.body.ok === true);
 /* ------------------------------------------------------- varios productos */
 console.log('\n   6) un encargo con varios productos');
 const tres = [
-  { nombre: 'Casero', cantidad: 2 },
+  { nombre: 'Casero', cantidad: 2, nota: 'sin sal' },
   { nombre: 'Txoripan', cantidad: 5 },
-  { nombre: 'Molde', cantidad: 1 }
+  { nombre: 'Molde', cantidad: 1, nota: 'cortado' }
 ];
 const r1 = await post('/api/encargo-fecha', {
   quien: 'co2', que: 'Zuaza', cliente: `${MARCA} varios`, tipo: 'dia',
@@ -156,6 +156,22 @@ ok('se guarda', r4.status === 200 && !!e4, r4.status);
 ok('sin lista de productos', e4 && e4.productos === undefined, e4 && e4.productos);
 ok('con su producto y su cantidad', e4 && e4.producto === 'Integral' && e4.cantidad === 3);
 
+console.log('\n   9b) la nota de cada producto');
+const rn = await post('/api/encargo-fecha', {
+  quien: 'co2', que: 'Zuaza', cliente: `${MARCA} connota`, desde: manana, hasta: manana,
+  productos: [
+    { nombre: 'Casero', cantidad: 2, nota: '  sin sal  ' },
+    { nombre: 'Molde', cantidad: 1, nota: 'x'.repeat(250) },
+    { nombre: 'Barra', cantidad: 3 }
+  ]
+});
+const en = (rn.body.encargosFecha || []).find(x => x.cliente === `${MARCA} connota`);
+ok('se guarda', rn.status === 200 && !!en, rn.status);
+ok('la nota se guarda sin espacios de más', en && en.productos[0].nota === 'sin sal',
+  en && en.productos[0]);
+ok('se corta a 200', en && String(en.productos[1].nota || '').length === 200);
+ok('sin nota, no hay nota', en && en.productos[2].nota === undefined, en && en.productos[2]);
+
 /* ----------------------------------------------------------- la pantalla */
 console.log('\n   10) la pantalla que se sirve');
 const html = await (await pedir('/')).text();
@@ -185,20 +201,20 @@ const montar = lista => new Function(
   .replace(/"/g, '&quot;')));
 
 const api = montar([
-  { desde: manana, que: 'Zuaza', cliente: `${MARCA} varios`, nota: 'sin sal', productos: tres },
+  { desde: manana, que: 'Zuaza', cliente: `${MARCA} varios`, nota: 'para las 9', productos: tres },
   { desde: manana, que: 'Zuaza', cliente: '', producto: 'Integral', cantidad: 3 }
 ]);
 
 console.log('\n   11) el texto de la pantalla');
 const nuevo = api.textoProductosHtml({ productos: tres });
-ok('los tres, con la cantidad en negrita',
-  nuevo === '<b>2</b> Casero · <b>5</b> Txoripan · <b>1</b> Molde', nuevo);
+ok('los tres, con la cantidad en negrita y la nota de cada uno',
+  nuevo === '<b>2</b> Casero <i>(sin sal)</i> · <b>5</b> Txoripan · <b>1</b> Molde <i>(cortado)</i>', nuevo);
 ok('el de antes también sale',
   api.textoProductosHtml({ producto: 'Integral', cantidad: 3 }) === '<b>3</b> Integral');
 ok('sin productos no sale nada', api.textoProductosHtml({ que: 'Varios' }) === '');
-ok('la tarjeta lleva los productos',
+ok('la tarjeta lleva los productos y sus notas',
   api.textoEncargo({ que: 'Zuaza', productos: tres }) ===
-  'Zuaza — <b>2</b> Casero · <b>5</b> Txoripan · <b>1</b> Molde',
+  'Zuaza — <b>2</b> Casero <i>(sin sal)</i> · <b>5</b> Txoripan · <b>1</b> Molde <i>(cortado)</i>',
   api.textoEncargo({ que: 'Zuaza', productos: tres }));
 ok('la tarjeta del encargo cualquiera, sin productos',
   api.textoEncargo({ que: '1 txapata' }) === '1 txapata');
@@ -209,7 +225,9 @@ ok('lleva los tres productos', ['2 Casero', '5 Txoripan', '1 Molde'].every(x => 
 ok('y el de antes', texto.includes('3 Integral'), texto);
 ok('una línea por producto',
   texto.split('\n').filter(l => /\d+ (Casero|Txoripan|Molde|Integral)/.test(l)).length === 4, texto);
-ok('con la observación', texto.includes('(sin sal)'), texto);
+ok('cada producto lleva su nota',
+  texto.includes('2 Casero (sin sal)') && texto.includes('1 Molde (cortado)'), texto);
+ok('y la observación del encargo, aparte', texto.includes('(para las 9)'), texto);
 ok('y sin los de otro proveedor', api.textoPedidoProveedor('Tahona') === '');
 
 /* ---------------------------------------------------------- la limpieza */

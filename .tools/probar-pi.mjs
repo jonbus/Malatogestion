@@ -173,6 +173,8 @@ try {
     if (r.botonOtro) { boton(/otro producto/).click(); await espera(250); }
     r.lineasConDos = lineas().length;
     r.selectsConDos = document.querySelectorAll('.enc-linea select').length;
+    r.notas = document.querySelectorAll('.enc-linea .enc-nota-linea').length;
+    r.hayObservacion = !!document.getElementById('enc-nota');
     /* y se cierra el formulario sin guardar: no se manda nada */
     if (typeof abrirCal === 'function') { abrirCal('encargos'); }
     return r;
@@ -275,6 +277,8 @@ if (!salida.encargos || salida.encargos.error) fallos.push('encargos: ' + (salid
 if (salida.encargos && salida.encargos.lineas !== 1) fallos.push('el formulario no empieza con un producto');
 if (salida.encargos && salida.encargos.lineasConDos !== 2) fallos.push('«+ otro producto» no añade la segunda línea');
 if (salida.encargos && salida.encargos.selectsConDos !== 2) fallos.push('faltan los desplegables de producto');
+if (salida.encargos && salida.encargos.notas !== 2) fallos.push('falta la nota de cada producto');
+if (salida.encargos && salida.encargos.hayObservacion !== true) fallos.push('falta la observación del encargo');
 if (!salida.lunes || salida.lunes.cabecera !== true) fallos.push('el lunes de coordinación no sale');
 if (!salida.lunes || salida.lunes.tarea !== true) fallos.push('falta la tarea de los encargos de la semana');
 if (!salida.lunes || salida.lunes.nota !== true) fallos.push('la tarea de los encargos no lleva su nota');

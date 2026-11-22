@@ -540,7 +540,7 @@ function crearManejador(opciones) {
         ? Math.max(0, Math.min(60, Number(c.antelacion))) : 0;
       const estado = await leer();
       if (!estado.encargosFecha) estado.encargosFecha = [];
-      /* Un encargo puede llevar VARIOS productos: [{nombre, cantidad}].
+      /* Un encargo puede llevar VARIOS productos: [{nombre, cantidad, nota}].
          El de antes (uno solo) se sigue aceptando: producto + cantidad. */
       let productos = [];
       if (Array.isArray(c.productos)) {
@@ -550,8 +550,10 @@ function crearManejador(opciones) {
           .map(x => {
             const nombre = String(x.nombre).trim().slice(0, 60);
             const n = Number(x.cantidad);
+            const nota = String(x.nota || '').trim().slice(0, 200);
             return { nombre: nombre,
-                     cantidad: Number.isFinite(n) ? Math.max(0, Math.min(9999, n)) : null };
+                     cantidad: Number.isFinite(n) ? Math.max(0, Math.min(9999, n)) : null,
+                     nota: nota || undefined };
           });
       }
       const primero = productos[0] || null;

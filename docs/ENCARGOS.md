@@ -81,6 +81,21 @@ Y un formulario con **cinco cosas**:
 - **El resumen por días y la tarjeta del día enseñan todos los productos.**
 - **Los encargos que ya había, con un producto, se siguen viendo igual.**
 
+### Las notas: una por producto y una del encargo
+
+**Las dos se pueden usar a la vez**, y cada una va donde tiene que ir:
+
+| | Dónde se escribe | Para qué |
+|---|---|---|
+| **Nota del producto** | debajo de cada producto, en su línea | «sin sal», «cortado», «en bolsa aparte» |
+| **Observaciones del encargo** | en su casilla, una por encargo | «para las 9», «llamar al llegar» |
+
+**Dónde se ven las dos:**
+
+- **En la tarjeta del día**, al pedir y al recibir: los productos con su nota entre paréntesis, y debajo las observaciones del encargo.
+- **En el resumen por días**, igual.
+- **En el pedido de WhatsApp**: cada producto con su nota en su línea, y las observaciones del encargo aparte.
+
 ### Los encargos de la semana, el lunes
 
 **Hay encargos que se repiten cada semana.** **No se copian de una semana a otra**: si se

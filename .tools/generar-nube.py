@@ -347,10 +347,13 @@ HTML = """<!DOCTYPE html>
               font-family:inherit; font-size:13px; background:#fff}
   /* los productos de un encargo: uno o varios, cada uno en su línea */
   .enc-lineas{display:flex; flex-direction:column; gap:6px; flex:1 1 100%}
-  .enc-linea{display:flex; align-items:center; gap:6px}
+  .enc-linea{display:flex; align-items:center; gap:6px; flex-wrap:wrap}
   .enc-linea select{flex:1 1 auto; min-width:0}
   .enc-linea input[type=number]{flex:0 0 92px; border:1px solid var(--borde);
               border-radius:8px; padding:9px 8px; font-family:inherit; font-size:13px}
+  .enc-nota-linea{flex:1 1 100%; border:1px solid var(--borde); border-radius:8px;
+              padding:7px 9px; font-family:inherit; font-size:12.5px; color:var(--tinta)}
+  .enc-nota{font-size:13px; color:#7A4B00; font-weight:600; margin:2px 0 0}
   .btn-add{border:none; border-radius:9px; padding:10px 16px; font-size:13.5px;
            font-weight:700; color:#fff; cursor:pointer;
            background:linear-gradient(135deg,var(--verde),var(--verde-oscuro))}
@@ -1986,15 +1989,17 @@ function cantidadTexto(p){
     ? "?" : p.cantidad;
 }
 
-/* para el texto de WhatsApp: «2 Casero · 1 Txoripan» */
+/* para el texto de WhatsApp: «2 Casero · 1 Txoripan (sin sal)» */
 function textoProductosEnc(e, sep){
-  return productosDeE(e).map(p => cantidadTexto(p) + " " + p.nombre).join(sep || " · ");
+  return productosDeE(e).map(p => cantidadTexto(p) + " " + p.nombre +
+    (p.nota ? " (" + p.nota + ")" : "")).join(sep || " · ");
 }
 
 /* para la pantalla: la cantidad en negrita */
 function textoProductosHtml(e, sep){
   return productosDeE(e).map(p =>
-    `<b>${escapaTexto(cantidadTexto(p))}</b> ${escapaTexto(p.nombre)}`).join(sep || " · ");
+    `<b>${escapaTexto(cantidadTexto(p))}</b> ${escapaTexto(p.nombre)}` +
+    (p.nota ? ` <i>(${escapaTexto(p.nota)})</i>` : "")).join(sep || " · ");
 }
 
 function textoEncargo(e){
@@ -2022,6 +2027,7 @@ function bloqueEncargosAviso(){
     html += `<div class="encargo-gordo">
         <div class="enc-cab">⚠ PEDIR HOY · PARA EL ${para.slice(8)}/${para.slice(5,7)}</div>
         <div class="enc-que">${textoEncargo(e)}</div>
+        ${e.nota ? `<div class="enc-nota">${escapaTexto(e.nota)}</div>` : ""}
         <div class="enc-cuando">${cuandoEncargo(e, fechaSel)} · lo pide ${nombreDe(e.quienPide)}</div>
         <button class="btn-add enc-btn" type="button"
                 onclick="marcarEncargo('${e.id}','pedido','${para}')">Pedido hecho</button>
@@ -2033,6 +2039,7 @@ function bloqueEncargosAviso(){
       html += `<div class="encargo-gordo enc-rojo">
           <div class="enc-cab">✕ PARA HOY · NO SE PIDIÓ</div>
           <div class="enc-que">${textoEncargo(e)}</div>
+        ${e.nota ? `<div class="enc-nota">${escapaTexto(e.nota)}</div>` : ""}
           <div class="enc-cuando">${cuandoEncargo(e, fechaSel)} · tenía que pedirlo ${nombreDe(e.quienPide)}</div>
         </div>`;
       return;
@@ -2041,6 +2048,7 @@ function bloqueEncargosAviso(){
     html += `<div class="encargo-gordo enc-verde">
         <div class="enc-cab">✓ PARA HOY · ${hecho ? "RECIBIDO" : "HA LLEGADO"}</div>
         <div class="enc-que">${textoEncargo(e)}</div>
+        ${e.nota ? `<div class="enc-nota">${escapaTexto(e.nota)}</div>` : ""}
         <div class="enc-cuando">${cuandoEncargo(e, fechaSel)}</div>
         ${hecho ? "" : `<button class="btn-add enc-btn" type="button"
             onclick="marcarEncargo('${e.id}','recibido','${fechaSel}')">Recibido</button>`}
@@ -2072,7 +2080,7 @@ let formEncargo = false, encQue = "", encCliente = "", encTipo = "dia",
 /* de quién es el encargo: "zuaza", "tahona", o "" cuando es uno cualquiera */
 let encProveedor = "";
 /* los productos del encargo: uno o VARIOS, cada uno con su cantidad */
-let encLineas = [{ producto: "", cantidad: "" }];
+let encLineas = [{ producto: "", cantidad: "", nota: "" }];
 let encNota = "";
 let resumenEncargos = false;   // ¿se está mirando el resumen por días?
 
@@ -2183,7 +2191,8 @@ function textoPedidoProveedor(prov){
   for(const e of lista){
     /* un encargo puede llevar varios productos: una línea por producto */
     for(const p of productosDeE(e)){
-      partes.push(cantidadTexto(p) + " " + p.nombre);
+      partes.push(cantidadTexto(p) + " " + p.nombre +
+        (p.nota ? " (" + p.nota + ")" : ""));
     }
     if(e.nota) partes.push("(" + e.nota + ")");
   }
@@ -2243,6 +2252,10 @@ function bloqueFormEncargo(){
                ${encLineas.length > 1
                  ? `<button class="nota-x" type="button" title="Quitar este producto"
                             onclick="quitarLineaEnc(${i})">✕</button>` : ""}
+               <input type="text" class="enc-nota-linea" maxlength="200"
+                      placeholder="Nota de este producto (opcional)"
+                      value="${escapaTexto(l.nota || "")}"
+                      oninput="ponerLineaEnc(${i},'nota',this.value)">
              </div>`).join("") +
            `<button class="btn-add-2" type="button" onclick="anadirLineaEnc()">+ otro producto</button>
             </div>`
@@ -2252,7 +2265,7 @@ function bloqueFormEncargo(){
              oninput="encCliente=this.value" value="${encCliente}" style="flex:0 1 130px">
     </div>
     ${encProveedor ? `<div class="nueva-nota">
-      <input type="text" id="enc-nota" maxlength="300" placeholder="Observaciones (si hace falta algo)"
+      <input type="text" id="enc-nota" maxlength="300" placeholder="Observaciones del encargo (para todos)"
              oninput="encNota=this.value" value="${encNota}">
     </div>` : ""}
     <div class="nueva-nota">
@@ -2297,7 +2310,7 @@ function bloqueFormEncargo(){
 function abrirEncargoProveedor(c){
   encProveedor = (c === "zuaza" || c === "tahona") ? c : "";
   encQue = "";
-  encLineas = [{ producto: "", cantidad: "" }];
+  encLineas = [{ producto: "", cantidad: "", nota: "" }];
   formEncargo = true;
   pinta();
 }
@@ -2317,13 +2330,13 @@ function ponerLineaEnc(i, campo, valor){
 
 function anadirLineaEnc(){
   if(encLineas.length >= 20) return;
-  encLineas = encLineas.concat([{ producto: "", cantidad: "" }]);
+  encLineas = encLineas.concat([{ producto: "", cantidad: "", nota: "" }]);
   pinta();
 }
 
 function quitarLineaEnc(i){
   encLineas = encLineas.filter((_, k) => k !== i);
-  if(!encLineas.length) encLineas = [{ producto: "", cantidad: "" }];
+  if(!encLineas.length) encLineas = [{ producto: "", cantidad: "", nota: "" }];
   pinta();
 }
 
@@ -2342,7 +2355,9 @@ async function guardarEncargo(){
     lineas = encLineas.map(l => {
       const nombre = String(l.producto || "").trim();
       const c = String(l.cantidad === null || l.cantidad === undefined ? "" : l.cantidad).trim();
-      return { nombre: nombre, cantidad: c === "" ? null : Number(c) };
+      /* la nota de ESTE producto: «sin sal», «cortado»... */
+      const nota = String(l.nota || "").trim();
+      return { nombre: nombre, cantidad: c === "" ? null : Number(c), nota: nota };
     }).filter(l => l.nombre && !Number.isNaN(l.cantidad));
     if(!lineas.length){ ponerSync("error", "Elige al menos un producto"); return; }
   } else {
@@ -2372,7 +2387,7 @@ async function guardarEncargo(){
     if(!r.ok) throw new Error(res.error || ("HTTP " + r.status));
     encargosFecha = res.encargosFecha || [];
     formEncargo = false; encQue = ""; encCliente = "";
-    encProveedor = ""; encLineas = [{ producto: "", cantidad: "" }]; encNota = "";
+    encProveedor = ""; encLineas = [{ producto: "", cantidad: "", nota: "" }]; encNota = "";
     ponerSync("ok", "Encargo añadido");
   }catch(e){
     ponerSync("error", "No se pudo: " + e.message);
