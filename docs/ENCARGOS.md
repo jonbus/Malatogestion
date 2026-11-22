@@ -81,8 +81,20 @@ Y un formulario con **cinco cosas**:
 - **El resumen por días y la tarjeta del día enseñan todos los productos.**
 - **Los encargos que ya había, con un producto, se siguen viendo igual.**
 
----
+### Los encargos de la semana, el lunes
 
+**Hay encargos que se repiten cada semana.** **No se copian de una semana a otra**: si se
+arrastraran, no se sabría cuál está puesto de verdad y cuál es una copia vieja.
+
+**El lunes, coordinación —o la Jefa— los mete en el calendario.** Para que no se olvide,
+**está como tarea del lunes de coordinación**:
+
+> **Guardar los encargos de la semana**
+> *Los que se repiten cada semana · se meten aquí, no se arrastran · coordinación o la Jefa*
+
+**Así no hay duda**: lo que hay apuntado es lo que alguien ha metido esta semana.
+
+---
 
 ## 4 · La cascada
 

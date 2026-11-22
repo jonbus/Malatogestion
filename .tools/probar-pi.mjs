@@ -161,7 +161,25 @@ try {
   })()`);
   salida.encargos = enc;
 
-  /* 4 · ¿ha escrito algo sin querer? el estado no debe haber cambiado */
+  /* 4 · el lunes de coordinación trae la tarea de los encargos de la semana */
+  const lunes = await evaluar(`(async () => {
+    const r = {};
+    const d = new Date(DIA + 'T12:00:00');
+    const w = (d.getDay() + 6) % 7;              /* 0 = lunes */
+    d.setDate(d.getDate() + ((7 - w) % 7));      /* el lunes de esta semana */
+    const M = d.toLocaleDateString('en-CA');
+    tab = 'dia'; fechaSel = M; pinta();
+    await new Promise(ok => setTimeout(ok, 250));
+    const h = document.getElementById('cuerpo').innerHTML;
+    r.dia = M;
+    r.cabecera = /Lo de hoy · Lunes/.test(h);
+    r.tarea = h.includes('Guardar los encargos de la semana');
+    r.nota = h.includes('no se arrastran');
+    return r;
+  })()`);
+  salida.lunes = lunes;
+
+  /* 5 · ¿ha escrito algo sin querer? el estado no debe haber cambiado */
   const antes = await fetch(PAGINA + 'api/estado').then(r => r.json());
   salida.versionEstado = antes.version;
   salida.notasServidor = antes.notas.length;
@@ -190,6 +208,9 @@ if (!salida.encargos || salida.encargos.error) fallos.push('encargos: ' + (salid
 if (salida.encargos && salida.encargos.lineas !== 1) fallos.push('el formulario no empieza con un producto');
 if (salida.encargos && salida.encargos.lineasConDos !== 2) fallos.push('«+ otro producto» no añade la segunda línea');
 if (salida.encargos && salida.encargos.selectsConDos !== 2) fallos.push('faltan los desplegables de producto');
+if (!salida.lunes || salida.lunes.cabecera !== true) fallos.push('el lunes de coordinación no sale');
+if (!salida.lunes || salida.lunes.tarea !== true) fallos.push('falta la tarea de los encargos de la semana');
+if (!salida.lunes || salida.lunes.nota !== true) fallos.push('la tarea de los encargos no lleva su nota');
 if (salida.errores && salida.errores.length) fallos.push('errores JS: ' + salida.errores.join(' | '));
 
 console.log(fallos.length ? '\n   FALLOS: ' + fallos.join(' | ') : '\n   TODO BIEN');

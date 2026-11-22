@@ -115,7 +115,10 @@ DIA_RUTINA = [
 ]
 
 DIA_POR_DIA = {
-    "LUN": [{"t": "Bajar Cadagua"}],
+    "LUN": [{"t": "Bajar Cadagua"},
+            {"t": "Guardar los encargos de la semana",
+             "n": "Los que se repiten cada semana · se meten aquí, no se arrastran "
+                  "· coordinación o la Jefa"}],
     "MAR": [{"t": "Subir Cadagua"}],
     "MIE": [{"t": "Bajar Cadagua"}],
     "JUE": [{"t": "Subir Cadagua"},
