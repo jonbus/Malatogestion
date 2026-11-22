@@ -9,10 +9,13 @@
 const PUERTO = 9333;
 const PAGINA = (process.env.BASE || 'http://100.120.34.2:3001/').replace(/\/?$/, '/');
 const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const PERFIL = process.env.TEMP + '\\dsh-cdp-notas';
+/* perfil nuevo en cada pasada: si no, el navegador recuerda que ya se entró
+   por la puerta y esa comprobación saldría «no» sin que pase nada */
+const PERFIL = process.env.TEMP + '\\dsh-cdp-' + process.pid + '-' + Date.now();
 
 import { spawn } from 'node:child_process';
 import { setTimeout as espera } from 'node:timers/promises';
+import fs from 'node:fs';
 
 const chrome = spawn(CHROME, [
   '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
@@ -242,6 +245,7 @@ try {
   salida.excepcion = String(e && e.message || e);
 } finally {
   chrome.kill();
+  try { fs.rmSync(PERFIL, { recursive: true, force: true }); } catch (e) { /* da igual */ }
 }
 
 console.log(JSON.stringify(salida, null, 1));
