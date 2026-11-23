@@ -2150,7 +2150,9 @@ function cuandoEncargo(e, f){
 /* EL AVISO GORDO: lo primero de la pantalla */
 function bloqueEncargosAviso(){
   const pedir = encargosParaPedir(fechaSel);
-  const recibir = encargosParaRecibir(fechaSel);
+  /* los ya recogidos no salen arriba: van abajo, en «Ya recogidos» */
+  const recibir = encargosParaRecibir(fechaSel)
+    .filter(e => !estadoEncargo(e, fechaSel).entregado);
   if(!pedir.length && !recibir.length) return "";
   let html = "";
   pedir.forEach(({e, para})=>{
@@ -2196,6 +2198,25 @@ function bloqueEncargosAviso(){
       </div>`;
   });
   return html;
+}
+
+/* LOS YA RECOGIDOS: no hacen falta arriba, así que van al final y sin ruido */
+function bloqueEncargosRecogidos(){
+  const lista = encargosParaRecibir(fechaSel)
+    .filter(e => estadoEncargo(e, fechaSel).entregado);
+  if(!lista.length) return "";
+  let html = `<h2 class="bloque bloque-viene">Ya recogidos` +
+    `<small>${lista.length} ${lista.length === 1 ? "encargo" : "encargos"}</small></h2>` +
+    `<div class="lista lista-viene">`;
+  lista.forEach(e => {
+    const est = estadoEncargo(e, fechaSel);
+    const porQuien = quienMarco(est.entregado);
+    html += `<div class="item"><div class="cab-item"><span class="txt">` +
+      `<b>${textoEncargo(e)}</b>` +
+      `<span class="n">recogido${porQuien ? " y entregado por " + porQuien : ""}` +
+      `${e.nota ? " · " + escapaTexto(e.nota) : ""}</span></span></div></div>`;
+  });
+  return html + `</div>`;
 }
 
 async function marcarEncargo(id, cual, fecha){
@@ -4938,6 +4959,7 @@ function pinta(){
       html += bloquePasadas();
       html += bloqueSinDia(pre);
       html += bloqueViene(fechaSel);
+      html += bloqueEncargosRecogidos();   /* los ya recogidos, abajo y callados */
       html += bloque("Antes de irse", P.antes, tab[0] + "a");
       sumar(P.rutina, tab[0] + "r"); sumar(P.porDia[W], pre); sumar(P.antes, tab[0] + "a");
       document.getElementById("sub").textContent =
@@ -4961,6 +4983,7 @@ function pinta(){
       html += bloquePasadas();
       html += bloqueSinDia("dd");
       html += bloqueViene(fechaSel);
+      html += bloqueEncargosRecogidos();   /* los ya recogidos, abajo y callados */
       sumar(DATOS.coordinacion.dia.rutina, "dr");
       sumar(DATOS.coordinacion.dia.porDia[W], "dd");
       document.getElementById("sub").textContent = "El día · " + NOMBRE_DIA + " " + bonito(fechaSel) +

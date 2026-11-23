@@ -108,6 +108,16 @@ addEventListener("unhandledrejection", e => window.__errores.push(
     salida.sigueEstado = !!(g2.recibidos && g2.recibidos[fechaSel]) &&
       !!(g2.entregados && g2.entregados[fechaSel]);
     salida.formCerrado = !document.getElementById("enc-cli");
+
+    /* 5 · ya recogido: fuera de la tarjeta de arriba y a «Ya recogidos» */
+    tab = "dia"; fechaSel = DIA; pinta(); await espera(350);
+    const gordos = [...document.querySelectorAll(".encargo-gordo")]
+      .map(x => x.textContent).join(" ");
+    salida.fueraDeArriba = !gordos.includes(marca + "-EDIT");
+    const hDia = document.getElementById("cuerpo").innerHTML;
+    const bloqueRec = [...document.querySelectorAll("h2.bloque-viene")]
+      .some(h => /Ya recogidos/.test(h.textContent || ""));
+    salida.enRecogidos = bloqueRec && hDia.includes(marca + "-EDIT");
   }catch(e){
     salida.excepcion = String(e.message) + " || " +
       String(e.stack || "").split("\n").slice(0, 3).join(" / ");
