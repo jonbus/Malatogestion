@@ -590,6 +590,24 @@ HTML = """<!DOCTYPE html>
   .producto{display:flex; align-items:center; gap:8px; margin-top:9px; font-size:12.5px; color:var(--gris)}
   .producto select{border:1px solid var(--borde); border-radius:8px; padding:6px 9px;
                    font-family:inherit; font-size:12.5px; background:#fff; color:var(--tinta)}
+
+  /* ---- cuando se está haciendo el trabajo de otro puesto (D-298) ----
+     Que no haya ninguna duda: el marco de la pantalla, la cabecera y la
+     banda de arriba cambian de color, y el botón dice de dónde se sale. */
+  body.haciendo-de::before{content:""; position:fixed; inset:0; z-index:99980;
+    border:7px solid #D97706; pointer-events:none}
+  body.haciendo-de header{background:linear-gradient(135deg,#F59E0B 0%,#C2410C 100%)}
+  body.haciendo-de header .sub{font-weight:700; opacity:1}
+  .prestado-banda{position:sticky; top:0; z-index:99970; display:flex; gap:10px;
+    align-items:center; flex-wrap:wrap; background:#F59E0B; color:#3B2200;
+    border:2px solid #D97706; border-radius:12px; padding:12px 14px; margin:8px 0 12px;
+    font-size:14px; font-weight:700; box-shadow:0 3px 10px rgba(0,0,0,.22)}
+  .prestado-banda .no-es{flex:1 1 260px; min-width:200px}
+  .prestado-banda .btn-add-2{background:#fff; border-color:#D97706; color:#7A3B00;
+    font-weight:800}
+  .tab.tab-prestado{background:#F59E0B; border-color:#D97706; color:#3B2200}
+  .menu-grupo.de-otro .menu-btn{border-color:#F59E0B; background:#FFF7E6}
+  .menu-grupo.de-otro .menu-btn b{color:#8A4B00}
 </style>
 </head>
 <body>
@@ -2500,9 +2518,11 @@ function pintaTabs(){
   tab = tab || "menu";
   if(tab === "menu") return;
   const b = document.createElement("button");
-  b.className = "tab";
+  b.className = "tab" + (prestado ? " tab-prestado" : "");
   b.type = "button";
-  b.textContent = "◀ Menú";
+  b.textContent = prestado
+    ? "◀ Salir de " + (NOMBRE_PUESTO[prestado] || prestado)
+    : "◀ Menú";
   b.addEventListener("click", ()=>{ tab = "menu"; prestado = ""; pintaTabs(); pinta(); guardaVista(); });
   c.appendChild(b);
   return;
@@ -4627,11 +4647,12 @@ function volverAMiMenu(){
 function bandaPrestado(){
   if(!prestado) return "";
   const n = NOMBRE_PUESTO[prestado] || prestado;
-  return `<div class="nota-patron" style="background:#FFF8E6;border-color:#F0D9A8;color:#7A4B00">` +
-    `<b>Estás haciendo las tareas de ${n}.</b> Lo que tickees queda en su lista, ` +
-    `con tu nombre. ` +
-    `<button class="btn-add-2" type="button" onclick="volverAMiMenu()">◀ Volver a mi menú</button>` +
-    `</div>` + botonesDia();
+  return `<div class="prestado-banda">
+      <span style="font-size:22px; line-height:1">⚠️</span>
+      <span class="no-es"><b>HACIENDO DE ${String(n).toUpperCase()}</b><br>
+        Lo que tickees queda en la lista de ${n}, con tu nombre.</span>
+      <button class="btn-add-2" type="button" onclick="volverAMiMenu()">◀ Salir y volver a mi menú</button>
+    </div>` + botonesDia();
 }
 
 function pintaMenu(){
@@ -4663,7 +4684,7 @@ function pintaMenu(){
   if(OTRO){
     html += `<h2 class="bloque">Hacer de ${NOMBRE_PUESTO[OTRO]}` +
       `<small>lo que tickees queda en su lista, con tu nombre</small></h2>` +
-      `<div class="menu-grupo">`;
+      `<div class="menu-grupo de-otro">`;
     (BOTONES_OTRO[OTRO] || []).forEach(([k, n, dibujo])=>{
       html += `<button class="menu-btn" type="button" onclick="abrirDeOtro('${OTRO}','${k}')">` +
         `<span class="menu-dibujo">${dibujo}</span><b>${n}</b></button>`;
@@ -4719,6 +4740,8 @@ function pintaExtra(){
 }
 
 function pinta(){
+  /* el marco naranja de la pantalla cuando se hacen las tareas de otro puesto */
+  try{ document.body.classList.toggle("haciendo-de", !!prestado); }catch(e){}
   /* el menú de botones, para TODOS (D-284): la Jefa también */
   if(!tab || tab === "menu"){ pintaMenu(); return; }
   if(tab === "panes"){ pintaPanes(); return; }
@@ -4793,6 +4816,13 @@ function pinta(){
         html += bloque(s.sec, s.tareas, "c" + si + "_"); sumar(s.tareas, "c" + si + "_"); });
       document.getElementById("sub").textContent = "Cierre de coordinación";
     }
+  }
+
+  /* que se lea también en la cabecera, no solo en la banda */
+  if(prestado){
+    const s = document.getElementById("sub");
+    if(s) s.textContent = "TAREAS DE " +
+      String(NOMBRE_PUESTO[prestado] || prestado).toUpperCase();
   }
 
   document.getElementById("cuerpo").innerHTML = html;

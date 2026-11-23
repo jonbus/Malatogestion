@@ -59,8 +59,12 @@ addEventListener("unhandledrejection", e => window.__errores.push(
     r.hayBoton = !!b;
     if(!b) return r;
     b.click(); await espera(250);
-    r.banner = document.getElementById("cuerpo").innerHTML
-      .includes("Estás haciendo las tareas de");
+    r.banner = document.getElementById("cuerpo").innerHTML.includes("Lo que tickees queda en la lista de");
+    r.banda = !!document.querySelector(".prestado-banda");
+    r.marco = document.body.classList.contains("haciendo-de");
+    r.cabecera = /TAREAS DE/.test(document.getElementById("sub").textContent || "");
+    r.botonSalir = [...document.querySelectorAll("#tabs .tab")]
+      .some(b => /Salir de/.test(b.textContent || ""));
     r.prestado = prestado; r.tab = tab;
     await abrirBloques();
 
@@ -84,6 +88,9 @@ addEventListener("unhandledrejection", e => window.__errores.push(
               id: (destino === "tienda" ? "op" : "co") + 1 };
     prestado = ""; tab = destinoTab; pintaTabs(); pinta();
     await espera(200);
+    r.sinMarcoAlVolver = !document.body.classList.contains("haciendo-de");
+    r.botonVuelveANormal = [...document.querySelectorAll("#tabs .tab")]
+      .some(b => /Menú/.test(b.textContent || ""));
     await abrirBloques();
     const it2 = [...document.querySelectorAll("#cuerpo .item")]
       .find(x => x.dataset.k === k);

@@ -73,8 +73,17 @@ demás— **y con el nombre de quien lo hizo**: si la Jefa hace la apertura, coo
 hecha y en la tarea pone **«Jefa · 09:12»**. **Los turnos y los fichajes no cambian**: la app
 sigue sabiendo quién trabaja y en qué turno.
 
-**Arriba sale un aviso** («Estás haciendo las tareas de Coordinación») **y un botón para volver
-a tu menú**, para no tickear en la lista equivocada.
+**Para que nadie se meta sin querer, se nota en cuatro sitios a la vez:**
+
+- **la cabecera se pone naranja** y debajo del título pone **«TAREAS DE TIENDA»**;
+- **un marco naranja rodea toda la pantalla** mientras estás ahí;
+- **una banda fija arriba** dice **«HACIENDO DE TIENDA · lo que tickees queda en la lista de
+  Tienda, con tu nombre»**, con su botón para salir;
+- **el botón de arriba** deja de decir «◀ Menú» y dice **«◀ Salir de Tienda»**.
+
+Y en el menú, los botones de **«Hacer de…» van con borde ámbar**, distintos del resto.
+
+![Haciendo de Tienda](../capturas/hacer-de-dentro.png)
 
 ---
 

@@ -214,8 +214,13 @@ try {
     r.hayBotonTienda = !!b;
     if (b) { b.click(); await espera(300); }
     r.abreTienda = prestado === 'tienda' && tab === 'manana';
-    r.avisoTienda = document.getElementById('cuerpo').innerHTML.includes('Estás haciendo las tareas de Tienda');
-    r.botonVolver = !!document.getElementById('cuerpo').innerHTML.match(/Volver a mi menú/);
+    r.avisoTienda = document.getElementById('cuerpo').innerHTML.includes('Lo que tickees queda en la lista de');
+    r.botonVolver = !!document.getElementById('cuerpo').innerHTML.match(/Salir y volver a mi menú/);
+    r.banda = !!document.querySelector('.prestado-banda');
+    r.marco = document.body.classList.contains('haciendo-de');
+    r.cabeceraMarca = /TAREAS DE TIENDA/.test(document.getElementById('sub').textContent || '');
+    r.botonSalir = [...document.querySelectorAll('#tabs .tab')]
+      .some(x => /Salir de/.test(x.textContent || ''));
 
     /* y la Jefa tiene «Hacer de Coordinación» */
     quien = { puesto: 'gerencia', numero: 1, id: 'ge1' };
@@ -225,7 +230,7 @@ try {
     r.hayBotonCoordinacion = !!b2;
     if (b2) { b2.click(); await espera(300); }
     r.abreCoordinacion = prestado === 'coordinacion' && tab === 'dia';
-    r.avisoCoordinacion = document.getElementById('cuerpo').innerHTML.includes('Estás haciendo las tareas de Coordinación');
+    r.avisoCoordinacion = document.getElementById('cuerpo').innerHTML.includes('Lo que tickees queda en la lista de');
 
     /* y tienda tiene «Hacer de Coordinación» */
     quien = { puesto: 'tienda', numero: 1, id: 'op1' };
@@ -289,6 +294,10 @@ if (!salida.hacerDe || salida.hacerDe.avisoTienda !== true) fallos.push('no avis
 if (!salida.hacerDe || salida.hacerDe.jefaVeCoordinacion !== true) fallos.push('la Jefa no tiene «Hacer de Coordinación»');
 if (!salida.hacerDe || salida.hacerDe.abreCoordinacion !== true) fallos.push('la Jefa no abre el día de coordinación');
 if (!salida.hacerDe || salida.hacerDe.tiendaVeCoordinacion !== true) fallos.push('tienda no tiene «Hacer de Coordinación»');
+if (!salida.hacerDe || salida.hacerDe.banda !== true) fallos.push('no sale la banda de «estás en las tareas de…»');
+if (!salida.hacerDe || salida.hacerDe.marco !== true) fallos.push('la pantalla no se marca con el marco naranja');
+if (!salida.hacerDe || salida.hacerDe.cabeceraMarca !== true) fallos.push('la cabecera no dice «TAREAS DE TIENDA»');
+if (!salida.hacerDe || salida.hacerDe.botonSalir !== true) fallos.push('el botón de arriba no dice de dónde se sale');
 if (salida.errores && salida.errores.length) fallos.push('errores JS: ' + salida.errores.join(' | '));
 
 console.log(fallos.length ? '\n   FALLOS: ' + fallos.join(' | ') : '\n   TODO BIEN');
