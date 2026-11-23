@@ -47,12 +47,25 @@ addEventListener("unhandledrejection", e => window.__errores.push(
 
     /* 1 · crear un encargo de hoy, sin pedirlo antes */
     boton(/Encargos/).click(); await espera(300);
-    boton(/^Zuaza$/).click(); await espera(300);
+    boton(/^Zuaza$/).click(); await espera(600);
+    /* el formulario pone el cursor en la primera casilla */
+    salida.cursorAlAbrir = (document.activeElement || {}).id || "";
     const l = document.querySelectorAll(".enc-linea");
     const sel = l[0].querySelector("select");
     sel.value = "Casero"; sel.dispatchEvent(new Event("change"));
+    await espera(250);
+    /* al elegir producto salta solo a la cantidad */
+    salida.saltaACantidad = (document.activeElement || {}).id === "enc-cant-0";
     const can = l[0].querySelector("input[type=number]");
     can.value = "2"; can.dispatchEvent(new Event("input"));
+    /* y con Enter pasa a la nota del producto, y de ahí a «Para quién» */
+    can.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await espera(250);
+    salida.enterVaALaNota = (document.activeElement || {}).id === "enc-nota-0";
+    const notaL = document.getElementById("enc-nota-0");
+    notaL.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await espera(250);
+    salida.enterVaAParaQuien = (document.activeElement || {}).id === "enc-cli";
     const cli = document.getElementById("enc-cli");
     cli.value = marca; cli.dispatchEvent(new Event("input"));
     const antes = document.getElementById("enc-antes");

@@ -2403,18 +2403,21 @@ function bloqueFormEncargo(){
       ${encProveedor
         ? `<div class="enc-lineas">` + encLineas.map((l, i) =>
             `<div class="enc-linea">
-               <select onchange="ponerLineaEnc(${i},'producto',this.value)">
+               <select id="enc-prod-${i}"
+                       onchange="ponerLineaEnc(${i},'producto',this.value); saltarA('enc-cant-${i}')">
                  <option value="">Elige el producto…</option>
                  ${productosDeEncargo().map(n =>
                    `<option value="${n}"${l.producto === n ? " selected" : ""}>${n}</option>`).join("")}
                </select>
                <input type="number" min="0" inputmode="numeric" placeholder="Cantidad"
+                      id="enc-cant-${i}"
                       value="${l.cantidad}" oninput="ponerLineaEnc(${i},'cantidad',this.value)"
                       style="flex:0 1 100px">
                ${encLineas.length > 1
                  ? `<button class="nota-x" type="button" title="Quitar este producto"
                             onclick="quitarLineaEnc(${i})">✕</button>` : ""}
                <input type="text" class="enc-nota-linea" maxlength="200"
+                      id="enc-nota-${i}"
                       placeholder="Nota de este producto (opcional)"
                       value="${escapaTexto(l.nota || "")}"
                       oninput="ponerLineaEnc(${i},'nota',this.value)">
@@ -5157,7 +5160,13 @@ document.addEventListener("click", function(ev){
     res: resumenEncargos, pla: !!plantA, cas: !!cascPara, edi: !!editando
   };
   setTimeout(function(){
-    if(!antes.enc && formEncargo) return llevarA("#enc-form");
+    if(!antes.enc && formEncargo){
+      llevarA("#enc-form");
+      /* y el cursor, en la primera casilla: un toque menos */
+      const primero = document.getElementById("enc-que") || document.getElementById("enc-prod-0");
+      if(primero) setTimeout(function(){ try{ primero.focus(); }catch(e){} }, 120);
+      return;
+    }
     if(!antes.tar && formTarea) return llevarA("#tarea-txt");
     if(!antes.not && formNota) return llevarA("#nota-txt");
     if(!antes.res && resumenEncargos) return llevarA("#resumen-enc");
@@ -5166,6 +5175,40 @@ document.addEventListener("click", function(ev){
       return llevarA(".casc-panel");
     }
   }, 140);
+}, true);
+
+/* -------------------------------------------------- SIN TOCAR CASILLA A CASILLA
+   El formulario del encargo va solo: al elegir el producto salta a la
+   cantidad, y con Enter pasa a la siguiente casilla (en la última, al botón
+   de guardar). */
+function saltarA(id){
+  try{
+    const el = document.getElementById(id);
+    if(!el) return;
+    el.focus();
+    if(el.select) el.select();
+    llevarA(el);
+  }catch(e){}
+}
+document.addEventListener("keydown", function(ev){
+  if(ev.key !== "Enter") return;
+  const el = ev.target;
+  if(!el || !el.closest || !el.closest("#enc-form")) return;
+  if(el.tagName === "BUTTON") return;         /* un botón, con Enter, se pulsa */
+  const form = el.closest("#enc-form");
+  const campos = [...form.querySelectorAll("input, select")]
+    .filter(x => !x.disabled && !x.hidden && x.offsetParent !== null);
+  const i = campos.indexOf(el);
+  if(i < 0) return;
+  ev.preventDefault();
+  if(i + 1 < campos.length){
+    const sig = campos[i + 1];
+    if(sig.id) saltarA(sig.id);
+    else { sig.focus(); llevarA(sig); }
+  } else {
+    const b = form.querySelector("#enc-add");
+    if(b) b.focus();
+  }
 }, true);
 
 /* arranque */
