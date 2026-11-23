@@ -38,7 +38,7 @@ M_DIA = {
     "LUN": [
         {"t": "Pollos que han sobrado del fin de semana",
          "partes": ["Envasar con salsa los cocinados", "Congelar los frescos", "Congelar la salsa"]},
-        {"t": "Contar", "partes": ["Pollos", "Codillos", "Patatas normales", "Patatas bravas"]},
+        {"t": "Recuento Asador", "recuento": True},
         {"t": "Limpiar la envasadora", "n": "Con un paño y agua · habrá documento"},
         {"t": "Limpiar las fregonas",
          "n": "Dejar con lejía · son varias fregonas · el resto de días solo se sacuden"},
@@ -60,8 +60,8 @@ M_DIA = {
         {"t": "Limpiar el suelo debajo del horno de pan"},
         {"t": "Limpiar la zona de bandejas de horno"},
         {"t": "Limpiar el congelado",
-         "partes": ["Preparado de paella", "Gambas", "Merluza", "Tarrinas"],
-         "n": "Dos cubetas mínimo, ir alternando"},
+         "n": "Dos cubetas mínimo, ir alternando",
+         "ultima": True},
     ],
     "JUE": [
         {"t": "Colocar el camión y todo el género que ha llegado",

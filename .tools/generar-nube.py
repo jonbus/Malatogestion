@@ -624,6 +624,7 @@ HTML = """<!DOCTYPE html>
   .tab.tab-prestado{background:#F59E0B; border-color:#D97706; color:#3B2200}
   .menu-grupo.de-otro .menu-btn{border-color:#F59E0B; background:#FFF7E6}
   .menu-grupo.de-otro .menu-btn b{color:#8A4B00}
+  h2.bloque.bloque-otro{color:#C2410C; border-bottom-color:#D97706}
 </style>
 </head>
 <body>
@@ -1368,6 +1369,8 @@ function bloque(titulo, tareas, pre, extra){
   tareas.forEach((t, i)=>{
     if(t.aviso){ html += `<div class="aviso-item">${t.aviso}</div>`; return; }
     const k = pre + i; REG[k] = t;
+    /* el Recuento Asador: la tarea abre la pantalla del recuento (D-302) */
+    if(t.recuento){ html += filaRecuento(k, t); return; }
     const partes = t.partes || [];
     const hp = partes.filter((_, j) => hecha(k + "." + j)).length;
     const abierta = hecha("ab:" + k);
@@ -1394,7 +1397,11 @@ function bloque(titulo, tareas, pre, extra){
     const m = marcas[clave(k)];
     const quienMarco = (m && m.q) ? `<span class="quien-marco">${nombreDe(m.q)} · ${m.h||""}</span>` : "";
     const tag = partes.length ? `<span class="tag">${hp} / ${partes.length} partes</span>` : "";
-    const n = t.n ? `<span class="n">${t.n}</span>` : "";
+    const ultima = t.ultima ? ultimaVezDe(k) : "";
+    const n = (t.n ? `<span class="n">${t.n}</span>` : "") +
+      (t.ultima ? `<span class="n">${ultima
+        ? "No se hace desde el " + ddmm(ultima)
+        : "No se ha hecho nunca"}</span>` : "");
     html += `<div class="item ${completa?"hecha":""} ${abierta?"abierta":""}" data-k="${k}">
         <div class="cab-item"><span class="caja ${parcial?"parcial":""}"></span>
         <span class="txt"><b>${t.t}</b>${tag}${n}${quienMarco}</span></div>${sub}` + lineaCascada(k, t.t) + `<div class="casc-linea">` +
@@ -1512,25 +1519,72 @@ function bloqueRecuento(editable, conHistorico){
   html += `</div>`;
 
   /* el histórico, para poder pedir mirando cómo han ido los lunes anteriores */
-  if(conHistorico){
-    const lunesTodos = Object.keys(recuentos || {}).sort().reverse().slice(0, 8);
-    if(lunesTodos.length){
-      html += `<h2 class="bloque bloque-viene">Los lunes anteriores` +
-        `<small>${lunesTodos.length} · de más reciente a más antiguo</small></h2>` +
-        `<div class="lista lista-viene"><div class="rec-tabla">` +
-        `<div class="rec-fila rec-cab"><span>Lunes</span><span>Pollos</span>` +
-        `<span>Codillos</span><span>Patatas</span><span>Bravas</span></div>`;
-      lunesTodos.forEach(f=>{
-        const x = recuentos[f] || {};
-        html += `<div class="rec-fila ${f === lunes ? "rec-hoy" : ""}">` +
-          `<span>${ddmm(f)}</span><span>${x.pollos ?? "—"}</span>` +
-          `<span>${x.codillos ?? "—"}</span><span>${x.patatas ?? "—"}</span>` +
-          `<span>${x.bravas ?? "—"}</span></div>`;
-      });
-      html += `</div></div>`;
-    }
-  }
+  if(conHistorico) html += htmlHistoricoRecuentos(lunes);
   return html;
+}
+
+/* la tabla de los lunes anteriores, para mirar cómo ha ido el mes */
+function htmlHistoricoRecuentos(lunes){
+  const lunesTodos = Object.keys(recuentos || {}).sort().reverse().slice(0, 8);
+  if(!lunesTodos.length) return "";
+  let html = `<h2 class="bloque bloque-viene">Los lunes anteriores` +
+    `<small>${lunesTodos.length} · de más reciente a más antiguo</small></h2>` +
+    `<div class="lista lista-viene"><div class="rec-tabla">` +
+    `<div class="rec-fila rec-cab"><span>Lunes</span><span>Pollos</span>` +
+    `<span>Codillos</span><span>Patatas</span><span>Bravas</span></div>`;
+  lunesTodos.forEach(f=>{
+    const x = recuentos[f] || {};
+    html += `<div class="rec-fila ${f === lunes ? "rec-hoy" : ""}">` +
+      `<span>${ddmm(f)}</span><span>${x.pollos ?? "—"}</span>` +
+      `<span>${x.codillos ?? "—"}</span><span>${x.patatas ?? "—"}</span>` +
+      `<span>${x.bravas ?? "—"}</span></div>`;
+  });
+  return html + `</div></div>`;
+}
+
+/* LA TAREA DEL RECUENTO: al tocarla se abre la pantalla del recuento.
+   Así no hay que tickear dos veces lo mismo (D-302). */
+function filaRecuento(k, t){
+  const lunes = lunesDe(fechaSel);
+  const r = (recuentos || {})[lunes] || null;
+  const abierta = hecha("ab:" + k);
+  const hechaYa = !!r;
+  const campos = RECUENTO_CAMPOS.map(([campo, nombre]) => {
+    const v = r && r[campo] !== undefined ? r[campo] : "";
+    return `<label class="rec-campo"><span>${nombre}</span>` +
+      `<input type="number" min="0" step="0.5" inputmode="decimal" ` +
+      `data-rec="${campo}" value="${v}"></label>`;
+  }).join("");
+  const resumen = r
+    ? `apuntado a las ${r.h || ""} por ${nombreDe(r.q)}`
+    : "sin apuntar ·  toca para apuntarlo";
+  return `<div class="item ${hechaYa ? "hecha" : ""} ${abierta ? "abierta" : ""}" data-k="${k}">
+      <div class="cab-item"><span class="caja ${hechaYa ? "hecha" : ""}"></span>
+      <span class="txt"><b>${t.t}</b><span class="n">${resumen}</span>
+      ${t.n ? `<span class="n">${t.n}</span>` : ""}</span></div>
+      <div class="partes rec-panel">
+        <div class="recuento">${campos}</div>
+        <p class="pista">Lo que ha sobrado del asador el fin de semana.
+          Es el stock del que se parte para pedir.</p>
+        <button id="rec-guardar" class="btn-add" type="button" data-k="${k}"
+          onclick="guardarRecuento()">Guardar el recuento</button>
+        ${htmlHistoricoRecuentos(lunes)}
+      </div>
+    </div>`;
+}
+
+/* la última vez que se tickeó esta tarea (para «no se hace desde…») */
+function ultimaVezDe(k){
+  let max = "";
+  const pref = prefijoPuesto();
+  for(const c of Object.keys(marcas || {})){
+    const trozos = String(c).split("|");
+    if(trozos.length < 3) continue;
+    if(trozos[1] !== pref) continue;
+    if(trozos.slice(2).join("|") !== k) continue;
+    if(marcas[c] && marcas[c].q && trozos[0] > max) max = trozos[0];
+  }
+  return max;
 }
 
 async function guardarRecuento(){
@@ -1549,6 +1603,10 @@ async function guardarRecuento(){
     recuentos = d.recuentos || {};
     if(typeof d.version === "number") versionVista = d.version;
     ponerSync("ok", "Recuento guardado");
+    /* la tarea del recuento queda hecha: no hay que tickear dos veces */
+    const btn = document.getElementById("rec-guardar");
+    const kRec = btn ? btn.dataset.k : "";
+    if(kRec) tocar(kRec, true);
     /* la cascada: al apuntarlo, la Jefa recibe el encargo del jueves */
     await mandarEncargo({
       t: "Hacer los pedidos con el recuento del " + ddmm(lunes),
@@ -4268,6 +4326,8 @@ function atenderClic(e){
     return;
   }
   const tg = REG[k];
+  /* el Recuento Asador: el toque abre su pantalla (D-302) */
+  if(tg && tg.recuento){ tocar("ab:" + k, !hecha("ab:" + k)); return; }
   if(tg && tg.partes && tg.partes.length) tocar("ab:" + k, !hecha("ab:" + k));
   else tocar(k, !hecha(k));
 }
@@ -4778,7 +4838,7 @@ function pintaMenu(){
              ["cierre", "Cierre", "🌙"]]
   };
   if(OTRO){
-    html += `<h2 class="bloque">Hacer de ${NOMBRE_PUESTO[OTRO]}` +
+    html += `<h2 class="bloque bloque-otro">Hacer de ${NOMBRE_PUESTO[OTRO]}` +
       `<small>lo que tickees queda en su lista, con tu nombre</small></h2>` +
       `<div class="menu-grupo de-otro">`;
     (BOTONES_OTRO[OTRO] || []).forEach(([k, n, dibujo])=>{
@@ -4877,7 +4937,6 @@ function pinta(){
                      "");
       html += bloquePasadas();
       html += bloqueSinDia(pre);
-      if(W === "LUN" && tab === "manana") html += bloqueRecuento(true, true);
       html += bloqueViene(fechaSel);
       html += bloque("Antes de irse", P.antes, tab[0] + "a");
       sumar(P.rutina, tab[0] + "r"); sumar(P.porDia[W], pre); sumar(P.antes, tab[0] + "a");

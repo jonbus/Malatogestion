@@ -210,6 +210,13 @@ try {
     /* el Recuento Asador: lo hace tienda ese mismo lunes, y sin visto bueno */
     quien = { puesto: 'tienda', numero: 1, id: 'op1' };
     prestado = ''; tab = 'manana'; fechaSel = M; pinta(); await espera(250);
+    /* los bloques vienen plegados: se abren para ver las tareas */
+    for (let i = 0; i < 14; i++) {
+      const c = [...document.querySelectorAll('#cuerpo h2.plega')]
+        .find(h => ((h.querySelector('.flecha') || {}).textContent || '') === '▸');
+      if (!c) break;
+      c.click(); await espera(120);
+    }
     const ht = document.getElementById('cuerpo').innerHTML;
     r.recuentoTienda = ht.includes('Recuento Asador');
     r.guardarRecuento = ht.includes('Guardar el recuento');
