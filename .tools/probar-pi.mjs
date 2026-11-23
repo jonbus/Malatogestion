@@ -181,42 +181,30 @@ try {
   })()`);
   salida.encargos = enc;
 
-  /* 4b · al añadir una tarea, se puede cargar una cascada que ya existe */
+  /* 4b · al añadir una tarea, el desplegable trae SOLO las que tienen cascada,
+     y al elegir una vienen su texto, su puesto y sus pasos */
   const casc = await evaluar(`(async () => {
     const espera = ms => new Promise(ok => setTimeout(ok, ms));
     const r = {};
     quien = { puesto: 'coordinacion', numero: 2, id: 'co2' };
     prestado = ''; tab = 'calendario'; fechaSel = DIA; calBloque = 'tareas';
     formTarea = true; pinta(); await espera(300);
-    const sel = document.getElementById('casc-usar');
-    r.haySelector = !!sel;
-    r.opciones = sel ? sel.options.length - 1 : 0;
-    if (sel && sel.options.length > 1) {
-      sel.value = sel.options[1].value;
-      sel.dispatchEvent(new Event('change'));
-      await espera(300);
-      r.cargados = (cascHijos || []).length;
-      r.primero = ((cascHijos || [])[0] || {}).que || '';
-      r.sigueAbierto = !!document.getElementById('tarea-txt');
-    }
-
-    /* y una TAREA que ya existe: viene con su puesto (y su cascada, si la tiene) */
     const ya = document.getElementById('tarea-ya');
-    r.haySelectorTarea = !!ya;
-    r.opcionesTarea = ya ? ya.options.length - 1 : 0;
+    r.haySelector = !!ya;
+    r.opciones = ya ? ya.options.length - 1 : 0;
+    r.soloCascadas = !!ya && [...ya.options].slice(1).every((o, i) => {
+      const x = tareasConCascada()[i];
+      return !!x && cascadaDe(x.clave || x.t).length > 0;
+    });
+    r.cuantasCascadas = Object.keys(cascadas || {}).filter(k => cascadaDe(k).length).length;
     if (ya && ya.options.length > 1) {
-      let idx = -1;
-      for (let i = 1; i < ya.options.length; i++) {
-        const txt = (ya.options[i].textContent || '').split(' · ')[0];
-        if (cascadaDe(txt).length) { idx = i; break; }
-      }
-      if (idx < 0) idx = 1;
-      ya.value = ya.options[idx].value;
+      ya.value = ya.options[1].value;
       ya.dispatchEvent(new Event('change'));
       await espera(300);
       r.tareaCargada = textoTarea;
       r.puestoCargado = puestoTarea;
-      r.cascadaDeLaTarea = (cascHijos || []).length;
+      r.cargados = (cascHijos || []).length;
+      r.sigueAbierto = !!document.getElementById('tarea-txt');
     }
     /* se cierra sin añadir nada */
     formTarea = false; cascHijos = []; pinta();
@@ -365,9 +353,8 @@ if (!salida.lunes || salida.lunes.nota !== true) fallos.push('la tarea de los en
 if (!salida.lunes || !/de 2$/.test(salida.lunes.cuantas || '')) fallos.push('el lunes no trae las dos tareas');
 if (!salida.cascadas || salida.cascadas.haySelector !== true) fallos.push('no sale el selector de cascadas al anadir una tarea');
 if (!salida.cascadas || !(salida.cascadas.cargados > 0)) fallos.push('la cascada elegida no carga sus pasos');
-if (!salida.cascadas || salida.cascadas.haySelectorTarea !== true) fallos.push('no sale el selector de tareas que ya existen');
-if (!salida.cascadas || !salida.cascadas.tareaCargada) fallos.push('la tarea elegida no se carga');
-if (!salida.cascadas || !['tienda','coordinacion','gerencia'].includes(salida.cascadas.puestoCargado)) fallos.push('la tarea elegida no trae su puesto');
+if (!salida.cascadas || salida.cascadas.soloCascadas !== true) fallos.push('el desplegable trae tareas sin cascada');
+if (!salida.cascadas || salida.cascadas.opciones !== salida.cascadas.cuantasCascadas) fallos.push('el desplegable no trae todas las cascadas');
 if (!salida.lunes || salida.lunes.recuentoTienda !== true) fallos.push('tienda no tiene el Recuento Asador el lunes');
 if (!salida.lunes || salida.lunes.guardarRecuento !== true) fallos.push('el Recuento Asador no se puede guardar desde tienda');
 if (!salida.lunes || salida.lunes.vistoBueno === true) fallos.push('el Recuento Asador sigue pidiendo visto bueno');

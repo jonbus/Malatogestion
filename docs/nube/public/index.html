@@ -2751,22 +2751,8 @@ function cerrarCascada(){
   pinta();
 }
 
-/* Cargar en el formulario una cascada que ya está guardada: mucho más rápido
-   que volver a escribir sus pasos. Luego se pueden cambiar. */
-function usarCascada(nombre){
-  if(!nombre) return;
-  const hijos = cascadaDe(nombre).map(h => ({
-    que: h.que, p: h.p || "tienda", turno: h.turno || "",
-    cuando: String(h.cuando || 0)
-  }));
-  if(!hijos.length) return;
-  cascHijos = hijos;
-  pinta();
-  ponerSync("ok", "Cascada cargada: " + nombre);
-}
-
-/* Todas las tareas del guion, con su puesto: para poder elegir una que ya
-   existe y que venga con su puesto (y su cascada, si la tiene). */
+/* Todas las tareas del guion, con su puesto. Se usa para encontrar la tarea de
+   una cascada (su nombre de verdad y el puesto donde vive). */
 function listaDeTareas(){
   const salida = [];
   const vistos = {};
@@ -2783,20 +2769,34 @@ function listaDeTareas(){
   return salida.sort((a, b) => a.t.localeCompare(b.t, "es"));
 }
 
-/* Elegir una tarea que ya existe: se pone el texto, el puesto y su cascada */
+/* SOLO las tareas que YA TIENEN CASCADA: son las que se pueden elegir de golpe
+   (D-309). El resto de tareas, más adelante. */
+function tareasConCascada(){
+  const porNombre = {};
+  listaDeTareas().forEach(x => { porNombre[normNombre(x.t)] = x; });
+  const salida = [];
+  Object.keys(cascadas || {}).forEach(k => {
+    if(!cascadaDe(k).length) return;   /* una cascada vacía no se ofrece */
+    const cat = porNombre[k];
+    salida.push(cat ? { t: cat.t, p: cat.p, clave: k } : { t: k, p: "", clave: k });
+  });
+  return salida.sort((a, b) => a.t.localeCompare(b.t, "es"));
+}
+
+/* Elegir una tarea con cascada: se pone el texto, el puesto y sus pasos */
 function usarTarea(i){
-  const x = listaDeTareas()[Number(i)];
+  const x = tareasConCascada()[Number(i)];
   if(!x) return;
   textoTarea = x.t;
-  puestoTarea = x.p;
+  if(x.p) puestoTarea = x.p;
   turnoTarea = "";
-  const hij = cascadaDe(x.t);
-  cascHijos = hij.length ? hij.map(h => ({
+  const hij = cascadaDe(x.clave || x.t);
+  cascHijos = hij.map(h => ({
     que: h.que, p: h.p || "tienda", turno: h.turno || "",
     cuando: String(h.cuando || 0)
-  })) : [];
+  }));
   pinta();
-  ponerSync("ok", "Tarea cargada" + (hij.length ? " con su cascada" : ""));
+  ponerSync("ok", "Tarea con cascada cargada");
 }
 
 async function guardarCascadaTarea(){
@@ -3350,15 +3350,15 @@ function pintaCalendario(){
     const ops = `<option value="tienda"${puestoTarea==="tienda"?" selected":""}>Tienda</option>` +
       `<option value="coordinacion"${puestoTarea==="coordinacion"?" selected":""}>Coordinación</option>` +
       `<option value="gerencia"${puestoTarea==="gerencia"?" selected":""}>Jefa</option>`;
-    /* elegir una tarea que ya existe: viene con su puesto y su cascada */
-    const yaEstan = listaDeTareas();
+    /* elegir una tarea que ya tiene cascada: viene con su puesto y sus pasos */
+    const conCascada = tareasConCascada();
     html += `<div class="nueva-nota">
         <select id="tarea-ya" onchange="usarTarea(this.value)">
-          <option value="">Usar una tarea que ya existe…</option>
-          ${yaEstan.map((x, i) =>
-            `<option value="${i}">${escapaTexto(x.t)} · ${NOMBRE_PUESTO[x.p] || x.p}</option>`).join("")}
+          <option value="">Usar una tarea con cascada…</option>
+          ${conCascada.map((x, i) =>
+            `<option value="${i}">${escapaTexto(x.t)}${x.p ? " · " + (NOMBRE_PUESTO[x.p] || x.p) : ""}</option>`).join("")}
         </select>
-        <span class="pista">Trae su puesto y, si tiene, su cascada</span>
+        <span class="pista">Trae su puesto y sus pasos</span>
       </div>
       <div class="nueva-nota">
         <input type="text" id="tarea-txt" oninput="alEscribirTarea(this.value)" maxlength="300"
@@ -3380,16 +3380,6 @@ function pintaCalendario(){
       ((quien.puesto === "coordinacion" || quien.puesto === "gerencia")
         ? `<div class="casc-caja">
              <b class="casc-tit">Cuando se haga, crear…</b>` +
-           (Object.keys(cascadas || {}).length
-             ? `<div class="nueva-nota" style="border:none; padding:0 0 8px">
-                  <select id="casc-usar" onchange="usarCascada(this.value)">
-                    <option value="">Usar una cascada que ya existe…</option>
-                    ${Object.keys(cascadas).sort().map(n =>
-                      `<option value="${escapaTexto(n)}">${escapaTexto(n)}</option>`).join("")}
-                  </select>
-                  <span class="pista">Se cargan sus pasos; luego se pueden cambiar</span>
-                </div>`
-             : "") +
            cascHijos.map((h, i) => filaHijo(h, i)).join("") +
            `<div class="nueva-nota" style="border:none">
               <button class="btn-add-2" type="button" onclick="anadirHijo()">+ otra</button>
