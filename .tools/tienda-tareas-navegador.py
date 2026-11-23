@@ -67,10 +67,14 @@ addEventListener("unhandledrejection", e => window.__errores.push(
     salida.estadoAntes = rec ? rec.querySelector(".txt").textContent : "";
     if(rec){
       rec.querySelector(".cab-item").click();          /* el toque abre la pantalla */
-      await espera(400);
+      await espera(600);
       const it2 = item("Recuento Asador");
       salida.abrePantalla = !!it2 && !!it2.querySelector("[data-rec]");
       salida.campos = it2 ? it2.querySelectorAll("[data-rec]").length : 0;
+      /* el panel del recuento tiene que verse sin bajar a mano */
+      const campo = it2 ? it2.querySelector("[data-rec]") : null;
+      const rc = campo ? campo.getBoundingClientRect() : null;
+      salida.recuentoSeVe = !!rc && rc.top < window.innerHeight && rc.bottom > 0;
       const vals = { pollos: "7", codillos: "3", patatas: "2", bravas: "1" };
       it2.querySelectorAll("[data-rec]").forEach(i => {
         i.value = vals[i.dataset.rec];
@@ -96,6 +100,24 @@ addEventListener("unhandledrejection", e => window.__errores.push(
     salida.diceDesde = !!cong && /No se hace desde el \d\d\/\d\d|No se ha hecho nunca/
       .test(cong.textContent);
     salida.sinPartes = !!cong && cong.querySelectorAll(".parte").length === 0;
+
+    /* ---- 4 · el formulario de una nota también se ve sin bajar a mano ---- */
+    quien = { puesto: "coordinacion", numero: 2, id: "co2" };
+    tab = "calendario"; fechaSel = DIA; pinta(); await espera(250);
+    const bNotas = [...document.querySelectorAll("#cuerpo button")]
+      .find(b => /Notas/.test(b.textContent || ""));
+    if(bNotas){ bNotas.click(); await espera(300); }
+    const bEscribir = [...document.querySelectorAll("#cuerpo button")]
+      .find(b => /Escribir una nota/.test(b.textContent || ""));
+    salida.hayBotonNota = !!bEscribir;
+    if(bEscribir){
+      window.scrollTo(0, document.body.scrollHeight);
+      await espera(200);
+      bEscribir.click(); await espera(600);
+      const n = document.getElementById("nota-txt");
+      const rn = n ? n.getBoundingClientRect() : null;
+      salida.notaSeVe = !!rn && rn.top < window.innerHeight && rn.bottom > 0;
+    }
   }catch(e){
     salida.excepcion = String(e.message) + " || " +
       String(e.stack || "").split("\n").slice(0, 3).join(" / ");

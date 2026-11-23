@@ -2059,7 +2059,7 @@ function pintaResumenEncargos(){
 
   const manana = diaDeManana();
 
-  let html = `<h2 class="bloque">Resumen por días<small>${bonito(f)}</small></h2>`;
+  let html = `<h2 class="bloque" id="resumen-enc">Resumen por días<small>${bonito(f)}</small></h2>`;
 
   html += `<div style="display:flex;gap:8px;margin:10px 0;flex-wrap:wrap">
       <button class="btn-add-2" type="button" onclick="resumenEncargos=false; pinta();">◀ Volver a encargos</button>
@@ -2185,7 +2185,7 @@ function bloqueFormEncargo(){
   const deQuien = encEditando ? "Modificar encargo" : (encProveedor === "zuaza" ? "Pedido a Zuaza"
     : encProveedor === "tahona" ? "Pedido a la Tahona"
     : "Encargo");
-  html += `<div class="lista"><div class="nueva-nota">
+  html += `<div class="lista" id="enc-form"><div class="nueva-nota">
       <span class="pista" style="font-weight:700;flex:1 0 100%">${deQuien}</span>
       ${encProveedor
         ? `<div class="enc-lineas">` + encLineas.map((l, i) =>
@@ -4135,7 +4135,7 @@ function atenderClic(e){
   }
   const tg = REG[k];
   /* el Recuento Asador: el toque abre su pantalla (D-302) */
-  if(tg && tg.recuento){ tocar("ab:" + k, !hecha("ab:" + k)); return; }
+  if(tg && tg.recuento){ tocar("ab:" + k, !hecha("ab:" + k)); llevarA("[data-rec]"); return; }
   if(tg && tg.partes && tg.partes.length) tocar("ab:" + k, !hecha("ab:" + k));
   else tocar(k, !hecha(k));
 }
@@ -4918,6 +4918,40 @@ window.addEventListener("unhandledrejection", e =>
 
 /* el escuchador de las tareas: se pone UNA vez y no se vuelve a tocar */
 document.getElementById("cuerpo").addEventListener("click", atenderClic);
+
+/* ------------------------------------------ QUE SE VEA EL PASO SIGUIENTE
+   Al tocar un botón, si se abre un formulario más abajo, la pantalla baja
+   sola hasta él: antes había que deslizar a mano para encontrarlo. */
+function llevarA(sel){
+  try{
+    const el = (typeof sel === "string") ? document.querySelector(sel) : sel;
+    if(!el) return;
+    /* un respiro a que la pantalla esté pintada, y se baja de golpe
+       (el desplazamiento suave no siempre llega) */
+    setTimeout(function(){
+      const r = el.getBoundingClientRect();
+      if(r.top >= 0 && r.bottom <= window.innerHeight - 20) return;  /* ya se ve */
+      window.scrollTo(0, Math.max(0, window.scrollY + r.top - 110));
+    }, 50);
+  }catch(e){}
+}
+document.addEventListener("click", function(ev){
+  if(!ev.target || !ev.target.closest || !ev.target.closest("button")) return;
+  const antes = {
+    enc: formEncargo, tar: formTarea, not: formNota,
+    res: resumenEncargos, pla: !!plantA, cas: !!cascPara, edi: !!editando
+  };
+  setTimeout(function(){
+    if(!antes.enc && formEncargo) return llevarA("#enc-form");
+    if(!antes.tar && formTarea) return llevarA("#tarea-txt");
+    if(!antes.not && formNota) return llevarA("#nota-txt");
+    if(!antes.res && resumenEncargos) return llevarA("#resumen-enc");
+    /* los paneles que salen arriba ya hacen su propio scrollTo(0,0) */
+    if((!antes.pla && plantA) || (!antes.cas && cascPara) || (!antes.edi && editando)){
+      return llevarA(".casc-panel");
+    }
+  }, 140);
+}, true);
 
 /* arranque */
 const VERSION = "v-2026-10-27-101";

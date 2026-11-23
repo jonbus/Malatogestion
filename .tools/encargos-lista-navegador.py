@@ -84,8 +84,16 @@ addEventListener("unhandledrejection", e => window.__errores.push(
     salida.guardaRecibido = !!g.recibidos && !!g.recibidos[fechaSel];
     salida.guardaEntregado = g.entregados ? g.entregados[fechaSel] : "";
 
-    /* 4 · modificar */
-    boton(/Modificar/).click(); await espera(400);
+    /* 4 · modificar: el formulario tiene que verse SIN bajar a mano */
+    const fila0 = fila();
+    if(fila0) fila0.scrollIntoView({ block: "center" });
+    await espera(250);
+    const yAntes = window.scrollY;
+    boton(/Modificar/).click(); await espera(800);
+    const formEl = document.getElementById("enc-form");
+    const rr = formEl ? formEl.getBoundingClientRect() : null;
+    salida.formVisibleSinBajar = !!rr && rr.top < window.innerHeight && rr.bottom > 0;
+    salida.bajoSolo = window.scrollY > yAntes;
     salida.formularioModificar = !!document.getElementById("enc-cli");
     salida.tituloModificar = document.getElementById("cuerpo").innerHTML
       .includes("Modificar encargo");
