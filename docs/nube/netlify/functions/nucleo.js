@@ -175,6 +175,55 @@ function podar(estado, zona) {
   };
 }
 
+/* Los campos de un encargo, limpios. Sirve para crearlo y para modificarlo:
+   así lo que se puede guardar es lo mismo por los dos caminos. */
+function camposEncargo(c) {
+  const que = String(c.que || '').trim().slice(0, 200);
+  if (!que) return { error: 'falta qué es' };
+  const tipo = ['dia', 'rango', 'semana'].includes(c.tipo) ? c.tipo : 'dia';
+  const desde = String(c.desde || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(desde)) return { error: 'fecha no válida' };
+  let hasta = String(c.hasta || desde);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(hasta) || hasta < desde) hasta = desde;
+  if (tipo === 'dia') hasta = desde;
+  const dias = Array.isArray(c.dias)
+    ? c.dias.map(Number).filter(n => n >= 0 && n <= 6) : [];
+  if (tipo === 'semana' && !dias.length) return { error: 'elige al menos un día' };
+  const antelacion = Number.isFinite(Number(c.antelacion))
+    ? Math.max(0, Math.min(60, Number(c.antelacion))) : 0;
+  /* Un encargo puede llevar VARIOS productos: [{nombre, cantidad, nota}].
+     El de antes (uno solo) se sigue aceptando: producto + cantidad. */
+  let productos = [];
+  if (Array.isArray(c.productos)) {
+    productos = c.productos
+      .filter(x => x && String(x.nombre || '').trim())
+      .slice(0, 20)
+      .map(x => {
+        const nombre = String(x.nombre).trim().slice(0, 60);
+        const n = Number(x.cantidad);
+        const nota = String(x.nota || '').trim().slice(0, 200);
+        return { nombre: nombre,
+                 cantidad: Number.isFinite(n) ? Math.max(0, Math.min(9999, n)) : null,
+                 nota: nota || undefined };
+      });
+  }
+  const primero = productos[0] || null;
+  return { campos: {
+    que: que,
+    producto: primero ? primero.nombre
+      : (c.producto ? String(c.producto).slice(0, 40) : undefined),
+    cantidad: primero ? (primero.cantidad === null ? undefined : primero.cantidad)
+      : (Number.isFinite(Number(c.cantidad)) ? Number(c.cantidad) : undefined),
+    productos: productos.length ? productos : undefined,
+    nota: c.nota ? String(c.nota).slice(0, 300) : undefined,
+    cliente: String(c.cliente || '').trim().slice(0, 60),
+    tipo: tipo, desde: desde, hasta: hasta, dias: dias,
+    antelacion: antelacion,
+    quienPide: String(c.quienPide || 'coordinacion').slice(0, 20),
+    quienRecibe: String(c.quienRecibe || 'coordinacion').slice(0, 20)
+  }};
+}
+
 /* ------------------------------------------------------------------ manejador */
 function crearManejador(opciones) {
   const store = opciones.store;
@@ -521,75 +570,53 @@ function crearManejador(opciones) {
     /* -------- encargos: lo que hay que tener un día y hay que pedir antes */
     if (ruta.endsWith('/encargo-fecha') && metodo === 'POST') {
       const c = cuerpo || {};
-      const que = String(c.que || '').trim().slice(0, 200);
-      if (!que) return { status: 400, body: { ok: false, error: 'falta qué es' } };
-      const tipo = ['dia', 'rango', 'semana'].includes(c.tipo) ? c.tipo : 'dia';
-      const desde = String(c.desde || '');
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(desde)) {
-        return { status: 400, body: { ok: false, error: 'fecha no válida' } };
-      }
-      let hasta = String(c.hasta || desde);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(hasta) || hasta < desde) hasta = desde;
-      if (tipo === 'dia') hasta = desde;
-      const dias = Array.isArray(c.dias)
-        ? c.dias.map(Number).filter(n => n >= 0 && n <= 6) : [];
-      if (tipo === 'semana' && !dias.length) {
-        return { status: 400, body: { ok: false, error: 'elige al menos un día' } };
-      }
-      const antelacion = Number.isFinite(Number(c.antelacion))
-        ? Math.max(0, Math.min(60, Number(c.antelacion))) : 0;
+      const f = camposEncargo(c);
+      if (f.error) return { status: 400, body: { ok: false, error: f.error } };
       const estado = await leer();
       if (!estado.encargosFecha) estado.encargosFecha = [];
-      /* Un encargo puede llevar VARIOS productos: [{nombre, cantidad, nota}].
-         El de antes (uno solo) se sigue aceptando: producto + cantidad. */
-      let productos = [];
-      if (Array.isArray(c.productos)) {
-        productos = c.productos
-          .filter(x => x && String(x.nombre || '').trim())
-          .slice(0, 20)
-          .map(x => {
-            const nombre = String(x.nombre).trim().slice(0, 60);
-            const n = Number(x.cantidad);
-            const nota = String(x.nota || '').trim().slice(0, 200);
-            return { nombre: nombre,
-                     cantidad: Number.isFinite(n) ? Math.max(0, Math.min(9999, n)) : null,
-                     nota: nota || undefined };
-          });
-      }
-      const primero = productos[0] || null;
-      const e = {
+      const e = Object.assign({
         id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-        que: que,
-        producto: primero ? primero.nombre
-          : (c.producto ? String(c.producto).slice(0, 40) : undefined),
-        cantidad: primero ? (primero.cantidad === null ? undefined : primero.cantidad)
-          : (Number.isFinite(Number(c.cantidad)) ? Number(c.cantidad) : undefined),
-        productos: productos.length ? productos : undefined,
-        nota: c.nota ? String(c.nota).slice(0, 300) : undefined,
-        cliente: String(c.cliente || '').trim().slice(0, 60),
-        tipo: tipo, desde: desde, hasta: hasta, dias: dias,
-        antelacion: antelacion,
-        quienPide: String(c.quienPide || 'coordinacion').slice(0, 20),
-        quienRecibe: String(c.quienRecibe || 'coordinacion').slice(0, 20),
         q: marca, h: hora,
         pedidos: {},      /* por fecha de entrega: true cuando se pidió */
-        recibidos: {}     /* por fecha de entrega: true cuando llegó */
-      };
+        recibidos: {},    /* por fecha de entrega: true cuando llegó */
+        entregados: {}    /* por fecha de entrega: true cuando se lo llevaron */
+      }, f.campos);
       estado.encargosFecha.push(e);
       const podado = podar(estado, zona);
       await escribir(podado);
       return { status: 200, body: { ok: true, version: podado.version,
-                                    encargosFecha: podado.encargosFecha } };
+                                    encargo: e, encargosFecha: podado.encargosFecha } };
     }
 
-    /* -------- marcar un encargo: pedido o recibido, en una fecha de entrega */
+    /* -------- modificar un encargo: lo mismo, sobre el que ya está.
+       No toca lo apuntado (pedido, recibido, entregado). */
+    if (ruta.endsWith('/encargo-fecha-editar') && metodo === 'POST') {
+      const c = cuerpo || {};
+      const id = String(c.id || '');
+      if (!id) return { status: 400, body: { ok: false, error: 'falta el id' } };
+      const f = camposEncargo(c);
+      if (f.error) return { status: 400, body: { ok: false, error: f.error } };
+      const estado = await leer();
+      const e = (estado.encargosFecha || []).find(x => String(x.id) === id);
+      if (!e) return { status: 404, body: { ok: false, error: 'no existe ese encargo' } };
+      Object.assign(e, f.campos);
+      e.qEdit = marca || null;
+      e.hEdit = hora;
+      const podado = podar(estado, zona);
+      await escribir(podado);
+      return { status: 200, body: { ok: true, version: podado.version,
+                                    encargo: e, encargosFecha: podado.encargosFecha } };
+    }
+
+    /* -------- marcar un encargo: pedido, recibido o entregado, en una fecha */
     if (ruta.endsWith('/encargo-fecha-hecho') && metodo === 'POST') {
       const c = cuerpo || {};
       const fecha = String(c.fecha || '');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
         return { status: 400, body: { ok: false, error: 'fecha no válida' } };
       }
-      const cual = c.cual === 'recibido' ? 'recibidos' : 'pedidos';
+      const CUALES = { pedido: 'pedidos', recibido: 'recibidos', entregado: 'entregados' };
+      const cual = CUALES[String(c.cual || '')] || 'pedidos';
       const estado = await leer();
       const e = (estado.encargosFecha || []).find(x => String(x.id) === String(c.id));
       if (!e) return { status: 404, body: { ok: false, error: 'no existe ese encargo' } };
@@ -598,7 +625,8 @@ function crearManejador(opciones) {
       else e[cual][fecha] = marca || true;
       const podado = podar(estado, zona);
       await escribir(podado);
-      return { status: 200, body: { ok: true, encargosFecha: podado.encargosFecha } };
+      return { status: 200, body: { ok: true, cual: cual,
+                                    encargosFecha: podado.encargosFecha } };
     }
 
     /* -------- borrar un encargo */

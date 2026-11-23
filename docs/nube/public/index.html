@@ -242,6 +242,22 @@
   .enc-que{font-size:16px; font-weight:700; color:var(--tinta); line-height:1.3}
   .enc-cuando{font-size:11.5px; color:var(--gris); margin-top:4px}
   .enc-btn{margin-top:10px}
+  /* la lista de encargos del calendario: proveedor, productos y estado */
+  .enc-lista-cal{display:flex; flex-direction:column; gap:9px}
+  .enc-cal{background:#fff; border:1px solid var(--borde); border-radius:12px;
+           padding:11px 13px}
+  .enc-cal-cab{display:flex; align-items:baseline; justify-content:space-between; gap:10px}
+  .enc-cal-prov{font-weight:800; font-size:15px; color:var(--verde-oscuro)}
+  .enc-cal-estado{font-size:11.5px; font-weight:800; padding:3px 9px; border-radius:999px;
+                  white-space:nowrap}
+  .enc-cal-estado.pen{background:#FDE8E6; color:#B03030}
+  .enc-cal-estado.ped{background:#FFF4E0; color:#8A4B00}
+  .enc-cal-estado.rec{background:#EFFAF2; color:#1E9A45}
+  .enc-cal-estado.ok{background:#E8F2FA; color:#14506F}
+  .enc-cal-prods{font-size:14px; margin-top:4px; line-height:1.35}
+  .enc-cal-fecha{color:var(--gris); font-size:12px}
+  .enc-cal-nota{font-size:12.5px; color:#7A4B00; margin-top:3px; font-weight:600}
+  .enc-cal-botones{display:flex; gap:6px; flex-wrap:wrap; margin-top:9px}
   .bloque-arreglar{color:#8A4B00; border-bottom-color:var(--ambar)}
   /* las tareas extra del aviso: se marcan y se pasan */
   .extra-linea{display:flex; align-items:center; gap:9px; margin-top:9px;
@@ -1274,33 +1290,13 @@ function lunesDe(f){
 
 function ddmm(f){ return f ? f.slice(8) + "/" + f.slice(5, 7) : ""; }
 
-/* editable: puede apuntar los números. conHistorico: enseña los lunes anteriores. */
-async function aprobarRecuento(){
-  const lunes = lunesDe(fechaSel);
-  ponerSync("trabajando", "Dando el visto bueno…");
-  try{
-    const r = await fetch("/api/recuento-aprobar", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ quien: quien.id, fecha: lunes })
-    });
-    if(!r.ok) throw new Error("HTTP " + r.status);
-    const d = await r.json();
-    recuentos = d.recuentos || {};
-    ponerSync("ok", "Visto bueno dado");
-  }catch(e){
-    ponerSync("error", "No se pudo dar el visto bueno");
-  }
-  pinta();
-}
-
+/* editable: puede apuntar los números. conHistorico: enseña los lunes anteriores.
+   Lo apunta tienda el lunes y no necesita visto bueno de nadie (D-300). */
 function bloqueRecuento(editable, conHistorico){
   const lunes = lunesDe(fechaSel);
   const r = (recuentos || {})[lunes] || null;
-  const sinVisto = r && !r.aprobado;
-  let html = `<h2 class="bloque">Recuento del lunes ${ddmm(lunes)}` +
-    `<small>${r ? "apuntado por " + nombreDe(r.q) + " · " + (r.h || "") +
-                  (r.aprobado ? "  ·  con el visto bueno de " + nombreDe(r.qAprueba)
-                              : "  ·  SIN visto bueno")
+  let html = `<h2 class="bloque">Recuento Asador ${ddmm(lunes)}` +
+    `<small>${r ? "apuntado por " + nombreDe(r.q) + " · " + (r.h || "")
                 : "sin apuntar"}</small></h2>`;
   html += `<div class="lista"><div class="recuento">`;
   RECUENTO_CAMPOS.forEach(([k, nombre])=>{
@@ -1320,13 +1316,6 @@ function bloqueRecuento(editable, conHistorico){
       ` Es el stock del que se parte para pedir.</p>` +
       `<button id="rec-guardar" class="btn-add" type="button"
         onclick="guardarRecuento()">Guardar el recuento</button>`;
-    /* coordinación da el visto bueno */
-    if(sinVisto && quien.puesto === "coordinacion"){
-      html += ` <button id="rec-ok" class="btn-add" type="button" ` +
-        `onclick="aprobarRecuento()" ` +
-        `style="background:linear-gradient(135deg,#2E7D32,#1B5E20)">` +
-        `Dar el visto bueno</button>`;
-    }
   }
   html += `</div>`;
 
@@ -1839,6 +1828,66 @@ function textoEncargo(e){
   return `${quien}${escapaTexto(e.que)}${prods ? " — " + prods : ""}`;
 }
 
+/* ------------------------------------------------------- el estado de un encargo
+   Tres cosas por fecha de entrega: si se pidió, si llegó y si se lo llevaron. */
+function estadoEncargo(e, f){
+  const x = e || {};
+  return {
+    pedido: (x.pedidos || {})[f] || null,
+    recibido: (x.recibidos || {})[f] || null,
+    entregado: (x.entregados || {})[f] || null
+  };
+}
+function quienMarco(v){
+  return (typeof v === "string" && v) ? nombreDe(v) : "";
+}
+
+/* una línea de la lista de encargos del calendario:
+   arriba el proveedor y el estado; debajo lo encargado; y los botones */
+function filaEncargoCal(e, f, tipo){
+  const est = estadoEncargo(e, f);
+  const prov = e.que || "Varios";
+  const cliente = e.cliente ? `<b>${escapaTexto(e.cliente)}</b> · ` : "";
+  const prods = textoProductosHtml(e);
+  const cuando = tipo === "pedir"
+    ? `<span class="enc-cal-fecha"> · para el ${ddmm(f)}</span>` : "";
+
+  let chip = "Sin llegar", clase = "pen";
+  if(est.entregado){ chip = "Recogido"; clase = "ok"; }
+  else if(est.recibido){ chip = "Recibido"; clase = "rec"; }
+  else if(est.pedido){ chip = "Pedido"; clase = "ped"; }
+  const porQuien = est.entregado ? quienMarco(est.entregado)
+    : est.recibido ? quienMarco(est.recibido) : "";
+  if(porQuien) chip += " · " + porQuien;
+
+  let botones = "";
+  if(tipo === "pedir" && !est.pedido){
+    botones += `<button class="btn-add-2" type="button" ` +
+      `onclick="marcarEncargo('${e.id}','pedido','${f}')">Pedido hecho</button>`;
+  }
+  if(tipo === "llega"){
+    if(!est.recibido){
+      botones += `<button class="btn-add-2" type="button" ` +
+        `onclick="marcarEncargo('${e.id}','recibido','${f}')">Recibido</button>`;
+    } else if(!est.entregado){
+      botones += `<button class="btn-add" type="button" ` +
+        `onclick="marcarEncargo('${e.id}','entregado','${f}')">Entregado</button>`;
+    }
+  }
+  botones += `<button class="btn-add-2" type="button" ` +
+    `onclick="abrirEncargoEditar('${e.id}')">✎ Modificar</button>`;
+
+  return `<div class="enc-cal">
+      <div class="enc-cal-cab">
+        <span class="enc-cal-prov">${escapaTexto(prov)}</span>
+        <span class="enc-cal-estado ${clase}">${escapaTexto(chip)}</span>
+      </div>
+      <div class="enc-cal-prods">${cliente}${prods || escapaTexto(e.que)}${cuando}</div>
+      ${e.nota ? `<div class="enc-cal-nota">${escapaTexto(e.nota)}</div>` : ""}
+      <div class="enc-cal-botones">${botones}</div>
+    </div>`;
+}
+
 function cuandoEncargo(e, f){
   if(e.tipo === "dia") return "para hoy";
   const p = e.desde.split("-").map(Number), q = (e.hasta || e.desde).split("-").map(Number);
@@ -1862,27 +1911,38 @@ function bloqueEncargosAviso(){
         <div class="enc-cuando">${cuandoEncargo(e, fechaSel)} · lo pide ${nombreDe(e.quienPide)}</div>
         <button class="btn-add enc-btn" type="button"
                 onclick="marcarEncargo('${e.id}','pedido','${para}')">Pedido hecho</button>
+        <button class="btn-add-2" type="button"
+                onclick="abrirEncargoEditar('${e.id}')">✎ Modificar</button>
       </div>`;
   });
   recibir.forEach(e=>{
-    const ya = (e.pedidos || {})[fechaSel];
-    if(e.antelacion && !ya){
+    const est = estadoEncargo(e, fechaSel);
+    if(e.antelacion && !est.pedido){
       html += `<div class="encargo-gordo enc-rojo">
           <div class="enc-cab">✕ PARA HOY · NO SE PIDIÓ</div>
           <div class="enc-que">${textoEncargo(e)}</div>
-        ${e.nota ? `<div class="enc-nota">${escapaTexto(e.nota)}</div>` : ""}
+          ${e.nota ? `<div class="enc-nota">${escapaTexto(e.nota)}</div>` : ""}
           <div class="enc-cuando">${cuandoEncargo(e, fechaSel)} · tenía que pedirlo ${nombreDe(e.quienPide)}</div>
+          <button class="btn-add-2" type="button"
+                  onclick="abrirEncargoEditar('${e.id}')">✎ Modificar</button>
         </div>`;
       return;
     }
-    const hecho = (e.recibidos || {})[fechaSel];
+    const chip = est.entregado ? "RECOGIDO" : (est.recibido ? "RECIBIDO" : "HA LLEGADO");
+    const porQuien = est.entregado ? " · lo ha entregado " + quienMarco(est.entregado)
+      : (est.recibido ? " · lo ha recibido " + quienMarco(est.recibido) : "");
     html += `<div class="encargo-gordo enc-verde">
-        <div class="enc-cab">✓ PARA HOY · ${hecho ? "RECIBIDO" : "HA LLEGADO"}</div>
+        <div class="enc-cab">✓ PARA HOY · ${chip}</div>
         <div class="enc-que">${textoEncargo(e)}</div>
         ${e.nota ? `<div class="enc-nota">${escapaTexto(e.nota)}</div>` : ""}
-        <div class="enc-cuando">${cuandoEncargo(e, fechaSel)}</div>
-        ${hecho ? "" : `<button class="btn-add enc-btn" type="button"
-            onclick="marcarEncargo('${e.id}','recibido','${fechaSel}')">Recibido</button>`}
+        <div class="enc-cuando">${cuandoEncargo(e, fechaSel)}${porQuien}</div>
+        ${est.entregado ? "" : (est.recibido
+          ? `<button class="btn-add enc-btn" type="button"
+               onclick="marcarEncargo('${e.id}','entregado','${fechaSel}')">Entregado</button>`
+          : `<button class="btn-add enc-btn" type="button"
+               onclick="marcarEncargo('${e.id}','recibido','${fechaSel}')">Recibido</button>`)}
+        <button class="btn-add-2" type="button"
+                onclick="abrirEncargoEditar('${e.id}')">✎ Modificar</button>
       </div>`;
   });
   return html;
@@ -1906,7 +1966,7 @@ async function marcarEncargo(id, cual, fecha){
 }
 
 /* ---------------------------------------------------- el alta de un encargo */
-let formEncargo = false, encQue = "", encCliente = "", encTipo = "dia",
+let formEncargo = false, encEditando = "", encQue = "", encCliente = "", encTipo = "dia",
     encDesde = "", encHasta = "", encDias = [], encAntes = "1", encPide = "coordinacion";
 /* de quién es el encargo: "zuaza", "tahona", o "" cuando es uno cualquiera */
 let encProveedor = "";
@@ -2064,9 +2124,9 @@ function bloqueFormEncargo(){
         <span class="pista">Si hay que pedirlo antes, saldrá un aviso el día de pedirlo</span>
       </div></div>`;
   }
-  const deQuien = encProveedor === "zuaza" ? "Pedido a Zuaza"
+  const deQuien = encEditando ? "Modificar encargo" : (encProveedor === "zuaza" ? "Pedido a Zuaza"
     : encProveedor === "tahona" ? "Pedido a la Tahona"
-    : "Encargo";
+    : "Encargo");
   html += `<div class="lista"><div class="nueva-nota">
       <span class="pista" style="font-weight:700;flex:1 0 100%">${deQuien}</span>
       ${encProveedor
@@ -2133,7 +2193,8 @@ function bloqueFormEncargo(){
     </div>
     <div class="nueva-nota" style="border:none">
       <button id="enc-add" class="btn-add" type="button"
-              onclick="guardarEncargo()">Añadir el encargo</button>
+              onclick="guardarEncargo()">${encEditando ? "Guardar cambios" : "Añadir el encargo"}</button>` +
+      (encEditando ? ` <button class="btn-add-2" type="button" onclick="cerrarEncargoForm()">Cancelar</button>` : ``) + `
     </div></div>`;
   return html;
 }
@@ -2142,8 +2203,49 @@ function abrirEncargoProveedor(c){
   encProveedor = (c === "zuaza" || c === "tahona") ? c : "";
   encQue = "";
   encLineas = [{ producto: "", cantidad: "", nota: "" }];
+  encEditando = "";
+  encNota = ""; encCliente = ""; encTipo = "dia"; encDesde = ""; encHasta = "";
+  encDias = []; encAntes = "1"; encPide = "coordinacion";
   formEncargo = true;
   pinta();
+}
+
+/* Cancelar la modificación: se cierra el formulario y se olvida el encargo */
+function cerrarEncargoForm(){
+  encEditando = "";
+  formEncargo = false;
+  pinta();
+}
+
+/* Modificar un encargo: se abre su formulario con lo que ya tiene */
+function abrirEncargoEditar(id){
+  const e = (encargosFecha || []).find(x => String(x.id) === String(id));
+  if(!e) return;
+  encEditando = e.id;
+  encProveedor = e.que === "Zuaza" ? "zuaza" : (e.que === "Tahona" ? "tahona" : "");
+  encQue = encProveedor ? "" : String(e.que || "");
+  encCliente = String(e.cliente || "");
+  encTipo = ["dia", "rango", "semana"].includes(e.tipo) ? e.tipo : "dia";
+  encDesde = String(e.desde || "");
+  encHasta = String(e.hasta || "");
+  encDias = (e.dias || []).map(Number);
+  encAntes = String(e.antelacion || 0);
+  encPide = String(e.quienPide || "coordinacion");
+  encNota = String(e.nota || "");
+  const ps = productosDeE(e);
+  encLineas = ps.length
+    ? ps.map(p => ({
+        producto: String(p.nombre || ""),
+        cantidad: (p.cantidad === null || p.cantidad === undefined) ? "" : String(p.cantidad),
+        nota: String(p.nota || "")
+      }))
+    : [{ producto: "", cantidad: "", nota: "" }];
+  formEncargo = true;
+  /* el formulario vive en el calendario: se abre ahí */
+  tab = "calendario"; calBloque = "encargos";
+  pintaTabs();
+  pinta();
+  guardaVista();
 }
 
 function alternarDiaEnc(i){
@@ -2208,9 +2310,11 @@ async function guardarEncargo(){
     productos: lineas.length ? lineas : undefined,
     nota: encProveedor ? String(valorDe("enc-nota", encNota) || "").trim() : undefined
   };
-  ponerSync("trabajando", "Guardando el encargo…");
+  ponerSync("trabajando", encEditando ? "Guardando los cambios…" : "Guardando el encargo…");
   try{
-    const r = await fetch("/api/encargo-fecha", {
+    const editando = !!encEditando;
+    if(editando) cuerpo.id = encEditando;
+    const r = await fetch(editando ? "/api/encargo-fecha-editar" : "/api/encargo-fecha", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify(cuerpo)
     });
@@ -2219,7 +2323,8 @@ async function guardarEncargo(){
     encargosFecha = res.encargosFecha || [];
     formEncargo = false; encQue = ""; encCliente = "";
     encProveedor = ""; encLineas = [{ producto: "", cantidad: "", nota: "" }]; encNota = "";
-    ponerSync("ok", "Encargo añadido");
+    encEditando = "";
+    ponerSync("ok", editando ? "Encargo modificado" : "Encargo añadido");
   }catch(e){
     ponerSync("error", "No se pudo: " + e.message);
   }
@@ -3069,28 +3174,17 @@ function pintaCalendario(){
   }
   html += `</div>`;
 
-  /* los encargos de este día: los que hay que pedir y los que llegan */
+  /* los encargos de este día: los que llegan y los que hay que pedir.
+     Cada uno con su proveedor, lo encargado y el estado a la derecha. */
   const encPedir = encargosParaPedir(fechaSel);
   const encLlegan = encargosParaRecibir(fechaSel);
   if(encPedir.length || encLlegan.length){
+    const cuantos = encPedir.length + encLlegan.length;
     html += `<h2 class="bloque">Encargos de este día` +
-      `<small>${encPedir.length ? encPedir.length + " que pedir" : ""}` +
-      `${encPedir.length && encLlegan.length ? " · " : ""}` +
-      `${encLlegan.length ? encLlegan.length + " que llegan" : ""}</small></h2>` +
-      `<div class="lista">`;
-    encPedir.forEach(({e, para})=>{
-      html += `<div class="item es-urgente"><div class="cab-item">` +
-        `<span class="caja"></span><span class="txt"><b>Pedir: ${e.que}</b>` +
-        `<span class="extra-de">${e.cliente || ""} · para el ${para.slice(8)}/${
-          para.slice(5,7)} · lo pide ${nombreDe(e.quienPide)}</span></span></div></div>`;
-    });
-    encLlegan.forEach(e=>{
-      const hecho = (e.recibidos || {})[fechaSel];
-      html += `<div class="item"><div class="cab-item">` +
-        `<span class="caja${hecho ? " hecha" : ""}"></span><span class="txt">` +
-        `<b>Llega: ${e.que}</b><span class="extra-de">${e.cliente || ""}` +
-        `${hecho ? " · recibido" : ""}</span></span></div></div>`;
-    });
+      `<small>${cuantos} ${cuantos === 1 ? "encargo" : "encargos"}</small></h2>` +
+      `<div class="enc-lista-cal">`;
+    encLlegan.forEach(e => { html += filaEncargoCal(e, fechaSel, "llega"); });
+    encPedir.forEach(({e, para}) => { html += filaEncargoCal(e, para, "pedir"); });
     html += `</div>`;
   }
 
@@ -3951,9 +4045,6 @@ function atenderClic(e){
   if(e.target.closest("#arr-add")){
     e.stopPropagation(); anadirArreglo(); return;
   }
-  if(e.target.closest("#rec-ok")){
-    e.stopPropagation(); aprobarRecuento(); return;
-  }
 
   /* lo que no es la tarea (menús, campos, botones) no se toca aquí */
   if(e.target.closest(".menu-pasar") || e.target.closest(".pasarlo") ||
@@ -4594,7 +4685,7 @@ function pinta(){
                      "");
       html += bloquePasadas();
       html += bloqueSinDia(pre);
-      if(W === "LUN" && tab === "manana") html += bloqueRecuento(true, false);
+      if(W === "LUN" && tab === "manana") html += bloqueRecuento(true, true);
       html += bloqueViene(fechaSel);
       html += bloque("Antes de irse", P.antes, tab[0] + "a");
       sumar(P.rutina, tab[0] + "r"); sumar(P.porDia[W], pre); sumar(P.antes, tab[0] + "a");
@@ -4618,7 +4709,6 @@ function pinta(){
                      "");
       html += bloquePasadas();
       html += bloqueSinDia("dd");
-      if(W === "LUN") html += bloqueRecuento(true, true);
       html += bloqueViene(fechaSel);
       sumar(DATOS.coordinacion.dia.rutina, "dr");
       sumar(DATOS.coordinacion.dia.porDia[W], "dd");

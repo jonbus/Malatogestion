@@ -1,0 +1,133 @@
+# -*- coding: utf-8 -*-
+"""La lista de encargos del calendario, con clics de verdad:
+   · sin casilla y sin «Llega»
+   · proveedor arriba, lo encargado debajo y el estado a la derecha
+   · botones Recibido y Entregado
+   · ✎ Modificar, que abre el formulario relleno y guarda los cambios
+
+  node docs/nube/servidor-local.mjs 8099
+  python .tools/encargos-lista-navegador.py
+  (y despues el Chrome sin ventana)
+
+Crea un encargo de prueba en el servidor LOCAL y lo borra al terminar.
+"""
+import sys
+
+sys.stdout.reconfigure(encoding="utf-8")
+
+ORIGEN = r"docs\nube\public\index.html"
+DESTINO = r"docs\nube\public\_pruebas-lista.html"
+
+GUION = r"""
+<script>
+window.__errores = [];
+addEventListener("error", e => window.__errores.push(String(e.message) + " @" + e.lineno));
+addEventListener("unhandledrejection", e => window.__errores.push(
+  "promesa: " + String((e.reason && e.reason.message) || e.reason)));
+(async () => {
+  const salida = {};
+  const espera = ms => new Promise(r => setTimeout(r, ms));
+  const boton = re => [...document.querySelectorAll("#cuerpo button")]
+      .find(b => re.test((b.textContent || "").trim()));
+  const fila = () => document.querySelector(".enc-cal");
+  const estado = () => {
+    const e = fila();
+    const chip = e ? e.querySelector(".enc-cal-estado") : null;
+    return chip ? chip.textContent.trim() : "";
+  };
+  const marca = "PRUEBA-LISTA-" + Date.now();
+  let creado = null;
+  try{
+    await espera(150);
+    quien = { puesto: "coordinacion", numero: 2, id: "co2" };
+    document.getElementById("login").hidden = true;
+    document.getElementById("app").hidden = false;
+    await cargar();
+    tab = "calendario"; fechaSel = DIA; pinta();
+
+    /* 1 · crear un encargo de hoy, sin pedirlo antes */
+    boton(/Encargos/).click(); await espera(300);
+    boton(/^Zuaza$/).click(); await espera(300);
+    const l = document.querySelectorAll(".enc-linea");
+    const sel = l[0].querySelector("select");
+    sel.value = "Casero"; sel.dispatchEvent(new Event("change"));
+    const can = l[0].querySelector("input[type=number]");
+    can.value = "2"; can.dispatchEvent(new Event("input"));
+    const cli = document.getElementById("enc-cli");
+    cli.value = marca; cli.dispatchEvent(new Event("input"));
+    const antes = document.getElementById("enc-antes");
+    antes.value = "0"; antes.dispatchEvent(new Event("change"));
+    boton(/Añadir el encargo/).click();
+    await espera(900);
+
+    creado = (encargosFecha || []).find(e => e.cliente === marca);
+    salida.creado = !!creado;
+
+    /* 2 · la lista nueva */
+    const f = fila();
+    salida.hayFila = !!f;
+    salida.proveedor = f ? f.querySelector(".enc-cal-prov").textContent.trim() : "";
+    salida.productos = f ? f.querySelector(".enc-cal-prods").textContent.trim() : "";
+    salida.estadoInicial = estado();
+    salida.sinCasilla = f ? !f.querySelector(".caja") : false;
+    salida.sinLlega = !document.getElementById("cuerpo").innerHTML.includes("Llega:");
+    salida.botonRecibido = !!boton(/^Recibido$/);
+    salida.botonModificar = !!boton(/Modificar/);
+
+    /* 3 · recibido y entregado */
+    boton(/^Recibido$/).click(); await espera(800);
+    salida.estadoRecibido = estado();
+    salida.botonEntregado = !!boton(/^Entregado$/);
+    boton(/^Entregado$/).click(); await espera(800);
+    salida.estadoEntregado = estado();
+    const g = (encargosFecha || []).find(e => e.cliente === marca) || {};
+    salida.guardaRecibido = !!g.recibidos && !!g.recibidos[fechaSel];
+    salida.guardaEntregado = g.entregados ? g.entregados[fechaSel] : "";
+
+    /* 4 · modificar */
+    boton(/Modificar/).click(); await espera(400);
+    salida.formularioModificar = !!document.getElementById("enc-cli");
+    salida.tituloModificar = document.getElementById("cuerpo").innerHTML
+      .includes("Modificar encargo");
+    salida.vieneRelleno = document.getElementById("enc-cli") &&
+      document.getElementById("enc-cli").value === marca;
+    const cli2 = document.getElementById("enc-cli");
+    cli2.value = marca + "-EDIT"; cli2.dispatchEvent(new Event("input"));
+    boton(/Guardar cambios/).click();
+    await espera(900);
+    const g2 = (encargosFecha || []).find(e => e.id === (creado || {}).id) || {};
+    salida.clienteCambiado = g2.cliente === marca + "-EDIT";
+    salida.sigueEstado = !!(g2.recibidos && g2.recibidos[fechaSel]) &&
+      !!(g2.entregados && g2.entregados[fechaSel]);
+    salida.formCerrado = !document.getElementById("enc-cli");
+  }catch(e){
+    salida.excepcion = String(e.message) + " || " +
+      String(e.stack || "").split("\n").slice(0, 3).join(" / ");
+  }
+  /* limpieza */
+  try{
+    if(creado){
+      const r = await fetch("/api/encargo-fecha-borrar", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: creado.id })
+      });
+      const d = await r.json();
+      salida.limpiado = r.ok && !(d.encargosFecha || []).some(e => e.id === creado.id);
+    }
+  }catch(e){ salida.limpiado = false; }
+  salida.erroresJs = window.__errores;
+  const pre = document.createElement("pre");
+  pre.id = "resultado-prueba";
+  pre.textContent = JSON.stringify(salida, null, 1);
+  document.body.appendChild(pre);
+})();
+</script>
+</body>"""
+
+t = open(ORIGEN, encoding="utf-8").read()
+if t.count("</body>") != 1:
+    print("  no encuentro el cierre del body")
+    sys.exit(1)
+t = t.replace("</body>", GUION, 1)
+open(DESTINO, "w", encoding="utf-8").write(t)
+print("  ok  " + DESTINO)

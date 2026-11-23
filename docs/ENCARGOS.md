@@ -109,6 +109,43 @@ arrastraran, no se sabría cuál está puesto de verdad y cuál es una copia vie
 
 **Así no hay duda**: lo que hay apuntado es lo que alguien ha metido esta semana.
 
+### Modificar un encargo
+
+**Cualquier encargo se puede cambiar con «✎ Modificar»**: se abre el formulario con lo que ya
+tiene —productos, cantidades, notas, cliente, fechas, si hay que pedirlo— y se guarda.
+
+**Lo apuntado no se pierde**: si ya se pidió, se recibió o se entregó, eso se queda como estaba.
+
+### Recibido y entregado: las dos cosas
+
+Un encargo tiene **tres estados**, y cada uno se apunta en su día:
+
+| Estado | Qué dice | Quién lo marca |
+|---|---|---|
+| **Pedido** | que ya se pidió al proveedor | quien lo pide |
+| **Recibido** | que ha llegado a la tienda | quien lo recibe |
+| **Entregado** | que el cliente se lo ha llevado | quien se lo da |
+
+**Los dos botones están en el mismo sitio**, así que se sabe **quién lo ha recogido y quién no**:
+la lista enseña **«Recibido · Coordinadora 2»** o **«Recogido · Tienda 1»**.
+
+### Cómo se ven en el calendario
+
+**Cada encargo, en su tarjeta**:
+
+```
+┌──────────────────────────────────────────────┐
+│ Zuaza                        Recibido · Coord. 2 │
+│ Carmen · 2 Casero (sin sal) · 1 Molde          │
+│ [Entregado] [✎ Modificar]                       │
+└──────────────────────────────────────────────┘
+```
+
+- **Arriba, el proveedor** (Zuaza · Tahona · Varios) **y el estado a la derecha.**
+- **Debajo, lo encargado**: cliente y productos con su nota.
+- **Abajo, los botones** que tocan.
+- **Sin casilla y sin «Llega»**: la casilla no hacía nada y «Llega» no decía nada.
+
 ---
 
 ## 4 · La cascada

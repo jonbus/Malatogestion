@@ -30,7 +30,7 @@ https://app.supermalato.workers.dev        versión  v-2026-10-26-77
 | **Avisos de guardado** | **todo lo que se guarda avisa con un cartel** |
 | **Tahona** | cinco panes · entrada en apertura · devolución en el cierre |
 | **Informe del pan** | rango de fechas · corregir un día · WhatsApp · resumen y detalle |
-| **Visto bueno del recuento** | tienda apunta · coordinación aprueba o corrige |
+| **Recuento Asador** | pollos, codillos y patatas · **lo apunta tienda el lunes** · sin visto bueno |
 | **Para arreglar** | como una tarea más |
 
 ---

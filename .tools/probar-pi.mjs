@@ -206,6 +206,20 @@ try {
         ((x.querySelector('.txt b') || {}).textContent) || ''));
     r.tarea = !!fila;
     r.nota = fila ? fila.textContent.includes('no se arrastran') : false;
+
+    /* el Recuento Asador: lo hace tienda ese mismo lunes, y sin visto bueno */
+    quien = { puesto: 'tienda', numero: 1, id: 'op1' };
+    prestado = ''; tab = 'manana'; fechaSel = M; pinta(); await espera(250);
+    const ht = document.getElementById('cuerpo').innerHTML;
+    r.recuentoTienda = ht.includes('Recuento Asador');
+    r.guardarRecuento = ht.includes('Guardar el recuento');
+    r.vistoBueno = ht.includes('visto bueno');
+
+    /* y coordinación ya no lo tiene */
+    quien = { puesto: 'coordinacion', numero: 2, id: 'co2' };
+    prestado = ''; tab = 'dia'; pinta(); await espera(250);
+    r.recuentoCoordinacion = document.getElementById('cuerpo').innerHTML
+      .includes('Recuento Asador');
     return r;
   })()`);
   salida.lunes = lunes;
@@ -299,6 +313,10 @@ if (!salida.lunes || salida.lunes.cabecera !== true) fallos.push('el lunes de co
 if (!salida.lunes || salida.lunes.tarea !== true) fallos.push('falta la tarea de los encargos de la semana');
 if (!salida.lunes || salida.lunes.nota !== true) fallos.push('la tarea de los encargos no lleva su nota');
 if (!salida.lunes || !/de 2$/.test(salida.lunes.cuantas || '')) fallos.push('el lunes no trae las dos tareas');
+if (!salida.lunes || salida.lunes.recuentoTienda !== true) fallos.push('tienda no tiene el Recuento Asador el lunes');
+if (!salida.lunes || salida.lunes.guardarRecuento !== true) fallos.push('el Recuento Asador no se puede guardar desde tienda');
+if (!salida.lunes || salida.lunes.vistoBueno === true) fallos.push('el Recuento Asador sigue pidiendo visto bueno');
+if (!salida.lunes || salida.lunes.recuentoCoordinacion === true) fallos.push('coordinación sigue teniendo el Recuento Asador');
 if (!salida.hacerDe || salida.hacerDe.coordinacionVeTienda !== true) fallos.push('coordinación no tiene «Hacer de Tienda»');
 if (!salida.hacerDe || salida.hacerDe.hayBotonTienda !== true) fallos.push('no sale el botón de la mañana de tienda');
 if (!salida.hacerDe || salida.hacerDe.abreTienda !== true) fallos.push('no se abre la mañana de tienda desde coordinación');

@@ -186,8 +186,52 @@ for (const [n, s] of [
   ['la función que lee los productos', 'function productosDeE'],
   ['el texto con varios productos', 'function textoProductosEnc'],
   ['el texto para la pantalla', 'function textoProductosHtml'],
-  ['el texto del pedido', 'function textoPedidoProveedor']
+  ['el texto del pedido', 'function textoPedidoProveedor'],
+  ['la lista nueva del calendario', 'function filaEncargoCal'],
+  ['el estado del encargo', 'function estadoEncargo'],
+  ['el botón de modificar', 'abrirEncargoEditar'],
+  ['el botón de entregado', "'entregado'"]
 ]) ok(n, html.includes(s));
+
+/* ------------------------------------------- modificar un encargo y entregarlo */
+console.log('\n   9c) modificar un encargo sin perder lo apuntado');
+const cr = await post('/api/encargo-fecha', {
+  quien: 'co2', que: 'Zuaza', cliente: `${MARCA} modi`, tipo: 'dia',
+  desde: manana, hasta: manana, antelacion: 1, productos: tres
+});
+const em = (cr.body.encargosFecha || []).find(x => x.cliente === `${MARCA} modi`);
+ok('se crea', !!em, cr.status);
+await post('/api/encargo-fecha-hecho', { id: em.id, cual: 'pedido', fecha: manana, quien: 'co2' });
+await post('/api/encargo-fecha-hecho', { id: em.id, cual: 'recibido', fecha: manana, quien: 'op1' });
+const ed = await post('/api/encargo-fecha-editar', {
+  id: em.id, quien: 'ge1', que: 'Tahona', cliente: `${MARCA} modi-2`, tipo: 'dia',
+  desde: manana, hasta: manana, antelacion: 0,
+  productos: [{ nombre: 'Barra', cantidad: 4, nota: 'de pueblo' }]
+});
+const em2 = (ed.body.encargosFecha || []).find(x => x.id === em.id);
+ok('se modifica', ed.status === 200 && !!em2, ed.status);
+ok('con los campos nuevos', em2 && em2.que === 'Tahona' && em2.cliente === `${MARCA} modi-2`);
+ok('y los productos nuevos', em2 && em2.productos.length === 1 &&
+  em2.productos[0].nombre === 'Barra' && em2.productos[0].cantidad === 4 &&
+  em2.productos[0].nota === 'de pueblo', em2 && em2.productos);
+ok('sin perder lo apuntado', em2 && em2.pedidos[manana] && em2.recibidos[manana], em2 &&
+  { p: em2.pedidos, r: em2.recibidos });
+ok('y queda quién lo modificó', em2 && em2.qEdit === 'ge1');
+ok('modificar sin id -> 400', (await post('/api/encargo-fecha-editar', { que: 'x', desde: manana })).status === 400);
+ok('modificar uno que no está -> 404',
+  (await post('/api/encargo-fecha-editar', { id: 'no-existe', que: 'x', desde: manana })).status === 404);
+
+console.log('\n   9d) entregado: quién se lo llevó y quién no');
+const en2 = await post('/api/encargo-fecha-hecho', {
+  id: em.id, cual: 'entregado', fecha: manana, quien: 'co2' });
+const em3 = (en2.body.encargosFecha || []).find(x => x.id === em.id);
+ok('se marca el entregado', en2.status === 200 && em3.entregados[manana] === 'co2',
+  em3 && em3.entregados);
+ok('y el recibido sigue', em3 && em3.recibidos[manana] === 'op1');
+const en3 = await post('/api/encargo-fecha-hecho', {
+  id: em.id, cual: 'entregado', fecha: manana, quien: 'co2', valor: false });
+const em4 = (en3.body.encargosFecha || []).find(x => x.id === em.id);
+ok('se puede deshacer', em4 && !em4.entregados[manana], em4 && em4.entregados);
 
 const guion = html.split('<script>').pop().split('</script>')[0];
 const fuente = ['escapaTexto', 'productosDeE', 'cantidadTexto', 'textoProductosEnc',

@@ -64,7 +64,7 @@ TOTAL        1.993    194   1.799
 
 ## 3 · Y lo mismo, más adelante, para el recuento
 
-**El recuento del lunes** —pollos, codillos, patatas, bravas— **necesitará lo mismo**:
+**El Recuento Asador** —pollos, codillos, patatas, bravas— **necesitará lo mismo**:
 **compartir y descargar**. **Se hará con el mismo mecanismo**, así que **solo se construye una vez**.
 
 **Y el histórico de los lunes** también — **para enseñar cómo ha ido el mes**.
