@@ -77,10 +77,16 @@ volver() {
   cp -a "$B/nucleo.js" "$D/netlify/functions/nucleo.js"
   cp -a "$B/index.html" "$D/public/index.html"
   printf '%s\n' "$1" | sudo -S -p '' systemctl restart malato-gestion || true
+  printf '%s\n' "$1" | sudo -S -p '' systemctl start malato-workers-gateway || true
   echo "  !! el estado NO se ha tocado; la copia sigue en $B"
   exit 1
 }
-sudo_arrancar() { printf '%s\n' "$1" | sudo -S -p '' systemctl restart malato-gestion; }
+# El portero de /workers tiene Requires=malato-gestion: si se para la app se
+# para con ella y NO vuelve sola. Por eso se arranca siempre detrás.
+sudo_arrancar() {
+  printf '%s\n' "$1" | sudo -S -p '' systemctl restart malato-gestion
+  printf '%s\n' "$1" | sudo -S -p '' systemctl start malato-workers-gateway
+}
 
 echo "  comprobando lo que llega"
 grep -q "nota-hecha" /tmp/nucleo-nuevo.js
@@ -141,7 +147,7 @@ grep -q "aviso-nube" /tmp/pagina-nueva.html || volver "$1"
 
 echo ""
 echo "  OK: la Pi sirve la aplicacion nueva"
-echo "  app: $(systemctl is-active malato-gestion)"
+echo "  app: $(systemctl is-active malato-gestion)  ·  portero: $(systemctl is-active malato-workers-gateway)"
 echo "  copia del codigo de antes: $B"
 '@
 

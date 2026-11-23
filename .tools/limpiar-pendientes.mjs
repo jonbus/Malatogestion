@@ -6,7 +6,10 @@
    NO toca: lo hecho (marcas), el pan, los recuentos, los fichajes ni la plantilla.
 
    Se ejecuta EN la Pi, con el servicio parado:
+     sudo systemctl stop malato-gestion
      node /tmp/limpiar-pendientes.mjs
+     sudo systemctl start malato-gestion
+     sudo systemctl start malato-workers-gateway   (se para con la app: Requires)
 */
 import fs from 'node:fs';
 
