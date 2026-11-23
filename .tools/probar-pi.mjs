@@ -199,6 +199,25 @@ try {
       r.primero = ((cascHijos || [])[0] || {}).que || '';
       r.sigueAbierto = !!document.getElementById('tarea-txt');
     }
+
+    /* y una TAREA que ya existe: viene con su puesto (y su cascada, si la tiene) */
+    const ya = document.getElementById('tarea-ya');
+    r.haySelectorTarea = !!ya;
+    r.opcionesTarea = ya ? ya.options.length - 1 : 0;
+    if (ya && ya.options.length > 1) {
+      let idx = -1;
+      for (let i = 1; i < ya.options.length; i++) {
+        const txt = (ya.options[i].textContent || '').split(' · ')[0];
+        if (cascadaDe(txt).length) { idx = i; break; }
+      }
+      if (idx < 0) idx = 1;
+      ya.value = ya.options[idx].value;
+      ya.dispatchEvent(new Event('change'));
+      await espera(300);
+      r.tareaCargada = textoTarea;
+      r.puestoCargado = puestoTarea;
+      r.cascadaDeLaTarea = (cascHijos || []).length;
+    }
     /* se cierra sin añadir nada */
     formTarea = false; cascHijos = []; pinta();
     return r;
@@ -346,6 +365,9 @@ if (!salida.lunes || salida.lunes.nota !== true) fallos.push('la tarea de los en
 if (!salida.lunes || !/de 2$/.test(salida.lunes.cuantas || '')) fallos.push('el lunes no trae las dos tareas');
 if (!salida.cascadas || salida.cascadas.haySelector !== true) fallos.push('no sale el selector de cascadas al anadir una tarea');
 if (!salida.cascadas || !(salida.cascadas.cargados > 0)) fallos.push('la cascada elegida no carga sus pasos');
+if (!salida.cascadas || salida.cascadas.haySelectorTarea !== true) fallos.push('no sale el selector de tareas que ya existen');
+if (!salida.cascadas || !salida.cascadas.tareaCargada) fallos.push('la tarea elegida no se carga');
+if (!salida.cascadas || !['tienda','coordinacion','gerencia'].includes(salida.cascadas.puestoCargado)) fallos.push('la tarea elegida no trae su puesto');
 if (!salida.lunes || salida.lunes.recuentoTienda !== true) fallos.push('tienda no tiene el Recuento Asador el lunes');
 if (!salida.lunes || salida.lunes.guardarRecuento !== true) fallos.push('el Recuento Asador no se puede guardar desde tienda');
 if (!salida.lunes || salida.lunes.vistoBueno === true) fallos.push('el Recuento Asador sigue pidiendo visto bueno');

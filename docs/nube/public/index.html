@@ -2765,6 +2765,40 @@ function usarCascada(nombre){
   ponerSync("ok", "Cascada cargada: " + nombre);
 }
 
+/* Todas las tareas del guion, con su puesto: para poder elegir una que ya
+   existe y que venga con su puesto (y su cascada, si la tiene). */
+function listaDeTareas(){
+  const salida = [];
+  const vistos = {};
+  const meter = (puesto, x) => {
+    if(!x || typeof x !== "object") return;
+    if(Array.isArray(x)){ x.forEach(y => meter(puesto, y)); return; }
+    if(typeof x.t === "string" && x.t.trim()){
+      const clave = puesto + "|" + normNombre(x.t);
+      if(!vistos[clave]){ vistos[clave] = true; salida.push({ t: x.t, p: puesto }); }
+    }
+    for(const k of Object.keys(x)) meter(puesto, x[k]);
+  };
+  ["tienda", "coordinacion", "gerencia"].forEach(p => { if(DATOS[p]) meter(p, DATOS[p]); });
+  return salida.sort((a, b) => a.t.localeCompare(b.t, "es"));
+}
+
+/* Elegir una tarea que ya existe: se pone el texto, el puesto y su cascada */
+function usarTarea(i){
+  const x = listaDeTareas()[Number(i)];
+  if(!x) return;
+  textoTarea = x.t;
+  puestoTarea = x.p;
+  turnoTarea = "";
+  const hij = cascadaDe(x.t);
+  cascHijos = hij.length ? hij.map(h => ({
+    que: h.que, p: h.p || "tienda", turno: h.turno || "",
+    cuando: String(h.cuando || 0)
+  })) : [];
+  pinta();
+  ponerSync("ok", "Tarea cargada" + (hij.length ? " con su cascada" : ""));
+}
+
 async function guardarCascadaTarea(){
   if(!cascPara) return;
   const hijos = (cascHijos || []).filter(h => (h.que || "").trim());
@@ -3316,7 +3350,17 @@ function pintaCalendario(){
     const ops = `<option value="tienda"${puestoTarea==="tienda"?" selected":""}>Tienda</option>` +
       `<option value="coordinacion"${puestoTarea==="coordinacion"?" selected":""}>Coordinación</option>` +
       `<option value="gerencia"${puestoTarea==="gerencia"?" selected":""}>Jefa</option>`;
+    /* elegir una tarea que ya existe: viene con su puesto y su cascada */
+    const yaEstan = listaDeTareas();
     html += `<div class="nueva-nota">
+        <select id="tarea-ya" onchange="usarTarea(this.value)">
+          <option value="">Usar una tarea que ya existe…</option>
+          ${yaEstan.map((x, i) =>
+            `<option value="${i}">${escapaTexto(x.t)} · ${NOMBRE_PUESTO[x.p] || x.p}</option>`).join("")}
+        </select>
+        <span class="pista">Trae su puesto y, si tiene, su cascada</span>
+      </div>
+      <div class="nueva-nota">
         <input type="text" id="tarea-txt" oninput="alEscribirTarea(this.value)" maxlength="300"
                autocomplete="off" placeholder="Qué hay que hacer…" value="${textoTarea}">
         <div id="tarea-sug" class="sug-caja"></div>
