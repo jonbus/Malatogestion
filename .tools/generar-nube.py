@@ -1304,7 +1304,12 @@ function claveBloque(pre, titulo){
 }
 
 function plegar(clave){
-  PLEGADOS[clave] = !PLEGADOS[clave];
+  /* OJO: sin apuntar, el bloque está CERRADO (ver `bloque`). Así que el
+     primer toque tiene que ponerlo a false (abierto). Antes se hacía
+     !PLEGADOS[clave], y como estaba sin apuntar, el primer toque lo dejaba
+     cerrado: parecía que no respondía. */
+  const cerrado = (PLEGADOS[clave] === undefined) ? true : PLEGADOS[clave];
+  PLEGADOS[clave] = !cerrado;
   pinta();
 }
 

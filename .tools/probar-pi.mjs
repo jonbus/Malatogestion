@@ -181,20 +181,31 @@ try {
   })()`);
   salida.encargos = enc;
 
-  /* 4 · el lunes de coordinación trae la tarea de los encargos de la semana */
+  /* 4 · el lunes de coordinación trae la tarea de los encargos de la semana
+     (los bloques vienen plegados: hay que abrirlo como lo haría alguien) */
   const lunes = await evaluar(`(async () => {
+    const espera = ms => new Promise(ok => setTimeout(ok, ms));
     const r = {};
     const d = new Date(DIA + 'T12:00:00');
     const w = (d.getDay() + 6) % 7;              /* 0 = lunes */
     d.setDate(d.getDate() + ((7 - w) % 7));      /* el lunes de esta semana */
     const M = d.toLocaleDateString('en-CA');
     tab = 'dia'; fechaSel = M; pinta();
-    await new Promise(ok => setTimeout(ok, 250));
-    const h = document.getElementById('cuerpo').innerHTML;
+    await espera(250);
     r.dia = M;
-    r.cabecera = /Lo de hoy · Lunes/.test(h);
-    r.tarea = h.includes('Guardar los encargos de la semana');
-    r.nota = h.includes('no se arrastran');
+    const h2 = [...document.querySelectorAll('#cuerpo h2')]
+      .find(x => /Lo de hoy · Lunes/.test(x.textContent || ''));
+    r.cabecera = !!h2;
+    r.cuantas = h2 ? ((h2.textContent || '').match(/\\d+ de \\d+/) || [''])[0] : '';
+    /* si está plegado, se abre con su título, como se hace en la app */
+    const flecha = h2 ? h2.querySelector('.flecha') : null;
+    if (flecha && flecha.textContent !== '▾') { h2.click(); await espera(300); }
+    /* la fila de verdad, no el texto suelto por cualquier sitio */
+    const fila = [...document.querySelectorAll('#cuerpo .item')].find(x =>
+      /Guardar los encargos de la semana/.test(
+        ((x.querySelector('.txt b') || {}).textContent) || ''));
+    r.tarea = !!fila;
+    r.nota = fila ? fila.textContent.includes('no se arrastran') : false;
     return r;
   })()`);
   salida.lunes = lunes;
@@ -287,6 +298,7 @@ if (salida.encargos && salida.encargos.hayObservacion !== true) fallos.push('fal
 if (!salida.lunes || salida.lunes.cabecera !== true) fallos.push('el lunes de coordinación no sale');
 if (!salida.lunes || salida.lunes.tarea !== true) fallos.push('falta la tarea de los encargos de la semana');
 if (!salida.lunes || salida.lunes.nota !== true) fallos.push('la tarea de los encargos no lleva su nota');
+if (!salida.lunes || !/de 2$/.test(salida.lunes.cuantas || '')) fallos.push('el lunes no trae las dos tareas');
 if (!salida.hacerDe || salida.hacerDe.coordinacionVeTienda !== true) fallos.push('coordinación no tiene «Hacer de Tienda»');
 if (!salida.hacerDe || salida.hacerDe.hayBotonTienda !== true) fallos.push('no sale el botón de la mañana de tienda');
 if (!salida.hacerDe || salida.hacerDe.abreTienda !== true) fallos.push('no se abre la mañana de tienda desde coordinación');
