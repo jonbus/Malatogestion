@@ -2943,6 +2943,20 @@ function cerrarCascada(){
   pinta();
 }
 
+/* Cargar en el formulario una cascada que ya está guardada: mucho más rápido
+   que volver a escribir sus pasos. Luego se pueden cambiar. */
+function usarCascada(nombre){
+  if(!nombre) return;
+  const hijos = cascadaDe(nombre).map(h => ({
+    que: h.que, p: h.p || "tienda", turno: h.turno || "",
+    cuando: String(h.cuando || 0)
+  }));
+  if(!hijos.length) return;
+  cascHijos = hijos;
+  pinta();
+  ponerSync("ok", "Cascada cargada: " + nombre);
+}
+
 async function guardarCascadaTarea(){
   if(!cascPara) return;
   const hijos = (cascHijos || []).filter(h => (h.que || "").trim());
@@ -3514,6 +3528,16 @@ function pintaCalendario(){
       ((quien.puesto === "coordinacion" || quien.puesto === "gerencia")
         ? `<div class="casc-caja">
              <b class="casc-tit">Cuando se haga, crear…</b>` +
+           (Object.keys(cascadas || {}).length
+             ? `<div class="nueva-nota" style="border:none; padding:0 0 8px">
+                  <select id="casc-usar" onchange="usarCascada(this.value)">
+                    <option value="">Usar una cascada que ya existe…</option>
+                    ${Object.keys(cascadas).sort().map(n =>
+                      `<option value="${escapaTexto(n)}">${escapaTexto(n)}</option>`).join("")}
+                  </select>
+                  <span class="pista">Se cargan sus pasos; luego se pueden cambiar</span>
+                </div>`
+             : "") +
            cascHijos.map((h, i) => filaHijo(h, i)).join("") +
            `<div class="nueva-nota" style="border:none">
               <button class="btn-add-2" type="button" onclick="anadirHijo()">+ otra</button>
