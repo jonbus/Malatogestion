@@ -131,6 +131,33 @@ addEventListener("unhandledrejection", e => window.__errores.push(
     const bloqueRec = [...document.querySelectorAll("h2.bloque-viene")]
       .some(h => /Ya recogidos/.test(h.textContent || ""));
     salida.enRecogidos = bloqueRec && hDia.includes(marca + "-EDIT");
+
+    /* 6 · borrar: primero pregunta, y si se dice que no, no borra nada */
+    tab = "calendario"; calBloque = "encargos"; fechaSel = DIA; pinta(); await espera(350);
+    const botonEn = (raiz, re) => [...raiz.querySelectorAll("button")]
+      .find(b => re.test(b.textContent || ""));
+    const antesDeBorrar = (encargosFecha || []).length;
+    boton(/Eliminar/).click(); await espera(450);
+    salida.debugBotones = [...document.querySelectorAll("#cuerpo button")]
+      .map(b => (b.textContent || "").trim()).slice(-8);
+    salida.debugAborrar = (typeof encargoABorrar === "string") ? encargoABorrar : "?";
+    const modal = document.getElementById("confirmar-borrar");
+    salida.pregunta = !!modal && /¿Borrar este encargo\?/.test(modal.textContent);
+    salida.bocadillo = modal ? modal.textContent.replace(/\s+/g, " ").trim().slice(0, 100) : "";
+    if(modal){
+      botonEn(modal, /No, dejarlo/).click();
+      await espera(450);
+      salida.noBorraSiSeDiceNo = (encargosFecha || []).length === antesDeBorrar &&
+        !document.getElementById("confirmar-borrar");
+      boton(/Eliminar/).click(); await espera(450);
+      const m2 = document.getElementById("confirmar-borrar");
+      botonEn(m2, /Sí, borrarlo/).click();
+      await espera(1200);
+    }
+    salida.borrado = !(encargosFecha || []).some(e => e.id === (creado || {}).id);
+    salida.fueraDeLaPantalla = !document.getElementById("cuerpo").innerHTML
+      .includes(marca + "-EDIT");
+    if(salida.borrado) creado = null;   /* ya no hay que limpiarlo */
   }catch(e){
     salida.excepcion = String(e.message) + " || " +
       String(e.stack || "").split("\n").slice(0, 3).join(" / ");

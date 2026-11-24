@@ -181,6 +181,32 @@ try {
   })()`);
   salida.encargos = enc;
 
+  /* 3b · borrar pregunta primero (y si se dice que no, no borra nada) */
+  const borrar = await evaluar(`(async () => {
+    const r = {};
+    const espera = ms => new Promise(ok => setTimeout(ok, ms));
+    tab = 'calendario'; fechaSel = DIA; calBloque = 'encargos'; pinta();
+    await espera(300);
+    const botones = [...document.querySelectorAll('#cuerpo button')];
+    const elim = botones.find(b => /Eliminar/.test(b.textContent || ''));
+    r.hayBoton = !!elim;
+    if (!elim) return r;
+    const antes = (encargosFecha || []).length;
+    elim.click(); await espera(400);
+    const m = document.getElementById('confirmar-borrar');
+    r.pregunta = !!m && /¿Borrar este encargo\\?/.test(m.textContent || '');
+    r.noBorraSolo = (encargosFecha || []).length === antes;
+    if (m) {
+      const no = [...m.querySelectorAll('button')].find(b => /No, dejarlo/.test(b.textContent || ''));
+      if (no) no.click();
+      await espera(400);
+    }
+    r.seCierra = !document.getElementById('confirmar-borrar');
+    r.sinBorrar = (encargosFecha || []).length === antes;
+    return r;
+  })()`);
+  salida.borrar = borrar;
+
   /* 4b · al añadir una tarea, el desplegable trae SOLO las que tienen cascada,
      y al elegir una vienen su texto, su puesto y sus pasos */
   const casc = await evaluar(`(async () => {
@@ -366,6 +392,12 @@ if (!salida.lunes || salida.lunes.cabecera !== true) fallos.push('el lunes de co
 if (!salida.lunes || salida.lunes.tarea !== true) fallos.push('falta la tarea de los encargos de la semana');
 if (!salida.lunes || salida.lunes.nota !== true) fallos.push('la tarea de los encargos no lleva su nota');
 if (!salida.lunes || !/de 2$/.test(salida.lunes.cuantas || '')) fallos.push('el lunes no trae las dos tareas');
+if (salida.borrar && salida.borrar.hayBoton) {
+  if (salida.borrar.pregunta !== true) fallos.push('al borrar un encargo no pregunta');
+  if (salida.borrar.noBorraSolo !== true) fallos.push('el encargo se borra sin confirmar');
+  if (salida.borrar.seCierra !== true) fallos.push('el bocadillo de borrar no se cierra');
+  if (salida.borrar.sinBorrar !== true) fallos.push('decir que no borra igualmente');
+}
 if (!salida.cascadas || salida.cascadas.haySelector !== true) fallos.push('no sale el selector de cascadas al anadir una tarea');
 if (!salida.cascadas || !(salida.cascadas.cargados > 0)) fallos.push('la cascada elegida no carga sus pasos');
 if (!salida.cascadas || salida.cascadas.soloCascadas !== true) fallos.push('el desplegable trae tareas sin cascada');
