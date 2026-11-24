@@ -651,11 +651,11 @@ const PUESTOS = [["tienda","Tienda",3],["coordinacion","Coordinación",2]];
 let selPuesto = null, selNumero = null;
 let errorPin = "";
 
-/* La clave de la Jefa, una vez metida, vale hasta las 15:00 del día. */
+/* La clave de la Jefa, una vez metida en un dispositivo, vale una semana (D-310).
+   Antes se volvía a pedir a las 15:00 del mismo día. */
+const DIAS_CLAVE_JEFA = 7;
 function horaCierreJefa(){
-  const d = new Date();
-  d.setHours(15, 0, 0, 0);
-  return d.getTime();
+  return Date.now() + DIAS_CLAVE_JEFA * 24 * 60 * 60 * 1000;
 }
 
 function gerenciaAbierta(){
@@ -712,7 +712,7 @@ document.getElementById("btn-entrar").addEventListener("click", async ()=>{
 
 /* ---------------------------------------------- la puerta escondida del logo */
 document.getElementById("logo-login").addEventListener("click", ()=>{
-  /* si ya se metió la clave y no son las 15:00, no se vuelve a pedir */
+  /* si ya se metió la clave y no ha pasado la semana, no se vuelve a pedir */
   if(gerenciaAbierta()){
     quien = { puesto: "gerencia", numero: 1, id: "ge1" };
     try { localStorage.setItem("tienda-quien", JSON.stringify(quien)); } catch(e){}

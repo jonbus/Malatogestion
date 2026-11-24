@@ -306,6 +306,21 @@ try {
   })()`);
   salida.hacerDe = hacerDe;
 
+  /* 5b · la clave de la Jefa se recuerda una semana en el dispositivo (D-310) */
+  const jefa = await evaluar(`(async () => {
+    const r = {};
+    r.dias = Math.round(((horaCierreJefa() - Date.now()) / 86400000) * 10) / 10;
+    const antes = localStorage.getItem('gerencia-hasta');
+    localStorage.setItem('gerencia-hasta', String(Date.now() + 7 * 86400000));
+    r.abierta = gerenciaAbierta();
+    localStorage.setItem('gerencia-hasta', String(Date.now() - 1000));
+    r.caducada = gerenciaAbierta();
+    if (antes === null) localStorage.removeItem('gerencia-hasta');
+    else localStorage.setItem('gerencia-hasta', antes);
+    return r;
+  })()`);
+  salida.jefa = jefa;
+
   /* 6 · ¿ha escrito algo sin querer? el estado no debe haber cambiado */
   const antes = await fetch(PAGINA + 'api/estado').then(r => r.json());
   salida.versionEstado = antes.version;
@@ -355,6 +370,9 @@ if (!salida.cascadas || salida.cascadas.haySelector !== true) fallos.push('no sa
 if (!salida.cascadas || !(salida.cascadas.cargados > 0)) fallos.push('la cascada elegida no carga sus pasos');
 if (!salida.cascadas || salida.cascadas.soloCascadas !== true) fallos.push('el desplegable trae tareas sin cascada');
 if (!salida.cascadas || salida.cascadas.opciones !== salida.cascadas.cuantasCascadas) fallos.push('el desplegable no trae todas las cascadas');
+if (!salida.jefa || !(salida.jefa.dias >= 6.9 && salida.jefa.dias <= 7.1)) fallos.push('la clave de la Jefa no dura una semana');
+if (!salida.jefa || salida.jefa.abierta !== true) fallos.push('la Jefa no queda recordada en el dispositivo');
+if (!salida.jefa || salida.jefa.caducada !== false) fallos.push('la clave de la Jefa no caduca');
 if (!salida.lunes || salida.lunes.recuentoTienda !== true) fallos.push('tienda no tiene el Recuento Asador el lunes');
 if (!salida.lunes || salida.lunes.guardarRecuento !== true) fallos.push('el Recuento Asador no se puede guardar desde tienda');
 if (!salida.lunes || salida.lunes.vistoBueno === true) fallos.push('el Recuento Asador sigue pidiendo visto bueno');

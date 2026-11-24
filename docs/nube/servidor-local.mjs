@@ -23,7 +23,8 @@ const PUERTO = Number(process.argv[2] || 8099);
 /* Copias diarias de los datos de gestión. */
 const COPIAS = path.resolve(process.env.COPIAS_DIR || path.join(os.homedir(), 'copias-gestion'));
 const COOKIE_GERENCIA = 'malato_gerencia';
-const HORAS_GERENCIA = 12;
+/* la Jefa no vuelve a meter su clave en ese dispositivo en una semana (D-310) */
+const HORAS_GERENCIA = 168;
 const ID_COPIA = /^\d{4}-\d{2}-\d{2}_\d{6}$/;
 
 if (!fs.existsSync(DATOS)) fs.mkdirSync(DATOS, { recursive: true });
@@ -205,6 +206,45 @@ const servidor = http.createServer(async (req, res) => {
       'Cache-Control': 'no-store'
     });
     return fs.createReadStream(f).pipe(res);
+  }
+
+  /* Estadísticas del asador para la Jefa: proxy de solo lectura (clave de API). */
+  if (url.pathname === '/api/jefa/estadisticas' && req.method === 'GET') {
+    if (!gerenciaValida(req)) {
+      return responderJson(res, 401, { ok: false, error: 'no autorizado' });
+    }
+    const clave = String(process.env.MALATO_API_KEY || '').trim();
+    if (!clave) return responderJson(res, 500, { ok: false, error: 'falta MALATO_API_KEY' });
+    try {
+      const pide = (u) => fetch(u, { headers: { 'X-Api-Key': clave } });
+      const [rm, rh] = await Promise.all([
+        pide('http://localhost:8080/api/comparativa/mensual'),
+        pide('http://localhost:8080/api/comparativa/historica')
+      ]);
+      if (!rm.ok || !rh.ok) return responderJson(res, 502, { ok: false, error: 'el asador no respondió' });
+      const mensual = await rm.json();
+      const historica = await rh.json();
+      return responderJson(res, 200, { ok: true, datos: { mensual, historica } });
+    } catch (e) {
+      return responderJson(res, 502, { ok: false, error: 'no se pudo contactar con el asador' });
+    }
+  }
+
+  /* Propuesta de compra del asador para la Jefa: proxy de solo lectura. */
+  if (url.pathname === '/api/jefa/compra' && req.method === 'GET') {
+    if (!gerenciaValida(req)) return responderJson(res, 401, { ok: false, error: 'no autorizado' });
+    const clave = String(process.env.MALATO_API_KEY || '').trim();
+    if (!clave) return responderJson(res, 500, { ok: false, error: 'falta MALATO_API_KEY' });
+    const fecha = url.searchParams.get('date') || '';
+    try {
+      const r = await fetch('http://localhost:8080/api/compra?date=' + encodeURIComponent(fecha), {
+        headers: { 'X-Api-Key': clave }
+      });
+      if (!r.ok) return responderJson(res, 502, { ok: false, error: 'el asador no respondió' });
+      return responderJson(res, 200, { ok: true, datos: await r.json() });
+    } catch (e) {
+      return responderJson(res, 502, { ok: false, error: 'no se pudo contactar con el asador' });
+    }
   }
 
   if (url.pathname.startsWith('/api/')) {
