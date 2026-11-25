@@ -207,6 +207,36 @@ try {
   })()`);
   salida.borrar = borrar;
 
+  /* 3c · el recordatorio del pedido del pan: sale, se abre y se puede aplazar
+     (aplazar no escribe nada: sólo espera media hora en ese móvil) */
+  const pan = await evaluar(`(async () => {
+    const r = {};
+    const espera = ms => new Promise(ok => setTimeout(ok, ms));
+    quien = { puesto: 'coordinacion', numero: 2, id: 'co2' };
+    prestado = ''; tab = 'menu';
+    const horaAntes = HORA_PEDIDO_PAN;
+    HORA_PEDIDO_PAN = 0; pedidoPanSnooze = 0; pinta(); await espera(300);
+    r.toca = pedidoPanToca();
+    const caja = document.getElementById('pedido-pan');
+    r.hayAviso = !!caja;
+    r.parpadea = caja ? !!caja.querySelector('.aviso-pan.late') : false;
+    r.texto = caja ? caja.textContent.replace(/\\s+/g, ' ').trim() : '';
+    if (caja) { caja.querySelector('.aviso-pan').click(); await espera(300); }
+    const m = document.querySelector('#pedido-pan .conf-caja');
+    r.abreResumen = !!m;
+    r.resumen = m ? m.textContent.replace(/\\s+/g, ' ').trim().slice(0, 90) : '';
+    r.lineas = [...document.querySelectorAll('#pedido-pan .ped-linea')].length;
+    if (m) {
+      const no = [...m.querySelectorAll('button')].find(b => /Más tarde/.test(b.textContent || ''));
+      if (no) no.click();
+      await espera(300);
+    }
+    r.seCierra = !document.getElementById('pedido-pan');
+    HORA_PEDIDO_PAN = horaAntes; pedidoPanSnooze = 0; pinta();
+    return r;
+  })()`);
+  salida.pan = pan;
+
   /* 4b · al añadir una tarea, el desplegable trae SOLO las que tienen cascada,
      y al elegir una vienen su texto, su puesto y sus pasos */
   const casc = await evaluar(`(async () => {
@@ -392,6 +422,12 @@ if (!salida.lunes || salida.lunes.cabecera !== true) fallos.push('el lunes de co
 if (!salida.lunes || salida.lunes.tarea !== true) fallos.push('falta la tarea de los encargos de la semana');
 if (!salida.lunes || salida.lunes.nota !== true) fallos.push('la tarea de los encargos no lleva su nota');
 if (!salida.lunes || !/de 2$/.test(salida.lunes.cuantas || '')) fallos.push('el lunes no trae las dos tareas');
+if (salida.pan && salida.pan.toca) {
+  if (salida.pan.hayAviso !== true) fallos.push('no sale el aviso del pedido del pan');
+  if (salida.pan.parpadea !== true) fallos.push('el aviso del pan no parpadea');
+  if (salida.pan.abreResumen !== true) fallos.push('el aviso del pan no abre el resumen');
+  if (salida.pan.seCierra !== true) fallos.push('el resumen del pan no se cierra con «mas tarde»');
+}
 if (salida.borrar && salida.borrar.hayBoton) {
   if (salida.borrar.pregunta !== true) fallos.push('al borrar un encargo no pregunta');
   if (salida.borrar.noBorraSolo !== true) fallos.push('el encargo se borra sin confirmar');

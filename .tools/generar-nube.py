@@ -528,6 +528,21 @@ HTML = """<!DOCTYPE html>
                     font-size:14.5px;font-weight:800;cursor:pointer}
   .conf-si{background:var(--rojo);color:#fff}
   .conf-no{background:#F1EFE9;color:var(--tinta)}
+  /* el recordatorio del pedido del pan: rojo y latiendo */
+  .aviso-pan{position:fixed;left:12px;right:12px;bottom:16px;z-index:99996;
+             max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:2px;
+             background:linear-gradient(135deg,#C62828,#8E1B1B);color:#fff;border:0;
+             border-radius:14px;padding:13px 16px;text-align:left;cursor:pointer;
+             box-shadow:0 10px 26px rgba(150,0,0,.35)}
+  .aviso-pan .ap-tit{font-size:15.5px;font-weight:800}
+  .aviso-pan .ap-sub{font-size:12px;font-weight:600;opacity:.92}
+  .aviso-pan.late{animation:latido 1.5s ease-in-out infinite}
+  @keyframes latido{0%,100%{transform:scale(1);box-shadow:0 10px 26px rgba(150,0,0,.35)}
+                    50%{transform:scale(1.02);box-shadow:0 14px 34px rgba(210,0,0,.6)}}
+  .ped-lista{background:#FDF6F6;border:1px solid #F3D6D6;border-radius:10px;
+             padding:10px 12px;margin:8px 0}
+  .ped-linea{font-size:14px;padding:3px 0;border-bottom:1px solid #F6E4E4}
+  .ped-linea:last-child{border-bottom:none}
   .casc-caja{border-left:3px solid var(--ambar); background:#FFFBF2; border-radius:0 10px 10px 0;
              padding:8px 12px; margin:8px 0}
   .casc-tit{display:block; font-size:11px; letter-spacing:.05em; color:#8A4B00;
@@ -2419,6 +2434,133 @@ const TELEFONOS_PROVEEDOR = {
   "Zuaza": "34635739926",
   "Tahona": "34650160078"
 };
+
+/* ---------------------------------------------- EL PEDIDO DEL PAN (D-312)
+   A las 20:00 se recuerda que hay que pedir el pan de Zuaza. Al tocar el
+   aviso sale lo que hay que pedir y, al confirmar, el mensaje de WhatsApp
+   listo: sólo queda darle a enviar. */
+let HORA_PEDIDO_PAN = 20;      /* la hora del recordatorio */
+let pedidoPanAbierto = false;  /* el resumen abierto */
+let pedidoPanSnooze = 0;       /* «más tarde»: no molesta 30 minutos */
+
+function clavePanZuaza(nombre){
+  const x = PANES_ZUAZA.find(p => p[1] === String(nombre || "").trim());
+  return x ? x[0] : "";
+}
+
+/* lo que hay que pedir para mañana, de los encargos de Zuaza */
+function resumenPedidoPan(){
+  const f = diaDeManana();
+  const lista = (encargosFecha || []).filter(e =>
+    e.desde === f && productosDeE(e).length && (e.que || "") === "Zuaza");
+  const lineas = [], valores = {};
+  for(const e of lista){
+    for(const p of productosDeE(e)){
+      lineas.push({ nombre: p.nombre, cantidad: p.cantidad, nota: p.nota || "" });
+      const k = clavePanZuaza(p.nombre);
+      const n = Number(p.cantidad);
+      if(k && Number.isFinite(n) && n > 0) valores[k] = (valores[k] || 0) + n;
+    }
+    if(e.nota) lineas.push({ nombre: "", cantidad: null, nota: e.nota });
+  }
+  return { fecha: f, lineas, valores, hay: lineas.some(l => l.nombre) };
+}
+
+/* ¿ya se apuntó el pedido de mañana? entonces no hay que recordarlo */
+function pedidoPanHecho(){
+  const d = (zuaza || {})[diaDeManana()] || {};
+  return !!(d.pedido && Object.keys(d.pedido).length);
+}
+
+function pedidoPanToca(){
+  if(pedidoPanHecho()) return false;
+  if(Date.now() < pedidoPanSnooze) return false;
+  const ahora = new Date().getHours();
+  return ahora >= HORA_PEDIDO_PAN;
+}
+
+function abrirPedidoPan(){ pedidoPanAbierto = true; pinta(); }
+function cerrarPedidoPan(){ pedidoPanAbierto = false; pinta(); }
+function masTardePedidoPan(){
+  pedidoPanAbierto = false;
+  pedidoPanSnooze = Date.now() + 30 * 60 * 1000;
+  pinta();
+  ponerSync("ok", "Te lo recuerdo en media hora");
+}
+
+/* el mensaje que se manda a Patxi, con lo que hay que pedir */
+function textoPedidoPan(){
+  const r = resumenPedidoPan();
+  if(!r.hay) return "";
+  const SALTO = String.fromCharCode(10);
+  const partes = ["Kaixo, el pedido del pan para mañana:", ""];
+  for(const l of r.lineas){
+    if(l.nombre) partes.push(cantidadTexto(l) + " " + l.nombre + (l.nota ? " (" + l.nota + ")" : ""));
+    else partes.push("(" + l.nota + ")");
+  }
+  partes.push("", "Mila esker,", "Malato");
+  return partes.join(SALTO);
+}
+
+/* se apunta el pedido (para cuadrar y para que no vuelva a salir) y se abre
+   el WhatsApp con el mensaje escrito */
+async function confirmarPedidoPan(){
+  const r = resumenPedidoPan();
+  pedidoPanAbierto = false;
+  ponerSync("trabajando", "Apuntando el pedido…");
+  try{
+    const resp = await fetch("/api/zuaza", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fecha: r.fecha, cual: "pedido", quien: quien.id,
+                             valores: r.valores || {} })
+    });
+    const d = await resp.json();
+    if(resp.ok && d.zuaza) zuaza = d.zuaza;
+  }catch(e){}
+  const texto = textoPedidoPan();
+  const tel = TELEFONOS_PROVEEDOR["Zuaza"];
+  window.open("https://wa.me/" + tel + (texto ? "?text=" + encodeURIComponent(texto) : ""), "_blank");
+  ponerSync("ok", "Pedido apuntado. Dale a enviar en WhatsApp");
+  pinta();
+}
+
+/* el aviso (parpadeando) y, al abrirlo, el resumen con la confirmación */
+function pintaPedidoPan(){
+  let d = document.getElementById("pedido-pan");
+  if(!pedidoPanAbierto && !pedidoPanToca()){
+    if(d) d.remove();
+    return;
+  }
+  if(!d){
+    d = document.createElement("div");
+    d.id = "pedido-pan";
+    document.body.appendChild(d);
+  }
+  if(!pedidoPanAbierto){
+    const r = resumenPedidoPan();
+    d.innerHTML = `<button class="aviso-pan late" type="button" onclick="abrirPedidoPan()">
+        <span class="ap-tit">🕗 Pedido del pan de Zuaza</span>
+        <span class="ap-sub">${r.hay ? r.lineas.filter(l => l.nombre).length + " que pedir · falta mandarlo" : "toca para verlo"}</span>
+      </button>`;
+    return;
+  }
+  const r = resumenPedidoPan();
+  d.innerHTML = `<div class="conf-fondo" onclick="cerrarPedidoPan()">
+      <div class="conf-caja" style="max-width:430px" onclick="event.stopPropagation()">
+        <b class="conf-tit" style="color:#C62828">Pedido del pan de Zuaza</b>
+        <p class="conf-texto">Para mañana, <b>${bonito(r.fecha)}</b>:</p>
+        ${r.hay ? `<div class="ped-lista">` + r.lineas.filter(l => l.nombre).map(l =>
+            `<div class="ped-linea"><b>${cantidadTexto(l)} ${escapaTexto(l.nombre)}</b>` +
+            `${l.nota ? ` <small>(${escapaTexto(l.nota)})</small>` : ""}</div>`).join("") + `</div>`
+          : `<p class="conf-aviso">No hay encargos de Zuaza para mañana. Puedes escribir el mensaje a mano.</p>`}
+        <p class="conf-aviso">Al confirmar se abre el WhatsApp con el mensaje escrito: sólo hay que darle a enviar.</p>
+        <div class="conf-botones">
+          <button class="conf-si" type="button" style="background:#C62828"
+                  onclick="confirmarPedidoPan()">Confirmar y abrir WhatsApp</button>
+          <button class="conf-no" type="button" onclick="masTardePedidoPan()">Más tarde</button>
+        </div>
+      </div></div>`;
+}
 
 function diaDeManana(){
   const d = new Date(DIA + "T12:00:00");
@@ -5066,6 +5208,7 @@ function pinta(){
   /* el bocadillo de «¿seguro?» al borrar: va lo primero, porque el calendario
      y el menú se pintan aparte y se vuelven antes de llegar al final */
   pintaConfirmarBorrar();
+  pintaPedidoPan();
   /* el menú de botones, para TODOS (D-284): la Jefa también */
   if(!tab || tab === "menu"){ pintaMenu(); return; }
   if(tab === "panes"){ pintaPanes(); return; }
@@ -5152,6 +5295,7 @@ function pinta(){
   document.getElementById("cuerpo").innerHTML = html;
   /* el bocadillo de «¿seguro?» al borrar un encargo, encima de todo */
   pintaConfirmarBorrar();
+  pintaPedidoPan();
   const pct = total ? Math.round(100 * hechos / total) : 0;
   document.getElementById("ptxt").textContent = hechos + " de " + total;
   document.getElementById("ppct").textContent = pct + " %";
