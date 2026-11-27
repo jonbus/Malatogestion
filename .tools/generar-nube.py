@@ -894,6 +894,10 @@ function recordarGerencia(abrir){
 
 function pintarLogin(){
   const c1 = document.getElementById("op-puesto"); c1.innerHTML = "";
+  /* la Jefa NO está en la lista (entra por el logo): si el dispositivo se quedó
+     con su sesión, «Salir» no puede reventar aquí (D-314) */
+  const fila = PUESTOS.find(p => p[0] === selPuesto) || null;
+  if(selPuesto && !fila){ selPuesto = ""; selNumero = null; }
   PUESTOS.forEach(([k,n])=>{
     const b = document.createElement("button");
     b.className = "op"; b.type = "button"; b.textContent = n;
@@ -902,7 +906,7 @@ function pintarLogin(){
     c1.appendChild(b);
   });
   const c2 = document.getElementById("op-numero"); c2.innerHTML = "";
-  const cuantos = selPuesto ? (PUESTOS.find(p=>p[0]===selPuesto)[2]) : 0;
+  const cuantos = fila ? (fila[2] || 0) : 0;
   if(!cuantos){
     c2.innerHTML = '<span class="aviso-mini" style="margin:0">Elige primero el puesto.</span>';
   }
@@ -5520,8 +5524,16 @@ try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 pintarLogin();
 try{
   const g = localStorage.getItem("tienda-quien");
-  if(g){ const q = JSON.parse(g); selPuesto = q.puesto; selNumero = q.numero;
-         pintarLogin(); quien = q; entrar(); }
+  if(g){
+    const q = JSON.parse(g);
+    /* la Jefa, solo si su semana sigue abierta; si no, se le pide la clave */
+    if(q && q.puesto === "gerencia" && !gerenciaAbierta()){
+      localStorage.removeItem("tienda-quien");
+    } else if(q && q.puesto){
+      selPuesto = q.puesto; selNumero = q.numero;
+      pintarLogin(); quien = q; entrar();
+    }
+  }
 }catch(e){}
 </script>
 </body>
