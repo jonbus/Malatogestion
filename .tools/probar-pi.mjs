@@ -237,33 +237,37 @@ try {
   })()`);
   salida.pan = pan;
 
-  /* 4b · al añadir una tarea, el desplegable trae SOLO las que tienen cascada,
-     y al elegir una vienen su texto, su puesto y sus pasos */
+  /* 4b · al añadir una tarea se elige EXTRA o EN CASCADA, y el desplegable de
+     cascadas sale de las mismas del botón «Cascadas» (D-316) */
   const casc = await evaluar(`(async () => {
     const espera = ms => new Promise(ok => setTimeout(ok, ms));
     const r = {};
+    const boton = re => [...document.querySelectorAll('#cuerpo button')]
+        .find(b => re.test((b.textContent || '').trim()));
     quien = { puesto: 'coordinacion', numero: 2, id: 'co2' };
     prestado = ''; tab = 'calendario'; fechaSel = DIA; calBloque = 'tareas';
-    formTarea = true; pinta(); await espera(300);
-    const ya = document.getElementById('tarea-ya');
-    r.haySelector = !!ya;
-    r.opciones = ya ? ya.options.length - 1 : 0;
-    r.soloCascadas = !!ya && [...ya.options].slice(1).every((o, i) => {
-      const x = tareasConCascada()[i];
-      return !!x && cascadaDe(x.clave || x.t).length > 0;
-    });
-    r.cuantasCascadas = Object.keys(cascadas || {}).filter(k => cascadaDe(k).length).length;
-    if (ya && ya.options.length > 1) {
-      ya.value = ya.options[1].value;
-      ya.dispatchEvent(new Event('change'));
-      await espera(300);
+    formTarea = true; modoTarea = 'extra'; cascHijos = []; pinta(); await espera(300);
+    r.hayExtra = !!boton(/^Extra$/);
+    r.hayEnCascada = !!boton(/^En cascada$/);
+    r.sinSelectorEnExtra = !document.getElementById('tarea-cadena');
+    if (boton(/^En cascada$/)) { boton(/^En cascada$/).click(); await espera(350); }
+    const sel = document.getElementById('tarea-cadena');
+    r.haySelector = !!sel;
+    r.opciones = sel ? sel.options.length - 1 : 0;
+    r.cadenas = cadenasDeCascadas().length;
+    if (sel && sel.options.length > 1) {
+      sel.value = sel.options[1].value;
+      sel.dispatchEvent(new Event('change'));
+      await espera(350);
       r.tareaCargada = textoTarea;
-      r.puestoCargado = puestoTarea;
       r.cargados = (cascHijos || []).length;
+      r.puestoCargado = puestoTarea;
       r.sigueAbierto = !!document.getElementById('tarea-txt');
     }
+    if (boton(/^Extra$/)) { boton(/^Extra$/).click(); await espera(300); }
+    r.limpiaAlVolver = !document.getElementById('tarea-cadena') && (cascHijos || []).length === 0;
     /* se cierra sin añadir nada */
-    formTarea = false; cascHijos = []; pinta();
+    formTarea = false; modoTarea = 'extra'; cascHijos = []; pinta();
     return r;
   })()`);
   salida.cascadas = casc;
@@ -434,10 +438,13 @@ if (salida.borrar && salida.borrar.hayBoton) {
   if (salida.borrar.seCierra !== true) fallos.push('el bocadillo de borrar no se cierra');
   if (salida.borrar.sinBorrar !== true) fallos.push('decir que no borra igualmente');
 }
-if (!salida.cascadas || salida.cascadas.haySelector !== true) fallos.push('no sale el selector de cascadas al anadir una tarea');
+if (!salida.cascadas || salida.cascadas.hayExtra !== true) fallos.push('no sale la opcion Extra al crear una tarea');
+if (!salida.cascadas || salida.cascadas.hayEnCascada !== true) fallos.push('no sale la opcion En cascada al crear una tarea');
+if (!salida.cascadas || salida.cascadas.sinSelectorEnExtra !== true) fallos.push('en modo Extra sale el desplegable de cascadas');
+if (!salida.cascadas || salida.cascadas.haySelector !== true) fallos.push('en modo cascada no sale el desplegable');
+if (!salida.cascadas || salida.cascadas.opciones !== salida.cascadas.cadenas) fallos.push('el desplegable no trae las mismas cascadas que el boton Cascadas');
 if (!salida.cascadas || !(salida.cascadas.cargados > 0)) fallos.push('la cascada elegida no carga sus pasos');
-if (!salida.cascadas || salida.cascadas.soloCascadas !== true) fallos.push('el desplegable trae tareas sin cascada');
-if (!salida.cascadas || salida.cascadas.opciones !== salida.cascadas.cuantasCascadas) fallos.push('el desplegable no trae todas las cascadas');
+if (!salida.cascadas || salida.cascadas.limpiaAlVolver !== true) fallos.push('al volver a Extra no se limpia la cascada');
 if (!salida.jefa || !(salida.jefa.dias >= 6.9 && salida.jefa.dias <= 7.1)) fallos.push('la clave de la Jefa no dura una semana');
 if (!salida.jefa || salida.jefa.abierta !== true) fallos.push('la Jefa no queda recordada en el dispositivo');
 if (!salida.jefa || salida.jefa.caducada !== false) fallos.push('la clave de la Jefa no caduca');

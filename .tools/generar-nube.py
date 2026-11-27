@@ -810,6 +810,7 @@ let encargos = [];         // tareas que alguien manda a otro puesto
 const OPCIONES = {};       // lo elegido en cada desplegable
 let textoNota = "", tipoNota = "general", paraNota = "";
 let formTarea = false, textoTarea = "", puestoTarea = "tienda";
+let modoTarea = "extra";   /* crear tarea: "extra" o "cascada" */
 let formOfertas = false, ofertasDesde = "", ofertasHasta = "", ofertasTitulo = "";
 let recuentos = {};   // el recuento del lunes, por fecha del lunes
 let tahona = {};      // el pan del panadero, por fecha
@@ -3150,7 +3151,7 @@ function abrirCal(k){
   /* al entrar en encargos, siempre por los tres botones */
   if(calBloque === "encargos"){ formEncargo = false; encProveedor = ""; resumenEncargos = false; diaResumen = ""; }
   /* al abrir «Tareas» se abre el formulario entero, no un botón que hay que pulsar */
-  if(calBloque === "tareas") formTarea = true;
+  if(calBloque === "tareas"){ formTarea = true; modoTarea = "extra"; cascHijos = []; }
   /* al abrir «Notas» primero se lee lo que hay; el formulario, si se pide */
   if(calBloque === "notas"){ formNota = false; textoNota = ""; }
   pinta();
@@ -3206,34 +3207,29 @@ function listaDeTareas(){
   return salida.sort((a, b) => a.t.localeCompare(b.t, "es"));
 }
 
-/* SOLO las tareas que YA TIENEN CASCADA: son las que se pueden elegir de golpe
-   (D-309). El resto de tareas, más adelante. */
-function tareasConCascada(){
-  const porNombre = {};
-  listaDeTareas().forEach(x => { porNombre[normNombre(x.t)] = x; });
-  const salida = [];
-  Object.keys(cascadas || {}).forEach(k => {
-    if(!cascadaDe(k).length) return;   /* una cascada vacía no se ofrece */
-    const cat = porNombre[k];
-    salida.push(cat ? { t: cat.t, p: cat.p, clave: k } : { t: k, p: "", clave: k });
-  });
-  return salida.sort((a, b) => a.t.localeCompare(b.t, "es"));
+/* ¿la tarea nueva es una extra normal o una que lanza una cascada? (D-316) */
+function ponerModoTarea(m){
+  modoTarea = (m === "cascada") ? "cascada" : "extra";
+  if(modoTarea === "extra") cascHijos = [];
+  pinta();
 }
 
-/* Elegir una tarea con cascada: se pone el texto, el puesto y sus pasos */
-function usarTarea(i){
-  const x = tareasConCascada()[Number(i)];
-  if(!x) return;
-  textoTarea = x.t;
-  if(x.p) puestoTarea = x.p;
+/* Elegir una CASCADA de las que hay guardadas (las mismas de «Cascadas»):
+   se pone el nombre de la primera tarea y sus pasos. */
+function usarCadena(i){
+  const c = cadenasDeCascadas()[Number(i)];
+  if(!c) return;
+  const cabeza = c[0].clave;
+  textoTarea = nombreBonitoTarea(cabeza);
+  const cat = listaDeTareas().find(x => normNombre(x.t) === normNombre(cabeza));
+  if(cat) puestoTarea = cat.p;
   turnoTarea = "";
-  const hij = cascadaDe(x.clave || x.t);
-  cascHijos = hij.map(h => ({
+  cascHijos = (c[0].hijos || []).map(h => ({
     que: h.que, p: h.p || "tienda", turno: h.turno || "",
     cuando: String(h.cuando || 0)
   }));
   pinta();
-  ponerSync("ok", "Tarea con cascada cargada");
+  ponerSync("ok", "Cascada cargada");
 }
 
 async function guardarCascadaTarea(){
@@ -3883,17 +3879,31 @@ function pintaCalendario(){
     const ops = `<option value="tienda"${puestoTarea==="tienda"?" selected":""}>Tienda</option>` +
       `<option value="coordinacion"${puestoTarea==="coordinacion"?" selected":""}>Coordinación</option>` +
       `<option value="gerencia"${puestoTarea==="gerencia"?" selected":""}>Jefa</option>`;
-    /* elegir una tarea que ya tiene cascada: viene con su puesto y sus pasos */
-    const conCascada = tareasConCascada();
+    /* ¿tarea extra normal, o una que lanza una cascada? (D-316) */
+    const puedeCasc = (quien.puesto === "coordinacion" || quien.puesto === "gerencia");
     html += `<div class="nueva-nota">
-        <select id="tarea-ya" onchange="usarTarea(this.value)">
-          <option value="">Usar una tarea con cascada…</option>
-          ${conCascada.map((x, i) =>
-            `<option value="${i}">${escapaTexto(x.t)}${x.p ? " · " + (NOMBRE_PUESTO[x.p] || x.p) : ""}</option>`).join("")}
-        </select>
-        <span class="pista">Trae su puesto y sus pasos</span>
-      </div>
-      <div class="nueva-nota">
+        <button class="btn-add${modoTarea === "extra" ? "" : "-2"}" type="button"
+                onclick="ponerModoTarea('extra')">Extra</button>` +
+      (puedeCasc
+        ? `<button class="btn-add${modoTarea === "cascada" ? "" : "-2"}" type="button"
+                onclick="ponerModoTarea('cascada')">En cascada</button>`
+        : "") +
+      `<span class="pista" style="flex:1 0 100%">${modoTarea === "cascada"
+        ? "Se elige de las cascadas que hay guardadas"
+        : "Una tarea suelta, sin cadena"}</span>
+      </div>`;
+    if(modoTarea === "cascada" && puedeCasc){
+      const cadenas = cadenasDeCascadas();
+      html += `<div class="nueva-nota">
+          <select id="tarea-cadena" onchange="usarCadena(this.value)">
+            <option value="">Elige una cascada…</option>
+            ${cadenas.map((c, i) =>
+              `<option value="${i}">${nombresDeCadena(c).map(nombreBonitoTarea).map(escapaTexto).join(" → ")}</option>`).join("")}
+          </select>
+          <span class="pista">Las mismas del botón «Cascadas»</span>
+        </div>`;
+    }
+    html += `<div class="nueva-nota">
         <input type="text" id="tarea-txt" oninput="alEscribirTarea(this.value)" maxlength="300"
                autocomplete="off" placeholder="Qué hay que hacer…" value="${textoTarea}">
         <div id="tarea-sug" class="sug-caja"></div>
@@ -3909,8 +3919,8 @@ function pintaCalendario(){
         </select>
         <button id="tarea-add" class="btn-add" type="button" onclick="anadirTareaExtra()">Añadir</button>
       </div>` +
-      /* la cascada: solo coordinación y la Jefa (D-278) */
-      ((quien.puesto === "coordinacion" || quien.puesto === "gerencia")
+      /* los pasos de la cascada, solo si se ha elegido «En cascada» (D-316) */
+      ((modoTarea === "cascada" && (quien.puesto === "coordinacion" || quien.puesto === "gerencia"))
         ? `<div class="casc-caja">
              <b class="casc-tit">Cuando se haga, crear…</b>` +
            cascHijos.map((h, i) => filaHijo(h, i)).join("") +
@@ -4469,6 +4479,7 @@ async function anadirTareaExtra(){
   /* se dice A DÓNDE ha ido: cada tarea solo se ve en la pantalla de su puesto,
      así que sin esto no hay forma de comprobar que se ha metido bien. */
   tipoTarea = "extra";
+  modoTarea = "extra";
   const dondePuesto = NOMBRE_PUESTO[puesto] || puesto;
   const dondeTurno = turno === "tarde" ? " · tarde"
                    : turno === "manana" ? " · mañana" : "";
