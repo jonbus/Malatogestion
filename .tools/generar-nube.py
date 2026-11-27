@@ -1152,18 +1152,30 @@ async function lanzarCascada(tarea, fecha){
 }
 
 function tocar(k, valor){
+  /* ¿de qué tarea es esta casilla? las partes se llaman «k.0», «k.1»… */
+  let claveTarea = k, t = REG[k];
+  if(!t && k.indexOf(".") > 0){
+    claveTarea = k.slice(0, k.indexOf("."));
+    t = REG[claveTarea];
+  }
+  const partes = (t && t.partes) || [];
+  const enteraHecha = () => !t ? false
+    : (partes.length ? partes.every((_, j) => hecha(claveTarea + "." + j))
+                     : hecha(claveTarea));
+  /* cómo estaba ANTES de este toque, para lanzar la cascada sólo al acabar */
+  const antes = enteraHecha();
   tocarEn(fechaSel, k, valor);
-  /* si esta tarea tiene cascada y se acaba de hacer, nacen las siguientes */
-  if(valor && REG[k]) lanzarCascada(REG[k].t, fechaSel);
+  /* si esta tarea tiene cascada y se acaba de terminar, nacen las siguientes.
+     Vale también para las tareas con partes: cuando cae la última (D-313). */
+  if(valor && t && !antes && enteraHecha()) lanzarCascada(t.t, fechaSel);
   /* hay tareas que, al hacerse, mandan un encargo a otro puesto */
-  const t = REG[k];
   if(valor && t && t.avisa === "bolleria"){
     mandarEncargo({
       t: "Etiquetar la bollería a granel",
       p: "gerencia",
       diario: true,
       clave: "bolleria:" + fechaSel,
-      que: OPCIONES[k] || ""
+      que: OPCIONES[k] || OPCIONES[claveTarea] || ""
     });
   }
 }
