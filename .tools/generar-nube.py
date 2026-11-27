@@ -543,6 +543,10 @@ HTML = """<!DOCTYPE html>
              padding:10px 12px;margin:8px 0}
   .ped-linea{font-size:14px;padding:3px 0;border-bottom:1px solid #F6E4E4}
   .ped-linea:last-child{border-bottom:none}
+  /* las cascadas en cadena: los pasos, uno debajo de otro */
+  .pasos-cadena{display:flex;flex-direction:column;gap:3px;margin:6px 0 0 10px;
+                font-size:12.5px;color:#3F5147;line-height:1.45}
+  .pasos-cadena b{color:#1F4A2E}
   .casc-caja{border-left:3px solid var(--ambar); background:#FFFBF2; border-radius:0 10px 10px 0;
              padding:8px 12px; margin:8px 0}
   .casc-tit{display:block; font-size:11px; letter-spacing:.05em; color:#8A4B00;
@@ -3300,6 +3304,78 @@ function lineaCascada(k, texto){
 }
 
 /* la lista de todas las cascadas */
+/* Las cascadas en CADENA (A → B → C): se leen como una sola, no como tres
+   sueltas. Devuelve, por cada cascada, la lista de eslabones. */
+function cadenasDeCascadas(){
+  const todas = cascadas || {};
+  const hijosDe = k => (todas[k] || []);
+  const esHijo = {};
+  Object.keys(todas).forEach(k => hijosDe(k).forEach(h => {
+    esHijo[normNombre(h.que)] = true;
+  }));
+  const cabezas = Object.keys(todas).filter(k => !esHijo[k]).sort();
+  const vistas = {};
+  const salida = [];
+  const seguir = (k) => {
+    const cadena = [];
+    let actual = k, guarda = 0;
+    while(actual && !vistas[actual] && guarda++ < 20){
+      vistas[actual] = true;
+      const hijos = hijosDe(actual);
+      cadena.push({ clave: actual, hijos: hijos });
+      const uno = hijos.length === 1 ? normNombre(hijos[0].que) : "";
+      actual = (uno && todas[uno]) ? uno : "";
+    }
+    return cadena;
+  };
+  cabezas.forEach(k => { const c = seguir(k); if(c.length) salida.push(c); });
+  /* lo que quede suelto (ciclos o restos), tal cual */
+  Object.keys(todas).sort().forEach(k => { if(!vistas[k]) salida.push(seguir(k)); });
+  return salida;
+}
+
+/* el nombre como se escribió de verdad (la cascada lo guarda en minúsculas) */
+function nombreBonitoTarea(norm){
+  const n = normNombre(norm);
+  const cat = listaDeTareas().find(x => normNombre(x.t) === n);
+  if(cat) return cat.t;
+  for(const k of Object.keys(cascadas || {})){
+    for(const h of (cascadas[k] || [])){
+      if(normNombre(h.que) === n) return h.que;
+    }
+  }
+  return norm;
+}
+
+/* los nombres por los que pasa la cadena: la cabeza y los hijos de cada paso */
+function nombresDeCadena(cadena){
+  const nombres = [cadena[0].clave];
+  cadena.forEach(esl => (esl.hijos || []).forEach(h => {
+    const n = normNombre(h.que);
+    if(nombres.indexOf(n) < 0) nombres.push(n);
+  }));
+  return nombres;
+}
+
+/* quitar una cadena entera: se borran todos sus eslabones */
+async function quitarCadena(claves){
+  ponerSync("trabajando", "Quitando la cascada…");
+  try{
+    for(const k of claves){
+      const r = await fetch("/api/cascada", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ quien: quien.id, tarea: k, hijos: [] })
+      });
+      const d = await r.json();
+      if(d.cascadas) cascadas = d.cascadas;
+    }
+    ponerSync("ok", "Cascada quitada · las tareas que ya nacieron se quedan");
+  }catch(e){
+    ponerSync("error", "No se pudo quitar");
+  }
+  pinta();
+}
+
 function bloqueListaCascadas(){
   const claves = Object.keys(cascadas || {}).sort();
   if(!claves.length){
@@ -3307,17 +3383,41 @@ function bloqueListaCascadas(){
       `<div class="lista"><p class="pista" style="padding:14px">` +
       `Todavía no hay ninguna. Se montan desde una tarea, con «＋ cuando se haga, crear…».</p></div>`;
   }
+  const cadenas = cadenasDeCascadas();
   let html = `<h2 class="bloque">Las cascadas que hay` +
-    `<small>${claves.length}</small></h2><div class="lista">`;
-  claves.forEach(k=>{
-    (cascadas[k] || []).forEach(h=>{
+    `<small>${cadenas.length}</small></h2><div class="lista">`;
+  cadenas.forEach(cadena=>{
+    const clavesCadena = cadena.map(x => x.clave);
+    const nombres = nombresDeCadena(cadena);
+    if(cadena.length > 1){
+      /* es una cadena: se enseña del tirón, en orden */
+      const pasos = [];
+      cadena.forEach((esl, i) => {
+        (esl.hijos || []).forEach(h => {
+          pasos.push(`<b>${i + 1}º</b> ${escapaTexto(h.que)} · ` +
+            `${NOMBRE_PUESTO[h.p] || h.p}` +
+            `${h.turno ? " · " + (h.turno === "tarde" ? "tarde" : "mañana") : ""}` +
+            `${Number(h.cuando) ? " · en " + h.cuando + " día(s)" : " · ese día"}`);
+        });
+      });
       html += `<div class="item"><div class="cab-item"><span class="txt">` +
-        `<b>${k}</b><span class="extra-de">cuando se haga → ${h.que} · ` +
-        `${NOMBRE_PUESTO[h.p] || h.p}` +
+        `<b>${nombres.map(n => escapaTexto(nombreBonitoTarea(n))).join(" → ")}</b>` +
+        `<span class="extra-de">${pasos.length} pasos en cadena · ` +
+        `el siguiente nace al tachar el anterior</span></span></div>` +
+        `<div class="pasos-cadena">${pasos.map(p => `<span>→ ${p}</span>`).join("")}</div>` +
+        `<div class="pasarlo"><button class="btn-borrar" type="button" ` +
+        `onclick="quitarCadena(${JSON.stringify(clavesCadena).replace(/"/g, "&quot;")})">` +
+        `quitar la cadena</button></div></div>`;
+      return;
+    }
+    (cadena[0].hijos || []).forEach(h=>{
+      html += `<div class="item"><div class="cab-item"><span class="txt">` +
+        `<b>${escapaTexto(cadena[0].clave)}</b><span class="extra-de">cuando se haga → ` +
+        `${escapaTexto(h.que)} · ${NOMBRE_PUESTO[h.p] || h.p}` +
         `${h.turno ? " · " + (h.turno === "tarde" ? "tarde" : "mañana") : ""}` +
         `${Number(h.cuando) ? " · en " + h.cuando + " día(s)" : " · ese día"}</span></span>` +
         `</div><div class="pasarlo"><button class="btn-borrar" type="button" ` +
-        `onclick="quitarCascada('${k.replace(/'/g, "")}')">quitar</button></div></div>`;
+        `onclick="quitarCascada('${cadena[0].clave.replace(/'/g, "")}')">quitar</button></div></div>`;
     });
   });
   return html + `</div>`;

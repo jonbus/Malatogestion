@@ -274,8 +274,39 @@ ok('cada producto lleva su nota',
 ok('y la observación del encargo, aparte', texto.includes('(para las 9)'), texto);
 ok('y sin los de otro proveedor', api.textoPedidoProveedor('Tahona') === '');
 
+/* ------------------------------------------- la cadena: una tarea tras otra
+   Tachar el primer paso crea el segundo, y NO el tercero. */
+console.log('\n   13) la cadena de cascadas');
+const P1 = MARCA + ' paso 1', P2 = MARCA + ' paso 2', P3 = MARCA + ' paso 3';
+const cad = (a, b) => post('/api/cascada', { quien: 'co2', tarea: a,
+  hijos: [{ que: b, p: 'coordinacion', turno: 'manana', cuando: 0 }] });
+await cad(P1, P2);
+await cad(P2, P3);
+const c1 = await post('/api/encargo', { quien: 'co2', t: P1, p: 'coordinacion',
+  f: hoy, turno: 'manana', tipo: 'extra' });
+const t1 = (c1.body.encargos || []).find(x => x.t === P1 && !x.hecho);
+ok('se crea el primer paso', !!t1, c1.status);
+const h1 = await post('/api/encargo-hecho', { id: t1.id, quien: 'co2' });
+const tras1 = h1.body.encargos || [];
+ok('al tacharlo nace el segundo', tras1.some(x => x.t === P2 && !x.hecho),
+  tras1.map(x => x.t));
+ok('y NO nace el tercero', !tras1.some(x => x.t === P3 && !x.hecho));
+const t2 = tras1.find(x => x.t === P2 && !x.hecho);
+const h2 = t2 ? await post('/api/encargo-hecho', { id: t2.id, quien: 'co2' }) : {};
+const tras2 = h2.body.encargos || [];
+ok('al tachar el segundo nace el tercero', tras2.some(x => x.t === P3 && !x.hecho),
+  tras2.map(x => x.t));
+
 /* ---------------------------------------------------------- la limpieza */
 console.log('\n   limpieza');
+for (const e of (await estado()).encargos.filter(x => x.t && x.t.startsWith(MARCA))) {
+  await post('/api/encargo-borrar', { id: e.id });
+}
+for (const k of [P1, P2]) {
+  await post('/api/cascada', { quien: 'co2', tarea: k, hijos: [] });
+}
+ok('no queda nada de la cadena de prueba',
+  !(await estado()).encargos.some(x => x.t && x.t.startsWith(MARCA)));
 for (const e of (await estado()).encargosFecha.filter(x => String(x.cliente).startsWith(MARCA))) {
   await post('/api/encargo-fecha-borrar', { id: e.id, quien: 'co2' });
 }
