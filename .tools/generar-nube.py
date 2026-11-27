@@ -324,6 +324,8 @@ HTML = """<!DOCTYPE html>
   .nota-cuerpo{flex:1 1 auto; min-width:0}
   .nota-texto{display:block; font-size:14.5px; line-height:1.35; overflow-wrap:anywhere}
   .nota-fila.hecha .nota-texto{text-decoration:line-through; color:var(--gris)}
+  .nota-fecha{flex:0 0 auto; font-size:12.5px; font-weight:800; color:#1F4A2E;
+              min-width:62px; padding-top:9px; letter-spacing:.02em}
   .nota-meta{display:block; font-size:11px; color:var(--gris); margin-top:2px}
   .nota-origen{flex:0 0 auto; font-size:10.5px; color:var(--gris); font-weight:600;
                white-space:nowrap; margin-top:4px}
@@ -3153,7 +3155,7 @@ function abrirCal(k){
   /* al abrir «Tareas» se abre el formulario entero, no un botón que hay que pulsar */
   if(calBloque === "tareas"){ formTarea = true; modoTarea = "extra"; cascHijos = []; }
   /* al abrir «Notas» primero se lee lo que hay; el formulario, si se pide */
-  if(calBloque === "notas"){ formNota = false; textoNota = ""; }
+  if(calBloque === "notas"){ formNota = false; textoNota = ""; notasTipo = ""; notasVista = ""; }
   pinta();
 }
 
@@ -3852,7 +3854,8 @@ function pintaCalendario(){
      (Antes salían en los dos sitios y se trabajaban en ninguno.) */
 
   /* los tres botones: el calendario primero, y luego lo que se quiera hacer */
-  const cuantasNotas = notasPendientesDe(fechaSel);
+  /* el número del botón: todas las que quedan sin hacer, de los dos tipos (D-317) */
+  const cuantasNotas = notasPendientesTipo("personal").length + notasPendientesTipo("general").length;
   html += `<div class="menu-grupo cal-menu">` +
     [["notas", "Notas", "🗒️"], ["encargos", "Encargos", "📦"],
      ["llamadas", "Llamadas", "📞"],
@@ -3979,98 +3982,57 @@ function notaDelDiaTexto(f){
   return (d ? d[1] : "") + " " + bonito(f);
 }
 
-function bloqueNotas(){
-  const lista = notasDelDia(fechaSel);
-  const pend = lista.filter(x => !x.n.hecha).length;
-  const hechas = lista.length - pend;
-  let html = `<h2 class="bloque">Notas · ${notaDelDiaTexto(fechaSel)}` +
-    `<small>${pend ? pend + " sin hacer" : "nada pendiente"}` +
-    `${hechas ? " · " + hechas + (hechas === 1 ? " hecha" : " hechas") : ""}` +
-    `</small></h2>`;
+/* ---------------------------------------------------------- LAS NOTAS (D-317)
+   Al entrar se elige PERSONAL o GENERAL. Cada una tiene tres botones:
+   Crear nota · Ver notas (las que están sin hacer) · Histórico (las hechas).
+   Personal: la ve solo su puesto (la Jefa, todas). General: la ve todo el mundo. */
+let notasTipo = "";    /* "" = elegir · "personal" · "general" */
+let notasVista = "";   /* "" = los tres botones · "ver" · "historico" */
 
-  html += `<div class="notas-barra">` +
-    `<button class="btn-add-2" type="button" onclick="escribirNota()">` +
-    (formNota ? "Cancelar" : "+ Escribir una nota") + `</button>` +
-    `<span class="pista">Se queda en su día: mientras no se haga, sigue saliendo` +
-    `</span></div>`;
-
-  if(formNota) html += formNotaHtml();
-
-  if(!lista.length){
-    return html + `<div class="lista"><div class="aviso-item">` +
-      `Este día no tiene notas.</div></div>`;
-  }
-  html += `<div class="notas-lista">`;
-  lista.forEach(x => { html += filaNota(x); });
-  html += `</div>`;
-  return html;
+function notasDeTipo(tipo){
+  return (notas || []).filter(n => {
+    const esPersonal = n.tipo === "personal";
+    if(tipo === "personal" ? !esPersonal : esPersonal) return false;
+    return notaVisible(n);
+  });
 }
-
-/* El formulario corto: el texto, general o personal, y el puesto.
-   El desplegable de puestos SOLO sale si se elige «Personal». */
-function formNotaHtml(){
-  const esJefa = !!(quien && quien.puesto === "gerencia");
-  const para = paraNota || (esJefa ? "" : (quien ? quien.puesto : ""));
-  const opc = (v, txt) =>
-    `<option value="${v}"${para === v ? " selected" : ""}>${txt}</option>`;
-  return `<div class="nota-form">` +
-    `<input type="text" id="nota-txt" maxlength="500" autocomplete="off" ` +
-      `placeholder="Escribe la nota…" value="${escapaTexto(textoNota)}" ` +
-      `oninput="textoNota=this.value">` +
-    `<div class="fila">` +
-      `<label class="nota-op"><input type="radio" name="nota-tipo" value="general"` +
-        `${tipoNota === "general" ? " checked" : ""}` +
-        ` onchange="ponerTipoNota('general')"> General — para todos</label>` +
-      `<label class="nota-op"><input type="radio" name="nota-tipo" value="personal"` +
-        `${tipoNota === "personal" ? " checked" : ""}` +
-        ` onchange="ponerTipoNota('personal')"> Personal — para:</label>` +
-      (tipoNota === "personal"
-        ? `<select id="nota-para" onchange="ponerParaNota(this.value)">` +
-          `<option value=""${para === "" ? " selected" : ""}>` +
-          `— elige el puesto —</option>` +
-          opc("tienda", "Tienda") + opc("coordinacion", "Coordinación") +
-          opc("gerencia", "Jefa") + `</select>`
-        : "") +
-    `</div>` +
-    `<div class="fila">` +
-      `<button class="btn-add" type="button" onclick="guardarNota()">Guardar</button>` +
-      (tipoNota === "personal" && para === ""
-        ? `<span class="pista aviso-falta">Elige el puesto: sin destinatario no se` +
-          ` guarda</span>`
-        : `<span class="pista">${tipoNota === "personal"
-            ? "Solo lo verá ese puesto" : "Lo verá todo el mundo"}</span>`) +
-    `</div></div>`;
+/* las que están sin tickar: la más antigua primero (lleva más esperando) */
+function notasPendientesTipo(tipo){
+  return notasDeTipo(tipo).filter(n => !n.hecha)
+    .sort((a, b) => String(a.fecha || "").localeCompare(String(b.fecha || "")));
 }
-
-/* Una fila: la casilla grande a la izquierda, el texto, y el origen a la
-   derecha en pequeño. Las hechas van tachadas. */
-function filaNota(x){
-  const n = x.n, hecha = n.hecha === true;
-  let meta = (n.tipo === "personal")
-    ? "personal · " + (NOMBRE_DE_PUESTO[n.para] || "sin puesto")
-    : "general";
-  /* la Jefa ve de quién es cada una */
-  if(quien && quien.puesto === "gerencia"){
-    meta += " · la escribió " + (nombreDe(n.quien) || "alguien");
-  }
-  return `<div class="nota-fila${hecha ? " hecha" : ""}">` +
-    `<button class="nota-caja" type="button" data-nota="${n.id}" ` +
-      `title="${hecha ? "Destickear" : "Tickear"}" aria-pressed="${hecha}" ` +
-      `onclick="tickNota('${n.id}')">✓</button>` +
-    `<span class="nota-cuerpo">` +
-      `<span class="nota-texto">${escapaTexto(n.texto)}</span>` +
-      `<span class="nota-meta">${escapaTexto(meta)}</span></span>` +
-    (x.origen ? `<span class="nota-origen">${escapaTexto(x.origen)}</span>` : "") +
-    (notaBorable(n)
-      ? `<button class="nota-x" type="button" title="Borrar" ` +
-        `onclick="borrarNota('${n.id}')">✕</button>`
-      : "") +
-    `</div>`;
+/* el histórico: la más reciente primero (la última que se tickeó, arriba) */
+function notasHechasTipo(tipo){
+  return notasDeTipo(tipo).filter(n => n.hecha)
+    .sort((a, b) => String(b.fHecha || b.fecha || "")
+      .localeCompare(String(a.fHecha || a.fecha || "")));
 }
-
-function escribirNota(){
+function fechaCorta(f){
+  const s = String(f || "");
+  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(s)) return "—";
+  return s.slice(8, 10) + "/" + s.slice(5, 7);
+}
+function abrirNotasTipo(t){
+  notasTipo = (t === "personal") ? "personal" : "general";
+  notasVista = ""; formNota = false; textoNota = ""; paraNota = "";
+  if(notasTipo === "personal" && quien && quien.puesto !== "gerencia") paraNota = quien.puesto;
+  pinta();
+}
+function volverNotas(){
+  notasTipo = ""; notasVista = ""; formNota = false; textoNota = "";
+  pinta();
+}
+function verNotas(v){
+  notasVista = (notasVista === v) ? "" : v;
+  formNota = false;
+  pinta();
+}
+function crearNota(){
   formNota = !formNota;
   if(!formNota) textoNota = "";
+  if(formNota && notasTipo === "personal" && !paraNota && quien && quien.puesto !== "gerencia"){
+    paraNota = quien.puesto;
+  }
   pinta();
   if(formNota){
     const i = document.getElementById("nota-txt");
@@ -4078,17 +4040,104 @@ function escribirNota(){
   }
 }
 
-function ponerTipoNota(t){
-  tipoNota = (t === "personal") ? "personal" : "general";
-  /* los demás puestos empiezan por el suyo; la Jefa tiene que elegir */
-  if(tipoNota === "personal" && !paraNota && quien && quien.puesto !== "gerencia"){
-    paraNota = quien.puesto;
+function bloqueNotas(){
+  if(!notasTipo) return bloqueElegirNotas();
+  const tipo = notasTipo;
+  const nombre = tipo === "personal" ? "Personal" : "General";
+  const pend = notasPendientesTipo(tipo);
+  const hechas = notasHechasTipo(tipo);
+  let html = `<h2 class="bloque">Notas · ${nombre}` +
+    `<small>${pend.length ? pend.length + " sin hacer" : "nada pendiente"}` +
+    `${hechas.length ? " · " + hechas.length + " en el histórico" : ""}</small></h2>`;
+  html += `<div class="notas-barra">
+      <button class="btn-add-2" type="button" onclick="volverNotas()">◀ Personal / General</button>
+      <button class="btn-add" type="button" onclick="crearNota()">${formNota ? "Cancelar" : "＋ Crear nota"}</button>
+      <button class="btn-add-2" type="button" onclick="verNotas('ver')">Ver notas (${pend.length})</button>
+      <button class="btn-add-2" type="button" onclick="verNotas('historico')">Histórico (${hechas.length})</button>
+    </div>`;
+  if(formNota) html += formNotaHtml();
+  if(notasVista === "ver"){
+    html += pend.length
+      ? `<div class="notas-lista">` + pend.map(n => filaNota(n, false)).join("") + `</div>`
+      : `<div class="lista"><div class="aviso-item">No hay notas sin hacer.</div></div>`;
+  } else if(notasVista === "historico"){
+    html += hechas.length
+      ? `<div class="notas-lista">` + hechas.map(n => filaNota(n, true)).join("") + `</div>`
+      : `<div class="lista"><div class="aviso-item">Todavía no hay nada en el histórico.</div></div>`;
+  } else if(!formNota){
+    html += `<div class="lista"><p class="pista" style="padding:14px">` +
+      `«Ver notas» enseña las que están sin hacer, con la fecha en que se pusieron. ` +
+      `«Histórico», las que ya se hicieron y cuándo.</p></div>`;
   }
-  pinta();
-  const i = document.getElementById("nota-txt");
-  if(i){ i.focus(); i.selectionStart = i.selectionEnd = i.value.length; }
+  return html;
 }
 
+function bloqueElegirNotas(){
+  const p = notasPendientesTipo("personal"), g = notasPendientesTipo("general");
+  return `<h2 class="bloque">Notas<small>¿de quién?</small></h2>` +
+    `<div class="notas-barra">
+      <button class="btn-add-2" type="button" onclick="abrirNotasTipo('personal')">
+        Personal${p.length ? " (" + p.length + ")" : ""}</button>
+      <button class="btn-add-2" type="button" onclick="abrirNotasTipo('general')">
+        General${g.length ? " (" + g.length + ")" : ""}</button>
+    </div>
+    <div class="lista"><p class="pista" style="padding:14px">
+      <b>Personal</b>: la ve solo el puesto al que va. <b>General</b>: la ve todo el mundo.
+    </p></div>`;
+}
+
+/* El formulario: el tipo ya se ha elegido antes (personal o general) */
+function formNotaHtml(){
+  const esJefa = !!(quien && quien.puesto === "gerencia");
+  const para = paraNota || (esJefa ? "" : (quien ? quien.puesto : ""));
+  return `<div class="nota-form">` +
+    `<input type="text" id="nota-txt" maxlength="500" autocomplete="off" ` +
+      `placeholder="Escribe la nota…" value="${escapaTexto(textoNota)}" ` +
+      `oninput="textoNota=this.value">` +
+    (notasTipo === "personal" && esJefa
+      ? `<div class="fila"><span class="pista">¿Para qué puesto?</span>` +
+        `<select id="nota-para" onchange="ponerParaNota(this.value)">` +
+          `<option value="">Elige el puesto…</option>` +
+          `<option value="tienda"${para === "tienda" ? " selected" : ""}>Tienda</option>` +
+          `<option value="coordinacion"${para === "coordinacion" ? " selected" : ""}>Coordinación</option>` +
+        `</select></div>`
+      : "") +
+    `<div class="fila">` +
+      `<button class="btn-add" type="button" onclick="guardarNota()">Guardar la nota</button>` +
+      `<span class="pista">${notasTipo === "personal"
+        ? "Solo la verá el puesto al que va" : "La verá todo el mundo"}</span>` +
+    `</div></div>`;
+}
+
+/* una nota en la lista: delante la fecha · después el texto y los datos.
+   En el histórico, la fecha de creación y la de tickeo. */
+function filaNota(n, esHistorico){
+  const hecha = n.hecha === true;
+  const fecha = fechaCorta(n.fecha);
+  let meta = (n.tipo === "personal")
+    ? "personal · " + (NOMBRE_DE_PUESTO[n.para] || "sin puesto")
+    : "general";
+  if(quien && quien.puesto === "gerencia" && n.quien){
+    meta += " · la escribió " + (nombreDe(n.quien) || "alguien");
+  }
+  if(esHistorico){
+    meta = "tickada el " + fechaCorta(n.fHecha) +
+      (n.qHecha ? " por " + (nombreDe(n.qHecha) || "") : "") + " · " + meta;
+  }
+  return `<div class="nota-fila${hecha ? " hecha" : ""}">` +
+    `<span class="nota-fecha">${esHistorico ? fecha + " → " + fechaCorta(n.fHecha) : fecha}</span>` +
+    (esHistorico ? "" :
+      `<button class="nota-caja" type="button" data-nota="${n.id}" title="Tickear" ` +
+      `aria-pressed="false" onclick="tickNota('${n.id}')">✓</button>`) +
+    `<span class="nota-cuerpo">` +
+      `<span class="nota-texto">${escapaTexto(n.texto)}</span>` +
+      `<span class="nota-meta">${escapaTexto(meta)}</span></span>` +
+    (notaBorable(n) && !esHistorico
+      ? `<button class="nota-x" type="button" title="Borrar" ` +
+        `onclick="borrarNota('${n.id}')">✕</button>`
+      : "") +
+    `</div>`;
+}
 function ponerParaNota(v){
   paraNota = String(v || "");
 }
@@ -4097,7 +4146,7 @@ async function guardarNota(){
   const inp = document.getElementById("nota-txt");
   const texto = String((inp ? inp.value : textoNota) || "").trim();
   if(!texto){ ponerSync("error", "La nota está vacía"); return; }
-  const tipo = tipoNota === "personal" ? "personal" : "general";
+  const tipo = notasTipo === "personal" ? "personal" : "general";
   let para = null;
   if(tipo === "personal"){
     const sel = document.getElementById("nota-para");
@@ -4120,7 +4169,8 @@ async function guardarNota(){
     const d = await r.json();
     if(!r.ok || !d.ok) throw new Error((d && d.error) || ("HTTP " + r.status));
     notas = Array.isArray(d.notas) ? d.notas : notas;
-    textoNota = ""; paraNota = ""; tipoNota = "general"; formNota = false;
+    textoNota = ""; paraNota = ""; formNota = false;
+    notasVista = "ver";   /* que se vea la que acaba de entrar */
     ponerSync("ok", "Nota guardada");
   }catch(e){
     ponerSync("error", "No se pudo guardar la nota");

@@ -88,7 +88,9 @@ function normalizaNotas(x) {
       hecha: n.hecha === true,
       hora: String(n.hora || n.h || '').slice(0, 5),
       qHecha: n.qHecha ? String(n.qHecha).slice(0, 20) : undefined,
-      hHecha: n.hHecha ? String(n.hHecha).slice(0, 5) : undefined
+      hHecha: n.hHecha ? String(n.hHecha).slice(0, 5) : undefined,
+      /* el DÍA en que se tickeó: lo pide el histórico (D-317) */
+      fHecha: /^\d{4}-\d{2}-\d{2}$/.test(String(n.fHecha || '')) ? String(n.fHecha) : undefined
     });
   };
   if (Array.isArray(x)) {
@@ -919,8 +921,9 @@ function crearManejador(opciones) {
       const querer = (cuerpo && typeof cuerpo.hecha === 'boolean')
         ? cuerpo.hecha === true : !n.hecha;
       n.hecha = querer;
-      if (querer) { n.qHecha = marca || null; n.hHecha = hora; }
-      else { delete n.qHecha; delete n.hHecha; }
+      /* también el DÍA en que se tickeó: hace falta para el histórico (D-317) */
+      if (querer) { n.qHecha = marca || null; n.hHecha = hora; n.fHecha = hoyISO(zona); }
+      else { delete n.qHecha; delete n.hHecha; delete n.fHecha; }
       estado.notas = lista;
       const podado = podar(estado, zona);
       await escribir(podado);

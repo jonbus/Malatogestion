@@ -92,66 +92,46 @@ try {
   const est = await fetch(PAGINA + 'api/estado').then(r => r.json());
   versionAntes = est.version;
   const visibles = (est.notas || []).filter(n => n.tipo !== 'personal' || n.para === 'coordinacion');
-  const esperadasEn = f => visibles.filter(n => n.fecha === f || (n.fecha < f && !n.hecha));
-  const mananaISO = (() => {
-    const d = new Date(est.dia + 'T12:00:00'); d.setDate(d.getDate() + 1);
-    return d.toLocaleDateString('en-CA');
-  })();
-  const esperadoHoy = esperadasEn(est.dia).map(n => n.id);
-  const esperadoManana = esperadasEn(mananaISO).map(n => n.id);
-  arrastrada = esperadasEn(est.dia).find(n => n.fecha < est.dia) || null;
+  const esDe = (n, tipo) => (tipo === 'personal' ? n.tipo === 'personal' : n.tipo !== 'personal');
+  salida.esperadoPendGeneral = visibles.filter(n => !n.hecha && esDe(n, 'general')).length;
+  salida.esperadoPendPersonal = visibles.filter(n => !n.hecha && esDe(n, 'personal')).length;
+  salida.esperadoHistGeneral = visibles.filter(n => n.hecha && esDe(n, 'general')).length;
 
-  /* 1 · entrar como coordinación 2 y abrir el calendario, SIN fichar */
-  for (let i = 0; i < 40; i++) {
-    if (await evaluar(`typeof cargar === 'function'`)) break;
-    await espera(250);
-  }
+  /* 1 · Notas: primero Personal o General; y dentro, los tres botones (D-317) */
   const res = await evaluar(`(async () => {
     const r = {};
-    const ids = () => [...document.querySelectorAll('.nota-fila')]
-      .map(f => ((f.querySelector('.nota-caja') || {}).dataset || {}).nota || '');
+    const espera = ms => new Promise(ok => setTimeout(ok, ms));
+    const boton = re => [...document.querySelectorAll('#cuerpo button')]
+        .find(b => re.test((b.textContent || '').trim()));
     quien = { puesto: 'coordinacion', numero: 2, id: 'co2' };
     document.getElementById('login').hidden = true;
     document.getElementById('app').hidden = false;
-    await cargar();                       /* leer /api/estado: no escribe nada */
+    await cargar();
     r.notasEnApi = (notas || []).length;
-    r.version = (typeof VERSION !== 'undefined') ? VERSION : '';
-    tab = 'calendario';
-    fechaSel = DIA;
-    pinta();
-    const botones = [...document.querySelectorAll('#cuerpo button')];
-    const b = botones.find(x => /Notas/.test(x.textContent || ''));
-    if (!b) return Object.assign(r, { error: 'no sale el botón Notas' });
-    b.click();                            /* el botón, no la función */
-    await new Promise(ok => setTimeout(ok, 300));
-    const h = document.getElementById('cuerpo').innerHTML;
-    r.bloque = /Notas ·/.test(h);
-    r.titulo = (h.match(/Notas · [^<]+/) || [''])[0];
-    r.ids = ids();
-    r.casillas = document.querySelectorAll('.nota-caja').length;
-    r.conOrigen = [...document.querySelectorAll('.nota-fila')]
-      .filter(f => f.querySelector('.nota-origen'))
-      .map(f => (f.querySelector('.nota-caja') || {}).dataset.nota);
+    tab = 'calendario'; fechaSel = DIA; calBloque = 'notas';
+    notasTipo = ''; notasVista = ''; formNota = false; pinta(); await espera(300);
+    r.dosOpciones = !!(boton(/^Personal/) && boton(/^General/));
+    if (boton(/^General/)) { boton(/^General/).click(); await espera(300); }
+    r.tresBotones = ['Crear nota', 'Ver notas', 'Histórico'].every(t => !!boton(new RegExp(t)));
+    if (boton(/Ver notas/)) { boton(/Ver notas/).click(); await espera(300); }
+    r.pendientes = document.querySelectorAll('#cuerpo .nota-fila').length;
+    r.conFechaDelante = [...document.querySelectorAll('#cuerpo .nota-fila')]
+      .every(f => !!f.querySelector('.nota-fecha'));
+    if (boton(/Histórico/)) { boton(/Histórico/).click(); await espera(300); }
+    r.historicas = document.querySelectorAll('#cuerpo .nota-fila').length;
+    r.historicoConFechas = [...document.querySelectorAll('#cuerpo .nota-fila')]
+      .every(f => /→/.test(((f.querySelector('.nota-fecha') || {}).textContent || '')));
+    if (boton(/Personal \\/ General/)) { boton(/Personal \\/ General/).click(); await espera(300); }
+    if (boton(/^Personal/)) { boton(/^Personal/).click(); await espera(300); }
+    if (boton(/Ver notas/)) { boton(/Ver notas/).click(); await espera(300); }
+    r.personalPendientes = document.querySelectorAll('#cuerpo .nota-fila').length;
+    r.todasPersonales = [...document.querySelectorAll('#cuerpo .nota-fila')]
+      .every(f => /personal/.test(f.textContent || ''));
+    notasTipo = ''; notasVista = ''; calBloque = ''; pinta();
     r.errores = window.__errores || [];
     return r;
   })()`);
   salida = Object.assign(salida, res);
-  salida.esperadoHoy = esperadoHoy;
-  salida.esperadoManana = esperadoManana;
-
-  /* 2 · mañana: las pendientes de hoy siguen ahí */
-  const manana = await evaluar(`(async () => {
-    const d = new Date(fechaSel + 'T12:00:00'); d.setDate(d.getDate() + 1);
-    const M = d.toLocaleDateString('en-CA');
-    const r = {};
-    fechaSel = M; pinta();
-    const h = document.getElementById('cuerpo').innerHTML;
-    r.bloqueManana = /Notas ·/.test(h);
-    r.ids = [...document.querySelectorAll('.nota-fila')]
-      .map(f => ((f.querySelector('.nota-caja') || {}).dataset || {}).nota || '');
-    return r;
-  })()`);
-  salida.manana = manana;
 
   /* 3 · el alta de un encargo con varios productos, SIN guardar nada */
   const enc = await evaluar(`(async () => {
@@ -401,21 +381,20 @@ const mismo = (a, b) => Array.isArray(a) && Array.isArray(b) &&
 if (salida.excepcion) fallos.push('excepción: ' + salida.excepcion);
 if (salida.versionEstado !== versionAntes) fallos.push('la prueba ha escrito en el estado');
 if (salida.puertaPuesta !== true) fallos.push('la puerta con contraseña no sale');
-if (salida.bloque !== true) fallos.push('no sale el bloque Notas');
-if (!salida.ids) fallos.push('no se pudieron leer las notas de la pantalla');
-else {
-  if (!mismo(salida.ids, salida.esperadoHoy)) {
-    fallos.push(`las notas de hoy no son las que toca (${salida.ids.length} en pantalla, ${salida.esperadoHoy.length} según los datos)`);
-  }
-  if (salida.casillas !== salida.ids.length) fallos.push('faltan casillas');
-  if (arrastrada && !(salida.conOrigen || []).includes(arrastrada.id)) {
-    fallos.push('la nota arrastrada no lleva su etiqueta de origen');
-  }
+if (salida.dosOpciones !== true) fallos.push('Notas no ofrece Personal y General');
+if (salida.tresBotones !== true) fallos.push('faltan los botones Crear / Ver / Historico');
+if (salida.pendientes !== salida.esperadoPendGeneral) {
+  fallos.push(`Ver notas no trae las generales pendientes (${salida.pendientes} de ${salida.esperadoPendGeneral})`);
 }
-if (!salida.manana || salida.manana.bloqueManana !== true) fallos.push('mañana no sale el bloque');
-if (!salida.manana || !mismo(salida.manana.ids, salida.esperadoManana)) {
-  fallos.push('mañana no salen las notas que toca');
+if (salida.conFechaDelante !== true) fallos.push('las notas no llevan la fecha delante');
+if (salida.historicas !== salida.esperadoHistGeneral) {
+  fallos.push(`el historico no trae las generales hechas (${salida.historicas} de ${salida.esperadoHistGeneral})`);
 }
+if (salida.historicoConFechas !== true) fallos.push('el historico no ensena las dos fechas');
+if (salida.personalPendientes !== salida.esperadoPendPersonal) {
+  fallos.push(`Ver notas no trae las personales pendientes (${salida.personalPendientes} de ${salida.esperadoPendPersonal})`);
+}
+if (salida.todasPersonales !== true) fallos.push('en Personal sale alguna que no es personal');
 if (!salida.encargos || salida.encargos.error) fallos.push('encargos: ' + (salida.encargos && salida.encargos.error || 'no se pudo abrir'));
 if (salida.encargos && salida.encargos.lineas !== 1) fallos.push('el formulario no empieza con un producto');
 if (salida.encargos && salida.encargos.lineasConDos !== 2) fallos.push('«+ otro producto» no añade la segunda línea');

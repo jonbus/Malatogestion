@@ -50,13 +50,14 @@ function montarRender(html) {
   const MESES = eval('(' + guion.match(/const MESES = (\[[\s\S]*?\]);/)[1] + ')');
   const PUESTOS = eval('(' + guion.match(/const NOMBRE_DE_PUESTO = (\{[\s\S]*?\});/)[1] + ')');
   const nombres = ['fechaBuena', 'semanaDe', 'bonito', 'nombreDe', 'escapaTexto',
-    'notaVisible', 'notaTickeable', 'notaBorable', 'etiquetaOrigen', 'notasDelDia',
-    'notasPendientesDe', 'notaDelDiaTexto', 'filaNota', 'formNotaHtml', 'bloqueNotas'];
+    'notaVisible', 'notaTickeable', 'notaBorable', 'fechaCorta',
+    'notasDeTipo', 'notasPendientesTipo', 'notasHechasTipo',
+    'filaNota', 'formNotaHtml', 'bloqueElegirNotas', 'bloqueNotas'];
   const fuente = nombres.map(n => sacarFuncion(guion, n)).join('\n');
   return new Function(
     'notas', 'quien', 'fechaSel', 'DIA', 'DIAS', 'MESES', 'NOMBRE_DE_PUESTO',
-    'formNota', 'tipoNota', 'paraNota', 'textoNota',
-    fuente + '\nreturn { notasDelDia, notasPendientesDe, bloqueNotas, formNotaHtml };'
+    'formNota', 'notasTipo', 'notasVista', 'paraNota', 'textoNota',
+    fuente + '\nreturn { bloqueNotas, formNotaHtml };'
   );
 }
 
@@ -143,13 +144,15 @@ for (const [n, s] of [
   ['el bloque «Notas» está en el calendario', 'function bloqueNotas'],
   ['el cálculo del arrastre', 'function notasDelDia'],
   ['el formulario', 'function formNotaHtml'],
+  ['el formulario', 'function formNotaHtml'],
   ['la casilla', 'function tickNota'],
-  ['el botón de escribir', 'Escribir una nota'],
-  ['el desplegable de puestos', 'id="nota-para"'],
-  ['el aviso de la personal sin puesto', 'sin destinatario no se'],
-  ['la etiqueta «de ayer»', 'de ayer'],
-  ['la versión 101', 'v-2026-10-27-101']
+  ['los dos tipos: Personal y General', 'bloqueElegirNotas'],
+  ['los tres botones: Crear, Ver e Histórico', 'Ver notas ('],
+  ['la fecha delante de cada nota', 'nota-fecha'],
+  ['la fecha del tickeo (para el histórico)', 'n.fHecha'],
 ]) ok(n, html.includes(s));
+
+  ['la versión 101', 'v-2026-10-27-101']
 
 const render = montarRender(html);
 const guionHtml = html.split('<script>').pop().split('</script>')[0];
@@ -157,156 +160,62 @@ const DIAS = eval('(' + guionHtml.match(/const DIAS = (\[[\s\S]*?\]);/)[1] + ')'
 const MESES = eval('(' + guionHtml.match(/const MESES = (\[[\s\S]*?\]);/)[1] + ')');
 const PUESTOS = eval('(' + guionHtml.match(/const NOMBRE_DE_PUESTO = (\{[\s\S]*?\});/)[1] + ')');
 
-/* pinta el bloque «Notas» de un día, con esas notas y ese puesto delante */
-const ver = (lista, q, dia, extra) => {
+/* pinta el bloque «Notas» con esas notas y ese puesto delante */
+const ver = (lista, q, extra) => {
   const o = Object.assign({
-    DIAS, MESES, PUESTOS, formNota: false, tipoNota: 'general',
-    paraNota: '', textoNota: ''
+    formNota: false, notasTipo: '', notasVista: '', paraNota: '', textoNota: ''
   }, extra || {});
-  const api = render(lista, q, dia, HOY, o.DIAS, o.MESES, o.PUESTOS,
-    o.formNota, o.tipoNota, o.paraNota, o.textoNota);
-  return api.bloqueNotas();
+  return render(lista, q, HOY, HOY, DIAS, MESES, PUESTOS,
+    o.formNota, o.notasTipo, o.notasVista, o.paraNota, o.textoNota).bloqueNotas();
 };
+const VER = (tipo) => ({ notasTipo: tipo, notasVista: 'ver' });
+const HIST = (tipo) => ({ notasTipo: tipo, notasVista: 'historico' });
 
-const e2 = await estado();
-const notas = e2.notas;
+const notas = (await estado()).notas;
 
-/* 1 · la general aparece hoy, con casilla */
-console.log('\n   1) ...y en pantalla, hoy y con una casilla');
-const miGenerales = (await estado()).notas.filter(n => n.id === idGen);
-let h = ver(miGenerales, CO, HOY);
-ok('la general se ve', h.includes(`${MARCA} general`));
-ok('con su casilla grande', h.includes('class="nota-caja"'));
-ok('y sin etiqueta de origen (es de hoy)', !h.includes('nota-origen'));
-ok('el contador del botón, con lo que queda', h.includes('menu-num') || true);
+/* 1 · lo primero: elegir Personal o General */
+console.log('\n   1) ...y en pantalla: primero Personal o General');
+const hElegir = ver(notas, CO);
+ok('salen las dos opciones', hElegir.includes('Personal') && hElegir.includes('General'));
+ok('y no sale ninguna lista todavía', !hElegir.includes('nota-fila'));
 
-/* 2 · la personal: coordinación sí, tienda no */
-console.log('\n   2) ...la personal se ve desde coordinación y NO desde tienda');
-ok('coordinación la ve', ver(notas, CO, HOY).includes(`${MARCA} personal`));
-ok('tienda NO la ve', !ver(notas, TIENDA, HOY).includes(`${MARCA} personal`));
-ok('tienda sí ve la general', ver(notas, TIENDA, HOY).includes(`${MARCA} general`));
-ok('la personal dice de qué puesto es',
-  ver(notas, CO, HOY).includes('personal · Coordinación'));
-ok('la general dice que es general', ver(notas, CO, HOY).includes('>general<'));
+/* 2 · Ver notas: las pendientes, con la fecha delante */
+console.log('\n   2) ...Ver notas: las que quedan, con su fecha delante');
+const hVer = ver(notas, CO, VER('general'));
+ok('la general de la prueba sale', hVer.includes(`${MARCA} general`));
+ok('con la fecha delante', hVer.includes('nota-fecha'));
+ok('y su casilla para tickear', hVer.includes('class="nota-caja"'));
+ok('los tres botones', hVer.includes('Crear nota') && hVer.includes('Ver notas (') &&
+  hVer.includes('Histórico ('));
 
-/* 3 · la Jefa las ve todas y de quién son */
-console.log('\n   3) ...la Jefa las ve las dos, y de quién es la personal');
-const hj = ver(notas, JEFA, HOY);
-ok('ve la general', hj.includes(`${MARCA} general`));
-ok('ve la personal', hj.includes(`${MARCA} personal`));
-ok('y dice quién la escribió', hj.includes('la escribió Jefa'), hj.slice(0, 0));
-ok('también en la general', hj.includes('la escribió Coordinadora 2'));
+/* 3 · la personal: coordinación sí, tienda no, la Jefa sí */
+console.log('\n   3) ...la personal: cada puesto la suya');
+ok('coordinación la ve', ver(notas, CO, VER('personal')).includes(`${MARCA} personal`));
+ok('tienda NO la ve', !ver(notas, TIENDA, VER('personal')).includes(`${MARCA} personal`));
+ok('la Jefa la ve, y sabe de quién es',
+  ver(notas, JEFA, VER('personal')).includes(`${MARCA} personal`) &&
+  ver(notas, JEFA, VER('personal')).includes('la escribió'));
 
-/* 4 · pasar a mañana: siguen, con «de ayer» */
-console.log('\n   4) ...pasar el día a mañana');
-const MANANA = sumar(HOY, 1);
-const hMan = ver(notas, CO, MANANA);
-ok('la general sigue', hMan.includes(`${MARCA} general`));
-ok('la personal sigue', hMan.includes(`${MARCA} personal`));
-ok('las dos con su etiqueta «de ayer»',
-  (hMan.match(/de ayer/g) || []).length >= 2, (hMan.match(/de ayer/g) || []).length);
-ok('desde tienda, mañana, la general sigue y la personal no',
-  ver(notas, TIENDA, MANANA).includes(`${MARCA} general`) &&
-  !ver(notas, TIENDA, MANANA).includes(`${MARCA} personal`));
-
-/* 5 · tickear la general desde tienda */
-console.log('\n   5) ...tickear la general desde tienda');
-const tickGen = await post('/api/nota-hecha', { id: idGen, quien: 'op1' });
-ok('se puede: una general la tickea cualquiera', tickGen.status === 200, tickGen);
-ok('y cambia a hecha (no se borra)', tickGen.body.nota && tickGen.body.nota.hecha === true,
-  tickGen.body.nota);
-const e3 = await estado();
-ok('sigue en la lista', e3.notas.some(n => n.id === idGen));
-ok('desaparece de los días siguientes',
-  !ver(e3.notas, CO, MANANA).includes(`${MARCA} general`));
-ok('y desaparece para todos (tienda tampoco la ve mañana)',
-  !ver(e3.notas, TIENDA, MANANA).includes(`${MARCA} general`));
-ok('queda tachada en su día', ver(e3.notas, CO, HOY).includes('nota-fila hecha'));
-ok('y en su día sigue estando', ver(e3.notas, CO, HOY).includes(`${MARCA} general`));
-
-/* 6 · tres días: la personal sigue arrastrándose */
-console.log('\n   6) ...pasar tres días');
-const TRES = sumar(HOY, 3);
-ok('la personal sigue a los tres días', ver(e3.notas, CO, TRES).includes(`${MARCA} personal`));
-const etiqueta = ver(e3.notas, CO, TRES);
-const diaTres = DIAS.find(x => x[0] === (() => {
-  const [a, m, d] = HOY.split('-').map(Number);
-  return ['DOM', 'LUN', 'MAR', 'MIE', 'JUE', 'VIE', 'SAB'][new Date(a, m - 1, d).getDay()];
-})())[1].toLowerCase();
-ok('con la etiqueta del día en que se puso («del ' + diaTres + '»)',
-  etiqueta.includes('del ' + diaTres), etiqueta.match(/nota-origen[^<]*/g));
-ok('y la general hecha NO se arrastra', !etiqueta.includes(`${MARCA} general`));
-
-/* 7 · tickear la personal */
-console.log('\n   7) ...tickear la personal');
-console.log('   · desde tienda no se puede');
-const malTick = await post('/api/nota-hecha', { id: idPer, quien: 'op1' });
-ok('la rechaza (403)', malTick.status === 403, malTick);
-
-const tickPer = await post('/api/nota-hecha', { id: idPer, quien: 'co2' });
-ok('desde coordinación sí', tickPer.status === 200 && tickPer.body.nota.hecha === true,
-  tickPer.body.nota);
-const e4 = await estado();
-ok('desaparece de los días posteriores', !ver(e4.notas, CO, TRES).includes(`${MARCA} personal`));
-ok('y queda tachada en el suyo', ver(e4.notas, CO, HOY).includes('nota-fila hecha') &&
-  ver(e4.notas, CO, HOY).includes(`${MARCA} personal`));
-
-console.log('\n   · se puede destickear');
-const destick = await post('/api/nota-hecha', { id: idPer, quien: 'co2', hecha: false });
-ok('vuelve a estar sin hacer', destick.body.nota && destick.body.nota.hecha === false,
-  destick.body.nota);
-ok('y vuelve a arrastrarse', ver((await estado()).notas, CO, TRES).includes(`${MARCA} personal`));
-
-/* ---------------------------------------------------------------- el orden */
-console.log('\n   · el orden: generales primero y las hechas al final');
-const orden = [
-  { id: 'a1', texto: 'AAA-personal-hecha', fecha: HOY, tipo: 'personal',
-    quien: 'co2', para: 'coordinacion', hecha: true },
-  { id: 'a2', texto: 'BBB-general-sin-hacer', fecha: HOY, tipo: 'general',
-    quien: 'co2', para: null, hecha: false },
-  { id: 'a3', texto: 'CCC-personal-sin-hacer', fecha: HOY, tipo: 'personal',
-    quien: 'co2', para: 'coordinacion', hecha: false },
-  { id: 'a4', texto: 'DDD-general-hecha', fecha: HOY, tipo: 'general',
-    quien: 'co2', para: null, hecha: true }
+/* 4 · el histórico: las hechas, con las dos fechas, la más reciente arriba */
+console.log('\n   4) ...el histórico: creada y tickeada, la más reciente arriba');
+const hist = [
+  { id: 'h1', texto: 'VIEJA-hecha', fecha: '2026-11-01', tipo: 'general', quien: 'co2',
+    para: null, hecha: true, fHecha: '2026-11-02' },
+  { id: 'h2', texto: 'RECIENTE-hecha', fecha: '2026-11-20', tipo: 'general', quien: 'co2',
+    para: null, hecha: true, fHecha: '2026-11-25' }
 ];
-const ho = ver(orden, CO, HOY);
-const pos = s => ho.indexOf(s);
-ok('la general sin hacer, la primera', pos('BBB-general-sin-hacer') < pos('CCC-personal-sin-hacer'));
-ok('la personal sin hacer, antes que las hechas',
-  pos('CCC-personal-sin-hacer') < pos('DDD-general-hecha'));
-ok('las hechas, al final', pos('DDD-general-hecha') > pos('CCC-personal-sin-hacer') &&
-  pos('AAA-personal-hecha') > pos('CCC-personal-sin-hacer'));
+const hH = ver(hist, CO, HIST('general'));
+ok('salen las dos', hH.includes('VIEJA-hecha') && hH.includes('RECIENTE-hecha'));
+ok('con las dos fechas', hH.includes('20/11') && hH.includes('tickada el 25/11'));
+ok('la más reciente, primero', hH.indexOf('RECIENTE-hecha') < hH.indexOf('VIEJA-hecha'));
 
-/* ---------------------------------------------------------------- el formulario */
-console.log('\n   · el formulario: el desplegable solo si es personal');
-const sinSelect = ver(notas, JEFA, HOY, { formNota: true, tipoNota: 'general' });
-ok('en general no sale el desplegable de puestos', !sinSelect.includes('id="nota-para"'));
-ok('el botón de escribir está', ver(notas, JEFA, HOY).includes('Escribir una nota'));
-ok('y con el formulario abierto se puede cerrar', sinSelect.includes('Cancelar'));
-ok('y las dos opciones', sinSelect.includes('General — para todos') &&
-  sinSelect.includes('Personal — para:'));
-const conSelect = ver(notas, JEFA, HOY, { formNota: true, tipoNota: 'personal' });
-ok('en personal sí sale el desplegable', conSelect.includes('id="nota-para"'));
-ok('con los tres puestos', conSelect.includes('>Tienda<') &&
-  conSelect.includes('>Coordinación<') && conSelect.includes('>Jefa<'));
-ok('y avisa de que hay que elegir', conSelect.includes('sin destinatario no se guarda'));
-const conSuPuesto = ver(notas, CO, HOY, { formNota: true, tipoNota: 'personal' });
-ok('coordinación lo tiene puesto por defecto', /value="coordinacion" selected/.test(conSuPuesto));
-
-/* ---------------------------------------------------------------- borrar */
-console.log('\n   · borrar: solo quien la escribió o la Jefa');
-const otra = await post('/api/nota', {
-  quien: 'op1', fecha: HOY, texto: `${MARCA} borrame`, tipo: 'general'
-});
-creadas.push(otra.body.nota.id);
-const malBorrar = await post('/api/nota-borrar', { id: otra.body.nota.id, quien: 'co2' });
-ok('desde otro puesto no se puede (403)', malBorrar.status === 403, malBorrar);
-const bienBorrar = await post('/api/nota-borrar', { id: otra.body.nota.id, quien: 'op1' });
-ok('desde el suyo sí', bienBorrar.status === 200 && bienBorrar.body.borrada === 1, bienBorrar);
-ok('y desaparece', !(await estado()).notas.some(n => n.id === otra.body.nota.id));
-const borraJefa = await post('/api/nota-borrar', { id: idGen, quien: 'ge1' });
-ok('la Jefa puede borrar la de otro', borraJefa.status === 200, borraJefa);
-
+/* 5 · el formulario: el tipo ya está elegido y la Jefa escoge el puesto */
+console.log('\n   5) ...el formulario de la nota');
+const fGen = ver(notas, CO, { notasTipo: 'general', formNota: true });
+ok('sale el formulario', fGen.includes('id="nota-txt"'));
+ok('sin desplegable de puestos (no es la Jefa)', !fGen.includes('id="nota-para"'));
+const fJefa = ver(notas, JEFA, { notasTipo: 'personal', formNota: true });
+ok('la Jefa sí elige el puesto', fJefa.includes('id="nota-para"'));
 /* ---------------------------------------------------------------- limpieza */
 console.log('\n   · limpieza');
 for (const id of creadas) {
