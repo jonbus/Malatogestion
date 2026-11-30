@@ -149,11 +149,11 @@
   .lab-dia span{font-size:8.5px;line-height:1.1;text-align:center;font-weight:700}
   .lab-dia.fuera{opacity:.3}
   .lab-dia.es-hoy{outline:2px solid #1E9A45;outline-offset:1px}
-  .tipo-manana{background:#EAF7EE;border-color:#BFE3CB;color:#14532D}
-  .tipo-tarde{background:#E8F2FA;border-color:#BBD8EA;color:#0F3F55}
-  .tipo-finde{background:#FFF4E0;border-color:#F0D9AE;color:#7A4A00}
-  .tipo-libre{background:#F2F1EC;border-color:#E4E2DB;color:#8A938F}
-  .tipo-vac{background:#FDE8E6;border-color:#EFC4BF;color:#8E1B1B}
+  .tipo-manana{background:#86D9A6;border-color:#3FAE72;color:#0B3A21}
+  .tipo-tarde{background:#86C5EE;border-color:#3E93CB;color:#062E45}
+  .tipo-finde{background:#FFCB6B;border-color:#D39A2E;color:#4A2C00}
+  .tipo-libre{background:#D6D3CA;border-color:#B4B0A4;color:#49524C}
+  .tipo-vac{background:#F39B92;border-color:#CB6155;color:#5E0F08}
   .lab-leyenda{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
   .lab-chip{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;
             padding:6px 9px;border-radius:9px;border:1px solid var(--borde);background:#fff}
@@ -2964,6 +2964,10 @@ function semanaCiclo(puesto, fecha){
   return (((semanas % 4) + 4) % 4) + 1;
 }
 function isoDe(d){ return d.toLocaleDateString("en-CA"); }
+/* los festivos van del mismo color que los domingos (D-323) */
+function esFestivo(f){
+  return ((DATOS.gerencia && DATOS.gerencia.festivos) || []).includes(String(f));
+}
 
 function pintaLaboral(){
   const c = document.getElementById("cuerpo");
@@ -3000,11 +3004,14 @@ function pintaLaboral(){
       const fuera = (cursor.getMonth() !== p[1] - 1);
       const t = turnoDe(yo.puesto, yo.numero, f);
       const aus = ausenciaDe(yo.puesto, yo.numero, f);
-      const tipo = aus ? "vac" : tipoDeDia(yo.puesto, t, f);
-      const tramo = aus ? "Vac." : (t.trabaja ? tramoDe(yo.puesto, t) : "");
+      const fest = esFestivo(f);
+      const tipo = aus ? "vac" : (fest ? "finde" : tipoDeDia(yo.puesto, t, f));
+      const tramo = aus ? "Vac." : (fest ? "Festivo"
+        : (t.trabaja ? tramoDe(yo.puesto, t) : ""));
       const hoy = (f === DIA) ? " es-hoy" : "";
       html += `<div class="lab-dia tipo-${tipo}${fuera ? " fuera" : ""}${hoy}" ` +
-        `title="${escapaTexto(t.trabaja ? t.nombre : (aus ? "Vacaciones" : "Libre"))}">` +
+        `title="${escapaTexto(fest ? "Festivo"
+          : (t.trabaja ? t.nombre : (aus ? "Vacaciones" : "Libre")))}">` +
         `<b>${cursor.getDate()}</b>` +
         `${tramo ? `<span>${escapaTexto(tramo)}</span>` : ""}</div>`;
       cursor.setDate(cursor.getDate() + 1);
@@ -3017,7 +3024,7 @@ function pintaLaboral(){
   const leyenda = yo.puesto === "tienda"
     ? [["manana", "Mañana", "11:00–14:30 · 9:30–14:30"],
        ["tarde", "Tarde", "17:00–21:30"],
-       ["finde", "Finde", "domingo 11:00–21:30"],
+       ["finde", "Finde y festivos", "domingo 11:00–21:30"],
        ["libre", "Libre", ""]]
     : [["manana", "Mañana", "7:00–14:30"],
        ["libre", "Libre", ""]];
