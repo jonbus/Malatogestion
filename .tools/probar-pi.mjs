@@ -253,6 +253,10 @@ try {
     r.colores = document.querySelectorAll('#cuerpo .lab-dia.tipo-manana').length +
       document.querySelectorAll('#cuerpo .lab-dia.tipo-tarde').length;
     r.leyenda = textos('#cuerpo .lab-chip').length;
+    /* el 25 de diciembre y el 1 de enero la tienda cierra (D-325) */
+    r.cerrado25 = diaCerrado('2026-12-25') && !turnoDe('gerencia', 1, '2026-12-25').trabaja;
+    r.cerrado1 = diaCerrado('2027-01-01') && !turnoDe('tienda', 1, '2027-01-01').trabaja;
+    r.abierto29 = !diaCerrado('2026-12-29') && turnoDe('gerencia', 1, '2026-12-29').trabaja;
     /* sin horas: ni «3,5 h» ni totales */
     r.sinHoras = !/[0-9](,[0-9])? h\\b/.test(document.getElementById('cuerpo').textContent || '');
     const avisos = textos('#cuerpo .aviso-item');
@@ -481,6 +485,9 @@ if (!salida.laboral || salida.laboral.semanasBuenas !== true) fallos.push('el ca
 if (!salida.laboral || !(salida.laboral.conTramo > 0)) fallos.push('el calendario laboral no trae el horario en el dia');
 if (!salida.laboral || !(salida.laboral.colores > 0)) fallos.push('el calendario laboral no usa colores');
 if (!salida.laboral || !(salida.laboral.leyenda >= 2)) fallos.push('el calendario laboral no trae leyenda');
+if (!salida.laboral || salida.laboral.cerrado25 !== true) fallos.push('el 25 de diciembre no cierra la tienda');
+if (!salida.laboral || salida.laboral.cerrado1 !== true) fallos.push('el 1 de enero no cierra la tienda');
+if (!salida.laboral || salida.laboral.abierto29 !== true) fallos.push('el 29 de diciembre sale cerrado y es un dia normal');
 if (!salida.laboral || salida.laboral.sinHoras !== true) fallos.push('el calendario laboral sigue ensenando horas');
 if (!salida.laboral || salida.laboral.causasMayores !== true) fallos.push('falta el aviso de causas mayores');
 if (!salida.laboral || salida.laboral.vacaciones !== true) fallos.push('falta el aviso de vacaciones de verano');

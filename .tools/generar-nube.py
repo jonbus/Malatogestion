@@ -3166,6 +3166,12 @@ function esFestivo(f){
   return ((DATOS.gerencia && DATOS.gerencia.festivos) || []).includes(String(f));
 }
 
+/* los días que la TIENDA CIERRA: no trabaja nadie (D-325) */
+function diaCerrado(f){
+  const mmdd = String(fechaBuena(f) || "").slice(5);
+  return mmdd === "12-25" || mmdd === "01-01";
+}
+
 function pintaLaboral(){
   const c = document.getElementById("cuerpo");
   const yo = miFicha();
@@ -3201,10 +3207,11 @@ function pintaLaboral(){
       const fuera = (cursor.getMonth() !== p[1] - 1);
       const t = turnoDe(yo.puesto, yo.numero, f);
       const aus = ausenciaDe(yo.puesto, yo.numero, f);
+      const cerrado = diaCerrado(f);
       const fest = esFestivo(f);
       const tipo = aus ? "vac" : (fest ? "finde" : tipoDeDia(yo.puesto, t, f));
-      const tramo = aus ? "Vac." : (fest ? "Festivo"
-        : (t.trabaja ? tramoDe(yo.puesto, t) : ""));
+      const tramo = aus ? "Vac." : (cerrado ? "Cerrado" : (fest ? "Festivo"
+        : (t.trabaja ? tramoDe(yo.puesto, t) : "")));
       const hoy = (f === DIA) ? " es-hoy" : "";
       html += `<div class="lab-dia tipo-${tipo}${fuera ? " fuera" : ""}${hoy}" ` +
         `title="${escapaTexto(fest ? "Festivo"
@@ -4883,6 +4890,8 @@ async function darAltaOfertas(){
 function turnoDe(puesto, numero, fecha){
   const T = DATOS.turnos;
   fecha = fechaBuena(fecha);
+  /* 25 de diciembre y 1 de enero: la tienda cierra, no trabaja nadie */
+  if(diaCerrado(fecha)) return { nombre: "Cerrado", clave: "", horas: 0, trabaja: false };
   const p = fecha.split("-").map(Number);
   const d = new Date(p[0], p[1] - 1, p[2]);
   const dia = (d.getDay() + 6) % 7;
@@ -5050,9 +5059,14 @@ function engancharItems(){
 
 function pintaTurnos(){
   const W = semanaDe(fechaSel);
-  let html = `<div class="ger-cab"><b>${DIAS.find(x=>x[0]===W)[1]} ${bonito(fechaSel)}</b>` +
-    `<span>quién trabaja y en qué turno</span></div><div class="lista">`;
   let cuantos = 0;
+  let html = `<div class="ger-cab"><b>${DIAS.find(x=>x[0]===W)[1]} ${bonito(fechaSel)}</b>` +
+    `<span>quién trabaja y en qué turno</span></div>` +
+    (diaCerrado(fechaSel)
+      ? `<div class="lista"><div class="aviso-item"><b>La tienda está cerrada.</b> ` +
+        `El 25 de diciembre y el 1 de enero no trabaja nadie.</div></div>`
+      : ``) +
+    `<div class="lista">`;
   GENTE.forEach(g=>{
     const t = turnoDe(g.puesto, g.numero, fechaSel);
     const aus = ausenciaDe(g.puesto, g.numero, fechaSel);
