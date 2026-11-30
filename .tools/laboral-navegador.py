@@ -27,7 +27,7 @@ addEventListener("unhandledrejection", e => window.__errores.push(
     await cargar();
     tab = "menu"; prestado = ""; pintaTabs(); pinta(); await espera(250);
     const b = [...document.querySelectorAll("#cuerpo button")]
-      .find(x => /Calendario laboral/.test(x.textContent || ""));
+      .find(x => /^Agenda$/.test((x.textContent || "").trim()));
     salida["boton_" + puesto] = !!b;
     if(b) b.click();
     await espera(350);

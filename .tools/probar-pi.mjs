@@ -232,8 +232,19 @@ try {
     await cargar();
     tab = 'menu'; prestado = ''; pintaTabs(); pinta(); await espera(250);
     const b = [...document.querySelectorAll('#cuerpo button')]
-      .find(x => /Calendario laboral/.test(x.textContent || ''));
+      .find(x => /Agenda/.test(x.textContent || ''));
     r.hayBoton = !!b;
+    /* la fila del día, con tres botones, y la agenda abajo a la derecha (D-324) */
+    const fila = document.querySelector('#cuerpo .menu-grupo.menu-fila');
+    r.filaDia = fila ? [...fila.querySelectorAll('button')]
+      .map(x => (x.textContent || '').trim()) : [];
+    const der = document.querySelector('#cuerpo .menu-grupo.menu-der');
+    r.agendaDer = der ? /Agenda/.test(der.textContent || '') : false;
+    r.grupos = [...document.querySelectorAll('#cuerpo .menu-grupo')].length;
+    r.agendaUltima = (() => {
+      const gs = [...document.querySelectorAll('#cuerpo .menu-grupo')];
+      return gs.length > 0 && /Agenda/.test(gs[gs.length - 1].textContent || '');
+    })();
     if (b) { b.click(); await espera(350); }
     r.casillas = document.querySelectorAll('#cuerpo .lab-dia').length;
     r.semanas = textos('#cuerpo .lab-num');
@@ -461,7 +472,10 @@ if (salida.borrar && salida.borrar.hayBoton) {
   if (salida.borrar.seCierra !== true) fallos.push('el bocadillo de borrar no se cierra');
   if (salida.borrar.sinBorrar !== true) fallos.push('decir que no borra igualmente');
 }
-if (!salida.laboral || salida.laboral.hayBoton !== true) fallos.push('no sale el boton del calendario laboral');
+if (!salida.laboral || salida.laboral.hayBoton !== true) fallos.push('no sale el boton de la agenda');
+if (!salida.laboral || (salida.laboral.filaDia || []).length !== 3) fallos.push('la fila del dia no trae sus tres botones');
+if (!salida.laboral || salida.laboral.agendaDer !== true) fallos.push('la agenda no esta abajo a la derecha');
+if (!salida.laboral || salida.laboral.agendaUltima !== true) fallos.push('la agenda no es el ultimo grupo del menu');
 if (!salida.laboral || !(salida.laboral.casillas >= 28)) fallos.push('el calendario laboral no trae las casillas del mes');
 if (!salida.laboral || salida.laboral.semanasBuenas !== true) fallos.push('el calendario laboral no numera las semanas');
 if (!salida.laboral || !(salida.laboral.conTramo > 0)) fallos.push('el calendario laboral no trae el horario en el dia');

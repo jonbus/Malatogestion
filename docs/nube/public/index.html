@@ -133,6 +133,11 @@
   .nota-texto{display:block; font-size:14.5px; line-height:1.35; overflow-wrap:anywhere}
   .nota-fila.hecha .nota-texto{text-decoration:line-through; color:var(--gris)}
   /* en el histórico: volver a pendientes */
+  /* el menú: la fila del día y la agenda abajo a la derecha (D-324) */
+  .menu-grupo.menu-fila{display:flex;gap:8px}
+  .menu-grupo.menu-fila .menu-btn{flex:1 1 0}
+  .menu-grupo.menu-der{display:flex;justify-content:flex-end}
+  .menu-grupo.menu-der .menu-btn{flex:0 0 auto;min-width:150px}
   /* el calendario laboral: casillas de color por turno */
   .lab-cab{display:grid;grid-template-columns:34px repeat(7,1fr);gap:4px;
            font-size:10.5px;font-weight:800;color:var(--gris);margin:8px 0 4px}
@@ -2982,7 +2987,7 @@ function pintaLaboral(){
   const inicio = new Date(primero);
   inicio.setDate(inicio.getDate() - offset);
 
-  let html = `<div class="ger-cab"><b>Calendario laboral · ${tituloMes}</b>` +
+  let html = `<div class="ger-cab"><b>Agenda · ${tituloMes}</b>` +
     `<span>${escapaTexto(yo.nombre)}</span></div>` +
     `<div class="notas-barra">
       <button class="btn-add-2" type="button" onclick="moverMesLaboral(-1)">◀ mes</button>
@@ -3039,7 +3044,7 @@ function pintaLaboral(){
     `los horarios y/o turnos serán modificados.</div></div>`;
 
   c.innerHTML = html;
-  document.getElementById("sub").textContent = "Calendario laboral · " + yo.nombre;
+  document.getElementById("sub").textContent = "Agenda · " + yo.nombre;
   document.getElementById("ptxt").textContent = "—";
   document.getElementById("ppct").textContent = "";
   document.getElementById("pbar").style.width = "0%";
@@ -5198,25 +5203,27 @@ function cerrarCopias(){
 
 /* ---------------------------------------------------------- EL MENÚ
    Al entrar en un grupo se ven botones, no la lista de tareas.
-   De izquierda a derecha y de arriba abajo, como pidió la propiedad (D-284). */
+   El orden es FIJO (D-324): lo general, después la fila del día
+   (Apertura · Día · Cierre, o Mañana · Tarde · Cierre) y al final,
+   abajo a la derecha, la AGENDA (el horario de cada una). */
 const MENU_POR_PUESTO = {
   tienda: [
     ["calendario", "Calendario", "📅"],
     ["panes", "Registro de panes", "🍞"],
     ["extra", "Tareas extra", "📌"],
-    ["laboral", "Calendario laboral", "🗓"],
     ["manana", "Mañana", "☀️"],
     ["tarde", "Tarde", "🌤"],
-    ["cierre", "Cierre", "🌙"]
+    ["cierre", "Cierre", "🌙"],
+    ["laboral", "Agenda", "🗓"]
   ],
   coordinacion: [
     ["calendario", "Calendario", "📅"],
     ["panes", "Registro de panes", "🍞"],
     ["extra", "Tareas extra", "📌"],
-    ["laboral", "Calendario laboral", "🗓"],
     ["apertura", "Apertura", "🔑"],
     ["dia", "El día", "📋"],
-    ["cierre", "Cierre", "🌙"]
+    ["cierre", "Cierre", "🌙"],
+    ["laboral", "Agenda", "🗓"]
   ],
   gerencia: [
     ["general", "El día", "📋"],
@@ -5224,8 +5231,14 @@ const MENU_POR_PUESTO = {
     ["calendario", "Calendario", "🗓"],
     ["panes", "Registro de panes", "🍞"],
     ["extra", "Tareas extra", "📌"],
-    ["laboral", "Calendario laboral", "🗓"]
+    ["laboral", "Agenda", "🗓"]
   ]
+};
+
+/* los botones que van juntos, en la misma fila */
+const FILA_DIA = {
+  tienda: ["manana", "tarde", "cierre"],
+  coordinacion: ["apertura", "dia", "cierre"]
 };
 
 /* cuántas tareas extra quedan sin hacer para este puesto */
@@ -5315,17 +5328,25 @@ function pintaMenu(){
   let html = panelPlantilla() + panelCascada() + panelEdicion() +
     bloqueEncargosAviso() + avisoExtras() + bloqueArreglar();
   const lista = MENU_POR_PUESTO[quien.puesto] || [];
-  html += `<div class="menu-grupo">`;
-  lista.forEach(([k, n, dibujo])=>{
+  const fila = FILA_DIA[quien.puesto] || [];
+  const boton = ([k, n, dibujo])=>{
     const cuantas = k === "extra" ? extrasPendientes() : 0;
-    html += `<button class="menu-btn${cuantas ? " con-pendientes" : ""}" ` +
+    return `<button class="menu-btn${cuantas ? " con-pendientes" : ""}" ` +
       `type="button" onclick="abrirSeccion('${k}')">` +
       `<span class="menu-dibujo">${dibujo || ""}</span>` +
       `<b>${n}</b>` +
       (cuantas ? `<span class="menu-num">${cuantas}</span>` : "") +
       `</button>`;
-  });
-  html += `</div>`;
+  };
+  const generales = lista.filter(x => x[0] !== "laboral" && fila.indexOf(x[0]) < 0);
+  const delDia = fila.map(k => lista.find(x => x[0] === k)).filter(Boolean);
+  const agenda = lista.find(x => x[0] === "laboral");
+  /* 1 · lo general */
+  html += `<div class="menu-grupo">` + generales.map(boton).join("") + `</div>`;
+  /* 2 · la fila del día: Apertura · Día · Cierre (o Mañana · Tarde · Cierre) */
+  if(delDia.length){
+    html += `<div class="menu-grupo menu-fila">` + delDia.map(boton).join("") + `</div>`;
+  }
 
   /* --- hacer de…: las tareas del otro puesto, con el tick en SU lista --- */
   const OTRO = { tienda: "coordinacion", coordinacion: "tienda", gerencia: "coordinacion" }[quien.puesto];
@@ -5344,6 +5365,11 @@ function pintaMenu(){
         `<span class="menu-dibujo">${dibujo}</span><b>${n}</b></button>`;
     });
     html += `</div>`;
+  }
+
+  /* 3 · y al final de todo, abajo a la derecha, la agenda (D-324) */
+  if(agenda){
+    html += `<div class="menu-grupo menu-der">` + boton(agenda) + `</div>`;
   }
 
   c.innerHTML = html;
