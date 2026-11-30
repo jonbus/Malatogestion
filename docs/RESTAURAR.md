@@ -1,5 +1,37 @@
 # Cómo rehacerlo todo desde cero
 
+## Copia completa del 30 de noviembre de 2026 (la buena ahora)
+
+> **`Desktop\COPIA-MALATO-20261130-2233\`** — y **también copiada en la Pi**, en
+> `/opt/malato-gestion/.copias/COPIA-MALATO-20261130-2233/`.
+
+**Qué lleva** (es la copia de *todo*, no solo de los documentos):
+
+| Carpeta / fichero | Qué es |
+|---|---|
+| `app\` | El proyecto entero: código, documentos, pruebas y la página |
+| `malato-historial.bundle` | **El historial completo** (139 cambios): se puede volver a cualquier versión |
+| `pi\estado.json` | **Los datos de verdad de la tienda**: tareas marcadas, notas, encargos y recuentos |
+| `pi\index.html` | La página tal y como la sirve la Pi ahora |
+| `pi\nucleo.js` | El programa del servidor tal y como está ahora |
+| `pi\servidor-local.mjs` | El arranque de la Pi |
+| `LEEME.txt` | Los pasos para restaurar |
+| `HASES.txt` | La huella de cada fichero, para comprobar que no se ha estropeado |
+
+**Se ha probado de verdad:** el historial se abrió (`git bundle verify`), se clonó en una carpeta
+limpia y salió el proyecto entero con todo su historial. No es una copia que «debería» servir.
+
+**Si hay que restaurar:**
+
+1. **Los datos** (lo más importante): copiar `pi\estado.json` a `/opt/malato-gestion/.datos/estado.json`
+   en la Pi y `sudo systemctl restart malato-gestion`.
+2. **El código**: `git clone malato-historial.bundle app-restaurada` → `python .tools/generar-nube.py`
+   → `.tools/subir-pi.ps1`.
+3. **Solo la página o el servidor**: copiar `pi\index.html` a `/opt/malato-gestion/public/index.html`
+   y `pi\nucleo.js` a `/opt/malato-gestion/netlify/functions/nucleo.js`, y reiniciar.
+
+---
+
 > **Copia de seguridad del proyecto · 21 de octubre de 2026.**
 >
 > Si mañana el ordenador se rompe, se borra la carpeta o alguien toca lo que no debe, **con este
