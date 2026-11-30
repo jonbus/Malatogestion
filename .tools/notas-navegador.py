@@ -81,6 +81,18 @@ addEventListener("unhandledrejection", e => window.__errores.push(
       .find(x => (x.textContent || "").includes(marcaG));
     salida.fechasHistorial = filaH ? ((filaH.querySelector(".nota-fecha") || {}).textContent || "") : "";
     salida.diceTickada = filaH ? /tickada el/.test(filaH.textContent) : false;
+    salida.botonDeshacer = filaH ? !!filaH.querySelector(".nota-deshacer") : false;
+
+    /* 5b · deshacer: vuelve a pendientes */
+    if(filaH && filaH.querySelector(".nota-deshacer")){
+      filaH.querySelector(".nota-deshacer").click();
+      await espera(900);
+      const devuelta = (notas || []).find(n => n.texto === marcaG) || {};
+      salida.vuelveAPendiente = devuelta.hecha === false;
+      salida.sinFechaTickeo = !devuelta.fHecha;
+      boton(/Ver notas/).click(); await espera(400);
+      salida.otraVezEnVer = (document.getElementById("cuerpo").textContent || "").includes(marcaG);
+    }
 
     /* 6 · una personal, que va al puesto de quien la escribe */
     boton(/Personal \/ General/).click(); await espera(300);

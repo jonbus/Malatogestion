@@ -132,6 +132,9 @@
   .nota-cuerpo{flex:1 1 auto; min-width:0}
   .nota-texto{display:block; font-size:14.5px; line-height:1.35; overflow-wrap:anywhere}
   .nota-fila.hecha .nota-texto{text-decoration:line-through; color:var(--gris)}
+  /* en el histórico: volver a pendientes */
+  .nota-deshacer{flex:0 0 auto; font-size:11.5px; padding:7px 10px; border-radius:8px;
+                 white-space:nowrap; align-self:center}
   .nota-fecha{flex:0 0 auto; font-size:12.5px; font-weight:800; color:#1F4A2E;
               min-width:62px; padding-top:9px; letter-spacing:.02em}
   .nota-meta{display:block; font-size:11px; color:var(--gris); margin-top:2px}
@@ -3940,10 +3943,16 @@ function filaNota(n, esHistorico){
     `<span class="nota-cuerpo">` +
       `<span class="nota-texto">${escapaTexto(n.texto)}</span>` +
       `<span class="nota-meta">${escapaTexto(meta)}</span></span>` +
-    (notaBorable(n) && !esHistorico
-      ? `<button class="nota-x" type="button" title="Borrar" ` +
-        `onclick="borrarNota('${n.id}')">✕</button>`
-      : "") +
+    /* en el histórico, «deshacer»: vuelve a pendientes (D-318) */
+    (esHistorico
+      ? (notaTickeable(n)
+          ? `<button class="btn-add-2 nota-deshacer" type="button" ` +
+            `title="Volver a pendientes" onclick="tickNota('${n.id}')">↩ deshacer</button>`
+          : "")
+      : (notaBorable(n)
+          ? `<button class="nota-x" type="button" title="Borrar" ` +
+            `onclick="borrarNota('${n.id}')">✕</button>`
+          : "")) +
     `</div>`;
 }
 function ponerParaNota(v){
@@ -3997,7 +4006,8 @@ async function tickNota(id){
     const d = await r.json();
     if(!r.ok || !d.ok) throw new Error((d && d.error) || ("HTTP " + r.status));
     notas = Array.isArray(d.notas) ? d.notas : notas;
-    ponerSync("ok", "Nota actualizada");
+    ponerSync("ok", (d.nota && d.nota.hecha === false)
+      ? "Vuelta a pendientes" : "Tickeada · al histórico");
   }catch(e){
     ponerSync("error", "No se pudo tickear la nota");
   }

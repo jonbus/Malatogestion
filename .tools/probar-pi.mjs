@@ -121,6 +121,8 @@ try {
     r.historicas = document.querySelectorAll('#cuerpo .nota-fila').length;
     r.historicoConFechas = [...document.querySelectorAll('#cuerpo .nota-fila')]
       .every(f => /→/.test(((f.querySelector('.nota-fecha') || {}).textContent || '')));
+    r.deshacer = [...document.querySelectorAll('#cuerpo .nota-fila')]
+      .every(f => !!f.querySelector('.nota-deshacer'));
     if (boton(/Personal \\/ General/)) { boton(/Personal \\/ General/).click(); await espera(300); }
     if (boton(/^Personal/)) { boton(/^Personal/).click(); await espera(300); }
     if (boton(/Ver notas/)) { boton(/Ver notas/).click(); await espera(300); }
@@ -391,6 +393,7 @@ if (salida.historicas !== salida.esperadoHistGeneral) {
   fallos.push(`el historico no trae las generales hechas (${salida.historicas} de ${salida.esperadoHistGeneral})`);
 }
 if (salida.historicoConFechas !== true) fallos.push('el historico no ensena las dos fechas');
+if (salida.historicas > 0 && salida.deshacer !== true) fallos.push('el historico no deja deshacer');
 if (salida.personalPendientes !== salida.esperadoPendPersonal) {
   fallos.push(`Ver notas no trae las personales pendientes (${salida.personalPendientes} de ${salida.esperadoPendPersonal})`);
 }

@@ -208,6 +208,7 @@ const hH = ver(hist, CO, HIST('general'));
 ok('salen las dos', hH.includes('VIEJA-hecha') && hH.includes('RECIENTE-hecha'));
 ok('con las dos fechas', hH.includes('20/11') && hH.includes('tickada el 25/11'));
 ok('la más reciente, primero', hH.indexOf('RECIENTE-hecha') < hH.indexOf('VIEJA-hecha'));
+ok('y un botón para deshacer (volver a pendientes)', hH.includes('nota-deshacer'));
 
 /* 5 · el formulario: el tipo ya está elegido y la Jefa escoge el puesto */
 console.log('\n   5) ...el formulario de la nota');
