@@ -296,6 +296,10 @@ try {
     /* el domingo de tienda: 9:00–15:00 y 17:00–21:30 todo el año (D-331) */
     r.domingoTienda = tramoDe('tienda', { clave: 'C', horas: 10.5 }, '2026-11-15');
     r.domingoVerano = tramoDe('tienda', { clave: 'C', horas: 10.5 }, '2026-06-21');
+    /* la Tienda 1, el lunes de mañana, entra a las 11:30 (D-332) */
+    r.lunesTienda1 = tramoDe('tienda', { clave: 'B', horas: 3.5 }, '2026-11-23', 1);
+    r.lunesTienda2 = tramoDe('tienda', { clave: 'B', horas: 3.5 }, '2026-11-23', 2);
+    r.martesTienda1 = tramoDe('tienda', { clave: 'B', horas: 3.5 }, '2026-11-24', 1);
     /* un festivo entre semana con su horario, sin el nombre (8 de diciembre) */
     r.dia8 = (() => {
       const antes = mesLaboral;
