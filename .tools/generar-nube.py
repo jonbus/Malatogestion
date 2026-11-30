@@ -359,7 +359,10 @@ HTML = """<!DOCTYPE html>
   .tipo-finde{background:#FFCB6B;border-color:#D39A2E;color:#4A2C00}
   .tipo-libre{background:#F5F3EC;border-color:#E7E4DA;color:#A2AAA4}
   .tipo-vac{background:#F39B92;border-color:#CB6155;color:#5E0F08}
-  .lab-leyenda{display:flex;flex-direction:column;align-items:flex-start;gap:5px;margin-top:12px}
+  /* la leyenda: las tres en una fila, justificadas, justo debajo del calendario */
+  .lab-leyenda{display:flex;flex-direction:row;justify-content:space-between;
+               align-items:center;gap:8px;margin-top:10px}
+  .lab-leyenda .lab-chip{flex:0 1 auto}
   .lab-chip{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;
             padding:6px 9px;border-radius:9px;border:1px solid var(--borde);background:#fff}
   .lab-punto{width:11px;height:11px;border-radius:3px;display:inline-block;
@@ -3259,9 +3262,8 @@ function pintaLaboral(){
   html += `</div>`;
 
   /* la leyenda: los colores y, en tienda, el horario de cada turno */
-  /* la leyenda: color + nombre, uno debajo de otro, y «Libre» al final */
-  const leyenda = [["manana", "Mañana"], ["tarde", "Tarde"], ["finde", "Finde"],
-                   ["festivo", "Festivos"], ["libre", "Libre"]];
+  /* la leyenda: tres, en la misma fila y justificadas (D-327) */
+  const leyenda = [["manana", "Mañana"], ["tarde", "Tarde"], ["finde", "Finde y festivos"]];
   html += `<div class="lab-leyenda">` + leyenda.map(([t, n]) =>
     `<span class="lab-chip"><span class="lab-punto tipo-${t}"></span>` +
     `<b>${n}</b></span>`).join("") + `</div>`;
@@ -3270,7 +3272,6 @@ function pintaLaboral(){
     `<div class="aviso-item">Los meses de <b>junio, julio, agosto</b> y la ` +
     `<b>primera quincena de septiembre</b>, por motivo de vacaciones, ` +
     `los horarios y/o turnos serán modificados.</div></div>`;
-
   c.innerHTML = html;
   document.getElementById("sub").textContent = "Calendario laboral · " + yo.nombre;
   document.getElementById("ptxt").textContent = "—";

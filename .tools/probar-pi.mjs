@@ -507,8 +507,9 @@ if (!salida.laboral || !(salida.laboral.casillas >= 28)) fallos.push('el calenda
 if (!salida.laboral || salida.laboral.semanasBuenas !== true) fallos.push('el calendario laboral no numera las semanas');
 if (!salida.laboral || !(salida.laboral.conTramo > 0)) fallos.push('el calendario laboral no trae el horario en el dia');
 if (!salida.laboral || !(salida.laboral.colores > 0)) fallos.push('el calendario laboral no usa colores');
-if (!salida.laboral || salida.laboral.leyenda !== 5) fallos.push('la leyenda no trae sus cinco colores');
-if (!salida.laboral || !/Libre/.test((salida.laboral.leyendaNombres || []).slice(-1)[0] || '')) fallos.push('Libre no es el ultimo de la leyenda');
+if (!salida.laboral || salida.laboral.leyenda !== 3) fallos.push('la leyenda no trae sus tres colores');
+if (!salida.laboral || (salida.laboral.leyendaNombres || []).some(x => /Libre/.test(x))) fallos.push('sigue saliendo Libre en la leyenda');
+if (!salida.laboral || !/Finde/.test((salida.laboral.leyendaNombres || []).join(' '))) fallos.push('falta finde y festivos en la leyenda');
 if (!salida.laboral || !salida.laboral.dia25 || salida.laboral.dia25.txt !== '25') fallos.push('el 25 de diciembre no esta limpio');
 if (!salida.laboral || !/tipo-finde/.test((salida.laboral.dia25 || {}).clase || '')) fallos.push('el 25 de diciembre no lleva el color del festivo');
 if (!salida.laboral || !/Inmaculada/.test((salida.laboral.dia8 || {}).txt || '')) fallos.push('el 8 de diciembre no trae el nombre del festivo');
