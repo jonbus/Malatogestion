@@ -144,6 +144,14 @@ GER_OFERTAS = [
 ]
 
 # Los 15 festivos de 2026 (para saber qué día es hábil)
+# El nombre de cada festivo, por día y mes (para el calendario laboral)
+NOMBRE_FESTIVO = {
+    "01-01": "Año Nuevo", "01-06": "Reyes", "03-19": "San José",
+    "04-02": "Jueves Santo", "04-03": "Viernes Santo", "04-06": "Lunes de Pascua",
+    "04-28": "San Prudencio", "05-01": "Día del Trabajo", "07-25": "Santiago",
+    "08-15": "Asunción", "10-12": "El Pilar", "11-01": "Todos los Santos",
+    "12-06": "Constitución", "12-08": "Inmaculada", "12-25": "Navidad",
+}
 FESTIVOS_2026 = [
     "2026-01-01", "2026-01-06", "2026-03-19", "2026-04-02", "2026-04-03",
     "2026-04-06", "2026-04-28", "2026-05-01", "2026-07-25", "2026-08-15",
@@ -177,7 +185,7 @@ DATOS = {
     "gerencia": {
         "entrada": GER_ENTRADA,
         "hoy": GER_HOY, "lunes": GER_LUNES, "martes": GER_MARTES,
-        "mes": GER_MES, "ofertas": GER_OFERTAS, "festivos": FESTIVOS_2026,
+        "mes": GER_MES, "ofertas": GER_OFERTAS, "festivos": FESTIVOS_2026, "nombreFestivo": NOMBRE_FESTIVO,
         "miercoles": GER_MIERCOLES, "frutas": GER_FRUTAS,
     },
 }
@@ -349,9 +357,9 @@ HTML = """<!DOCTYPE html>
   .tipo-manana{background:#86D9A6;border-color:#3FAE72;color:#0B3A21}
   .tipo-tarde{background:#86C5EE;border-color:#3E93CB;color:#062E45}
   .tipo-finde{background:#FFCB6B;border-color:#D39A2E;color:#4A2C00}
-  .tipo-libre{background:#D6D3CA;border-color:#B4B0A4;color:#49524C}
+  .tipo-libre{background:#F5F3EC;border-color:#E7E4DA;color:#A2AAA4}
   .tipo-vac{background:#F39B92;border-color:#CB6155;color:#5E0F08}
-  .lab-leyenda{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+  .lab-leyenda{display:flex;flex-direction:column;align-items:flex-start;gap:5px;margin-top:12px}
   .lab-chip{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;
             padding:6px 9px;border-radius:9px;border:1px solid var(--borde);background:#fff}
   .lab-punto{width:11px;height:11px;border-radius:3px;display:inline-block;
@@ -359,7 +367,9 @@ HTML = """<!DOCTYPE html>
   .lab-punto.tipo-manana{background:#2E9E5B}
   .lab-punto.tipo-tarde{background:#2B6C8F}
   .lab-punto.tipo-finde{background:#C98A16}
-  .lab-punto.tipo-libre{background:#B9BEB8}
+  .lab-punto.tipo-libre{background:#DCD9D0}
+  .lab-punto.tipo-festivo{background:#C98A16}
+  .lab-nombre{font-size:8.5px;font-weight:800;line-height:1.05}
   .lab-punto.tipo-vac{background:#C0392B}
   .nota-deshacer{flex:0 0 auto; font-size:11.5px; padding:7px 10px; border-radius:8px;
                  white-space:nowrap; align-self:center}
@@ -3161,12 +3171,25 @@ function semanaCiclo(puesto, fecha){
   return (((semanas % 4) + 4) % 4) + 1;
 }
 function isoDe(d){ return d.toLocaleDateString("en-CA"); }
+/* en festivo se trabaja con el horario de domingo, según el turno que toque */
+function horarioFestivo(puesto, tipo){
+  if(puesto === "tienda"){
+    if(tipo === "tarde") return "17:00–21:30";
+    if(tipo === "finde") return "11:00–21:30";
+    return "9:00–15:00";
+  }
+  return "8:00–15:00";
+}
 /* los festivos van del mismo color que los domingos (D-323) */
 function esFestivo(f){
   return ((DATOS.gerencia && DATOS.gerencia.festivos) || []).includes(String(f));
 }
 
 /* los días que la TIENDA CIERRA: no trabaja nadie (D-325) */
+function nombreFestivo(f){
+  const m = (DATOS.gerencia && DATOS.gerencia.nombreFestivo) || {};
+  return m[String(fechaBuena(f) || "").slice(5)] || "";
+}
 function diaCerrado(f){
   const mmdd = String(fechaBuena(f) || "").slice(5);
   return mmdd === "12-25" || mmdd === "01-01";
@@ -3185,7 +3208,7 @@ function pintaLaboral(){
   const inicio = new Date(primero);
   inicio.setDate(inicio.getDate() - offset);
 
-  let html = `<div class="ger-cab"><b>Agenda · ${tituloMes}</b>` +
+  let html = `<div class="ger-cab"><b>Calendario laboral · ${tituloMes}</b>` +
     `<span>${escapaTexto(yo.nombre)}</span></div>` +
     `<div class="notas-barra">
       <button class="btn-add-2" type="button" onclick="moverMesLaboral(-1)">◀ mes</button>
@@ -3209,15 +3232,26 @@ function pintaLaboral(){
       const aus = ausenciaDe(yo.puesto, yo.numero, f);
       const cerrado = diaCerrado(f);
       const fest = esFestivo(f);
-      const tipo = aus ? "vac" : (fest ? "finde" : tipoDeDia(yo.puesto, t, f));
-      const tramo = aus ? "Vac." : (cerrado ? "Cerrado" : (fest ? "Festivo"
-        : (t.trabaja ? tramoDe(yo.puesto, t) : "")));
+      const tipoNormal = tipoDeDia(yo.puesto, t, f);
+      const tipo = aus ? "vac" : (fest ? "finde" : tipoNormal);
+      /* en festivo: el NOMBRE del festivo y el horario de ese día. El 25 y el 1,
+         sólo el color (la tienda está cerrada). */
+      let txt = "", txt2 = "", esNombre = false;
+      if(aus) txt = "Vac.";
+      else if(cerrado){ /* limpio */ }
+      else if(fest){
+        txt = nombreFestivo(f); esNombre = true;
+        if(t.trabaja) txt2 = horarioFestivo(yo.puesto, tipoNormal);
+      } else if(t.trabaja) txt = tramoDe(yo.puesto, t);
       const hoy = (f === DIA) ? " es-hoy" : "";
+      const titulo = cerrado ? "Cerrado"
+        : (fest ? (nombreFestivo(f) || "Festivo")
+        : (t.trabaja ? t.nombre : (aus ? "Vacaciones" : "Libre")));
       html += `<div class="lab-dia tipo-${tipo}${fuera ? " fuera" : ""}${hoy}" ` +
-        `title="${escapaTexto(fest ? "Festivo"
-          : (t.trabaja ? t.nombre : (aus ? "Vacaciones" : "Libre")))}">` +
+        `title="${escapaTexto(titulo)}">` +
         `<b>${cursor.getDate()}</b>` +
-        `${tramo ? `<span>${escapaTexto(tramo)}</span>` : ""}</div>`;
+        `${txt ? `<span class="${esNombre ? "lab-nombre" : ""}">${escapaTexto(txt)}</span>` : ""}` +
+        `${txt2 ? `<span>${escapaTexto(txt2)}</span>` : ""}</div>`;
       cursor.setDate(cursor.getDate() + 1);
     }
     html += `</div></div>`;
@@ -3225,17 +3259,12 @@ function pintaLaboral(){
   html += `</div>`;
 
   /* la leyenda: los colores y, en tienda, el horario de cada turno */
-  const leyenda = yo.puesto === "tienda"
-    ? [["manana", "Mañana", "11:00–14:30 · 9:30–14:30"],
-       ["tarde", "Tarde", "17:00–21:30"],
-       ["finde", "Finde y festivos", "domingo 11:00–21:30"],
-       ["libre", "Libre", ""]]
-    : [["manana", "Mañana", "7:00–14:30"],
-       ["libre", "Libre", ""]];
-  html += `<div class="lab-leyenda">` + leyenda.map(([t, n, h]) =>
+  /* la leyenda: color + nombre, uno debajo de otro, y «Libre» al final */
+  const leyenda = [["manana", "Mañana"], ["tarde", "Tarde"], ["finde", "Finde"],
+                   ["festivo", "Festivos"], ["libre", "Libre"]];
+  html += `<div class="lab-leyenda">` + leyenda.map(([t, n]) =>
     `<span class="lab-chip"><span class="lab-punto tipo-${t}"></span>` +
-    `<b>${n}</b>${h ? " · " + h : ""}</span>`).join("") + `</div>`;
-
+    `<b>${n}</b></span>`).join("") + `</div>`;
   html += `<h2 class="bloque">A tener en cuenta</h2><div class="lista">` +
     `<div class="aviso-item">Por causas mayores, estos horarios podrán ser modificados.</div>` +
     `<div class="aviso-item">Los meses de <b>junio, julio, agosto</b> y la ` +
@@ -3243,7 +3272,7 @@ function pintaLaboral(){
     `los horarios y/o turnos serán modificados.</div></div>`;
 
   c.innerHTML = html;
-  document.getElementById("sub").textContent = "Agenda · " + yo.nombre;
+  document.getElementById("sub").textContent = "Calendario laboral · " + yo.nombre;
   document.getElementById("ptxt").textContent = "—";
   document.getElementById("ppct").textContent = "";
   document.getElementById("pbar").style.width = "0%";
@@ -5414,30 +5443,30 @@ function cerrarCopias(){
    abajo a la derecha, la AGENDA (el horario de cada una). */
 const MENU_POR_PUESTO = {
   tienda: [
-    ["calendario", "Calendario", "📅"],
+    ["calendario", "Agenda", "📅"],
     ["panes", "Registro de panes", "🍞"],
     ["extra", "Tareas extra", "📌"],
     ["manana", "Mañana", "☀️"],
     ["tarde", "Tarde", "🌤"],
     ["cierre", "Cierre", "🌙"],
-    ["laboral", "Agenda", "🗓"]
+    ["laboral", "Calendario laboral", "🗓"]
   ],
   coordinacion: [
-    ["calendario", "Calendario", "📅"],
+    ["calendario", "Agenda", "📅"],
     ["panes", "Registro de panes", "🍞"],
     ["extra", "Tareas extra", "📌"],
     ["apertura", "Apertura", "🔑"],
     ["dia", "El día", "📋"],
     ["cierre", "Cierre", "🌙"],
-    ["laboral", "Agenda", "🗓"]
+    ["laboral", "Calendario laboral", "🗓"]
   ],
   gerencia: [
     ["general", "El día", "📋"],
     ["turno", "Turno", "📅"],
-    ["calendario", "Calendario", "🗓"],
+    ["calendario", "Agenda", "🗓"],
     ["panes", "Registro de panes", "🍞"],
     ["extra", "Tareas extra", "📌"],
-    ["laboral", "Agenda", "🗓"]
+    ["laboral", "Calendario laboral", "🗓"]
   ]
 };
 

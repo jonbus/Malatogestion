@@ -232,18 +232,18 @@ try {
     await cargar();
     tab = 'menu'; prestado = ''; pintaTabs(); pinta(); await espera(250);
     const b = [...document.querySelectorAll('#cuerpo button')]
-      .find(x => /Agenda/.test(x.textContent || ''));
+      .find(x => /Calendario laboral/.test(x.textContent || ''));
     r.hayBoton = !!b;
     /* la fila del día, con tres botones, y la agenda abajo a la derecha (D-324) */
     const fila = document.querySelector('#cuerpo .menu-grupo.menu-fila');
     r.filaDia = fila ? [...fila.querySelectorAll('button')]
       .map(x => (x.textContent || '').trim()) : [];
     const der = document.querySelector('#cuerpo .menu-grupo.menu-der');
-    r.agendaDer = der ? /Agenda/.test(der.textContent || '') : false;
+    r.agendaDer = der ? /Calendario laboral/.test(der.textContent || '') : false;
     r.grupos = [...document.querySelectorAll('#cuerpo .menu-grupo')].length;
     r.agendaUltima = (() => {
       const gs = [...document.querySelectorAll('#cuerpo .menu-grupo')];
-      return gs.length > 0 && /Agenda/.test(gs[gs.length - 1].textContent || '');
+      return gs.length > 0 && /Calendario laboral/.test(gs[gs.length - 1].textContent || '');
     })();
     if (b) { b.click(); await espera(350); }
     r.casillas = document.querySelectorAll('#cuerpo .lab-dia').length;
@@ -253,6 +253,29 @@ try {
     r.colores = document.querySelectorAll('#cuerpo .lab-dia.tipo-manana').length +
       document.querySelectorAll('#cuerpo .lab-dia.tipo-tarde').length;
     r.leyenda = textos('#cuerpo .lab-chip').length;
+    r.leyendaNombres = textos('#cuerpo .lab-chip').map(x => x.replace(/\s+/g, ' ').trim());
+    /* el 25 de diciembre: sólo el color, sin texto */
+    r.dia25 = (() => {
+      const antes = mesLaboral;
+      mesLaboral = '2026-12'; pinta();
+      const c = [...document.querySelectorAll('#cuerpo .lab-dia')]
+        .find(x => ((x.querySelector('b') || {}).textContent || '') === '25');
+      const txt = c ? (c.textContent || '').replace(/\s+/g, ' ').trim() : '';
+      const clase = c ? c.className : '';
+      mesLaboral = antes; pinta();
+      return { txt, clase };
+    })();
+    /* un festivo entre semana con su nombre y su horario (8 de diciembre) */
+    r.dia8 = (() => {
+      const antes = mesLaboral;
+      mesLaboral = '2026-12'; pinta();
+      const c = [...document.querySelectorAll('#cuerpo .lab-dia')]
+        .find(x => ((x.querySelector('b') || {}).textContent || '') === '8');
+      const txt = c ? (c.textContent || '').replace(/\s+/g, ' ').trim() : '';
+      const clase = c ? c.className : '';
+      mesLaboral = antes; pinta();
+      return { txt, clase };
+    })();
     /* el 25 de diciembre y el 1 de enero la tienda cierra (D-325) */
     r.cerrado25 = diaCerrado('2026-12-25') && !turnoDe('gerencia', 1, '2026-12-25').trabaja;
     r.cerrado1 = diaCerrado('2027-01-01') && !turnoDe('tienda', 1, '2027-01-01').trabaja;
@@ -484,7 +507,11 @@ if (!salida.laboral || !(salida.laboral.casillas >= 28)) fallos.push('el calenda
 if (!salida.laboral || salida.laboral.semanasBuenas !== true) fallos.push('el calendario laboral no numera las semanas');
 if (!salida.laboral || !(salida.laboral.conTramo > 0)) fallos.push('el calendario laboral no trae el horario en el dia');
 if (!salida.laboral || !(salida.laboral.colores > 0)) fallos.push('el calendario laboral no usa colores');
-if (!salida.laboral || !(salida.laboral.leyenda >= 2)) fallos.push('el calendario laboral no trae leyenda');
+if (!salida.laboral || salida.laboral.leyenda !== 5) fallos.push('la leyenda no trae sus cinco colores');
+if (!salida.laboral || !/Libre/.test((salida.laboral.leyendaNombres || []).slice(-1)[0] || '')) fallos.push('Libre no es el ultimo de la leyenda');
+if (!salida.laboral || !salida.laboral.dia25 || salida.laboral.dia25.txt !== '25') fallos.push('el 25 de diciembre no esta limpio');
+if (!salida.laboral || !/tipo-finde/.test((salida.laboral.dia25 || {}).clase || '')) fallos.push('el 25 de diciembre no lleva el color del festivo');
+if (!salida.laboral || !/Inmaculada/.test((salida.laboral.dia8 || {}).txt || '')) fallos.push('el 8 de diciembre no trae el nombre del festivo');
 if (!salida.laboral || salida.laboral.cerrado25 !== true) fallos.push('el 25 de diciembre no cierra la tienda');
 if (!salida.laboral || salida.laboral.cerrado1 !== true) fallos.push('el 1 de enero no cierra la tienda');
 if (!salida.laboral || salida.laboral.abierto29 !== true) fallos.push('el 29 de diciembre sale cerrado y es un dia normal');
