@@ -3163,7 +3163,12 @@ function abrirCal(k){
   /* al entrar en encargos, siempre por los tres botones */
   if(calBloque === "encargos"){ formEncargo = false; encProveedor = ""; resumenEncargos = false; diaResumen = ""; }
   /* al abrir «Tareas» se abre el formulario entero, no un botón que hay que pulsar */
-  if(calBloque === "tareas"){ formTarea = true; modoTarea = "extra"; cascHijos = []; }
+  if(calBloque === "tareas"){
+    formTarea = true; modoTarea = "extra"; cascHijos = [];
+    /* por defecto, la tarea es del puesto de quien la escribe (D-320):
+       antes salía «Tienda» y se quedaban sin querer para tienda */
+    if(quien && quien.puesto) puestoTarea = quien.puesto;
+  }
   /* al abrir «Notas» primero se lee lo que hay; el formulario, si se pide */
   if(calBloque === "notas"){ formNota = false; textoNota = ""; notasTipo = ""; notasVista = ""; }
   pinta();
@@ -3921,6 +3926,7 @@ function pintaCalendario(){
                autocomplete="off" placeholder="Qué hay que hacer…" value="${textoTarea}">
         <div id="tarea-sug" class="sug-caja"></div>
         <select id="tarea-puesto" onchange="puestoTarea=this.value">${ops}</select>
+        <span class="pista" style="flex:1 0 100%">Se añade a ${NOMBRE_PUESTO[puestoTarea] || puestoTarea}</span>
         <select id="tarea-turno" onchange="turnoTarea=this.value">
           <option value=""${turnoTarea===""?" selected":""}>Sin turno</option>
           <option value="manana"${turnoTarea==="manana"?" selected":""}>Mañana</option>

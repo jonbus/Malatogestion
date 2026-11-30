@@ -227,9 +227,12 @@ try {
     const boton = re => [...document.querySelectorAll('#cuerpo button')]
         .find(b => re.test((b.textContent || '').trim()));
     quien = { puesto: 'coordinacion', numero: 2, id: 'co2' };
-    prestado = ''; tab = 'calendario'; fechaSel = DIA; calBloque = 'tareas';
-    formTarea = true; modoTarea = 'extra'; cascHijos = []; pinta(); await espera(300);
+    prestado = ''; tab = 'calendario'; fechaSel = DIA; calBloque = '';
+    textoTarea = ''; abrirCal('tareas');   /* como lo abre la app */
+    await espera(350);
     r.hayExtra = !!boton(/^Extra$/);
+    /* la tarea nueva es del puesto de quien la escribe (D-320) */
+    r.puestoPorDefecto = (document.getElementById('tarea-puesto') || {}).value || '';
     r.hayEnCascada = !!boton(/^En cascada$/);
     r.sinSelectorEnExtra = !document.getElementById('tarea-cadena');
     if (boton(/^En cascada$/)) { boton(/^En cascada$/).click(); await espera(350); }
@@ -426,6 +429,7 @@ if (salida.borrar && salida.borrar.hayBoton) {
   if (salida.borrar.sinBorrar !== true) fallos.push('decir que no borra igualmente');
 }
 if (!salida.cascadas || salida.cascadas.hayExtra !== true) fallos.push('no sale la opcion Extra al crear una tarea');
+if (!salida.cascadas || salida.cascadas.puestoPorDefecto !== 'coordinacion') fallos.push('la tarea nueva no viene por defecto al puesto de quien la escribe');
 if (!salida.cascadas || salida.cascadas.hayEnCascada !== true) fallos.push('no sale la opcion En cascada al crear una tarea');
 if (!salida.cascadas || salida.cascadas.sinSelectorEnExtra !== true) fallos.push('en modo Extra sale el desplegable de cascadas');
 if (!salida.cascadas || salida.cascadas.haySelector !== true) fallos.push('en modo cascada no sale el desplegable');
