@@ -49,14 +49,15 @@ function montarRender(html) {
   const DIAS = eval('(' + guion.match(/const DIAS = (\[[\s\S]*?\]);/)[1] + ')');
   const MESES = eval('(' + guion.match(/const MESES = (\[[\s\S]*?\]);/)[1] + ')');
   const PUESTOS = eval('(' + guion.match(/const NOMBRE_DE_PUESTO = (\{[\s\S]*?\});/)[1] + ')');
+  const GENTE_NOTAS = eval('(' + guion.match(/const GENTE_NOTAS = (\[[\s\S]*?\]);/)[1] + ')');
   const nombres = ['fechaBuena', 'semanaDe', 'bonito', 'nombreDe', 'escapaTexto',
-    'notaVisible', 'notaTickeable', 'notaBorable', 'fechaCorta',
+    'notaEsMia', 'notaVisible', 'notaTickeable', 'notaBorable', 'fechaCorta',
     'notasDeTipo', 'notasPendientesTipo', 'notasHechasTipo',
     'filaNota', 'formNotaHtml', 'bloqueElegirNotas', 'bloqueNotas'];
   const fuente = nombres.map(n => sacarFuncion(guion, n)).join('\n');
   return new Function(
     'notas', 'quien', 'fechaSel', 'DIA', 'DIAS', 'MESES', 'NOMBRE_DE_PUESTO',
-    'formNota', 'notasTipo', 'notasVista', 'paraNota', 'textoNota',
+    'formNota', 'notasTipo', 'notasVista', 'paraNota', 'textoNota', 'GENTE_NOTAS',
     fuente + '\nreturn { bloqueNotas, formNotaHtml };'
   );
 }
@@ -137,6 +138,21 @@ ok('sin quien -> 400', (await post('/api/nota', { fecha: HOY, texto: 'x' })).sta
 ok('puesto inventado -> 400', (await post('/api/nota',
   { quien: 'ge1', fecha: HOY, texto: 'x', tipo: 'personal', para: 'almacen' })).status === 400);
 
+/* ---------------------------------------- una personal para UNA PERSONA (D-319) */
+console.log('\n   · una personal para una persona concreta (tienda 2)');
+const paraMi = await post('/api/nota', { quien: 'co2', fecha: HOY,
+  texto: `${MARCA} para tienda 2`, tipo: 'personal', para: 'op2' });
+ok('se guarda con la persona', paraMi.status === 200 &&
+  paraMi.body.nota && paraMi.body.nota.para === 'op2', paraMi.body && paraMi.body.nota);
+const idOp2 = paraMi.body.nota && paraMi.body.nota.id;
+ok('con un destinatario inventado no', (await post('/api/nota', { quien: 'co2', fecha: HOY,
+  texto: 'x', tipo: 'personal', para: 'almacen' })).status === 400);
+const tOp2 = await post('/api/nota-hecha', { id: idOp2, quien: 'co2' });
+ok('coordinación NO la puede tickear', tOp2.status === 403, tOp2.status);
+const tOp2b = await post('/api/nota-hecha', { id: idOp2, quien: 'op2' });
+ok('tienda 2 sí la puede tickear', tOp2b.status === 200, tOp2b.status);
+await post('/api/nota-hecha', { id: idOp2, quien: 'op2' });   /* se destickea */
+if (idOp2) await post('/api/nota-borrar', { id: idOp2, quien: 'ge1' });
 /* ---------------------------------------------------------------- la pantalla */
 console.log('\n   · la pantalla: el bloque «Notas» y sus funciones');
 const html = await (await pedir('/')).text();
@@ -159,6 +175,7 @@ const guionHtml = html.split('<script>').pop().split('</script>')[0];
 const DIAS = eval('(' + guionHtml.match(/const DIAS = (\[[\s\S]*?\]);/)[1] + ')');
 const MESES = eval('(' + guionHtml.match(/const MESES = (\[[\s\S]*?\]);/)[1] + ')');
 const PUESTOS = eval('(' + guionHtml.match(/const NOMBRE_DE_PUESTO = (\{[\s\S]*?\});/)[1] + ')');
+const GENTE_NOTAS = eval('(' + guionHtml.match(/const GENTE_NOTAS = (\[[\s\S]*?\]);/)[1] + ')');
 
 /* pinta el bloque «Notas» con esas notas y ese puesto delante */
 const ver = (lista, q, extra) => {
@@ -166,7 +183,7 @@ const ver = (lista, q, extra) => {
     formNota: false, notasTipo: '', notasVista: '', paraNota: '', textoNota: ''
   }, extra || {});
   return render(lista, q, HOY, HOY, DIAS, MESES, PUESTOS,
-    o.formNota, o.notasTipo, o.notasVista, o.paraNota, o.textoNota).bloqueNotas();
+    o.formNota, o.notasTipo, o.notasVista, o.paraNota, o.textoNota, GENTE_NOTAS).bloqueNotas();
 };
 const VER = (tipo) => ({ notasTipo: tipo, notasVista: 'ver' });
 const HIST = (tipo) => ({ notasTipo: tipo, notasVista: 'historico' });
@@ -215,8 +232,11 @@ console.log('\n   5) ...el formulario de la nota');
 const fGen = ver(notas, CO, { notasTipo: 'general', formNota: true });
 ok('sale el formulario', fGen.includes('id="nota-txt"'));
 ok('sin desplegable de puestos (no es la Jefa)', !fGen.includes('id="nota-para"'));
-const fJefa = ver(notas, JEFA, { notasTipo: 'personal', formNota: true });
-ok('la Jefa sí elige el puesto', fJefa.includes('id="nota-para"'));
+const fPers = ver(notas, CO, { notasTipo: 'personal', formNota: true });
+ok('en las personales sale el desplegable de personas', fPers.includes('id="nota-para"'));
+ok('y trae a la gente (Tienda 2, Coordinadora 1, Jefa)',
+  fPers.includes('Tienda 2') && fPers.includes('Coordinadora 1') && fPers.includes('Jefa'));
+ok('con la persona por defecto (uno mismo)', fPers.includes('value="co2"'));
 /* ---------------------------------------------------------------- limpieza */
 console.log('\n   · limpieza');
 for (const id of creadas) {

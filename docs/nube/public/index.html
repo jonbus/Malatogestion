@@ -2887,19 +2887,26 @@ const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio",
 const NOMBRE_DE_PUESTO = { tienda: "Tienda", coordinacion: "Coordinación", gerencia: "Jefa" };
 
 /* ¿esta nota la puede ver quien está delante? */
+/* la nota personal puede ir a un PUESTO (tienda, coordinación) o a una
+   PERSONA concreta (op2, co1…): solo la ve quien es (D-319) */
+function notaEsMia(n){
+  if(!quien || !n) return false;
+  const para = String(n.para || "");
+  return para === quien.puesto || para === quien.id;
+}
 function notaVisible(n){
   if(!n) return false;
   if(n.tipo !== "personal") return true;
   if(!quien) return false;
   if(quien.puesto === "gerencia") return true;
-  return String(n.para || "") === quien.puesto;
+  return notaEsMia(n);
 }
 
-/* ¿la puede tickear? General: cualquiera. Personal: su puesto y la Jefa. */
+/* ¿la puede tickear? General: cualquiera. Personal: su puesto o su persona, y la Jefa. */
 function notaTickeable(n){
   if(!n) return false;
   if(n.tipo !== "personal") return true;
-  return !!quien && (quien.puesto === "gerencia" || String(n.para || "") === quien.puesto);
+  return !!quien && (quien.puesto === "gerencia" || notaEsMia(n));
 }
 
 /* Solo la borra quien la escribió o la Jefa. */
@@ -3797,6 +3804,12 @@ function notaDelDiaTexto(f){
    Al entrar se elige PERSONAL o GENERAL. Cada una tiene tres botones:
    Crear nota · Ver notas (las que están sin hacer) · Histórico (las hechas).
    Personal: la ve solo su puesto (la Jefa, todas). General: la ve todo el mundo. */
+/* las personas, para las notas personales de uno en uno (D-319) */
+const GENTE_NOTAS = [
+  ["op1", "Tienda 1"], ["op2", "Tienda 2"], ["op3", "Tienda 3"],
+  ["co1", "Coordinadora 1"], ["co2", "Coordinadora 2"],
+  ["ge1", "Jefa"]
+];
 let notasTipo = "";    /* "" = elegir · "personal" · "general" */
 let notasVista = "";   /* "" = los tres botones · "ver" · "historico" */
 
@@ -3826,7 +3839,7 @@ function fechaCorta(f){
 function abrirNotasTipo(t){
   notasTipo = (t === "personal") ? "personal" : "general";
   notasVista = ""; formNota = false; textoNota = ""; paraNota = "";
-  if(notasTipo === "personal" && quien && quien.puesto !== "gerencia") paraNota = quien.puesto;
+  if(notasTipo === "personal" && quien) paraNota = quien.id;   /* por defecto, para mí */
   pinta();
 }
 function volverNotas(){
@@ -3899,34 +3912,34 @@ function bloqueElegirNotas(){
 
 /* El formulario: el tipo ya se ha elegido antes (personal o general) */
 function formNotaHtml(){
-  const esJefa = !!(quien && quien.puesto === "gerencia");
-  const para = paraNota || (esJefa ? "" : (quien ? quien.puesto : ""));
+  const yo = (quien && quien.id) || "";
+  const para = paraNota || yo;
+  const gente = GENTE_NOTAS.slice();
+  if(yo && !gente.some(x => x[0] === yo)) gente.push([yo, nombreDe(yo) || yo]);
   return `<div class="nota-form">` +
     `<input type="text" id="nota-txt" maxlength="500" autocomplete="off" ` +
       `placeholder="Escribe la nota…" value="${escapaTexto(textoNota)}" ` +
       `oninput="textoNota=this.value">` +
-    (notasTipo === "personal" && esJefa
-      ? `<div class="fila"><span class="pista">¿Para qué puesto?</span>` +
+    (notasTipo === "personal"
+      ? `<div class="fila"><span class="pista">¿Para quién?</span>` +
         `<select id="nota-para" onchange="ponerParaNota(this.value)">` +
-          `<option value="">Elige el puesto…</option>` +
-          `<option value="tienda"${para === "tienda" ? " selected" : ""}>Tienda</option>` +
-          `<option value="coordinacion"${para === "coordinacion" ? " selected" : ""}>Coordinación</option>` +
+          gente.map(([id, n]) =>
+            `<option value="${id}"${para === id ? " selected" : ""}>${escapaTexto(n)}</option>`).join("") +
         `</select></div>`
       : "") +
     `<div class="fila">` +
       `<button class="btn-add" type="button" onclick="guardarNota()">Guardar la nota</button>` +
       `<span class="pista">${notasTipo === "personal"
-        ? "Solo la verá el puesto al que va" : "La verá todo el mundo"}</span>` +
+        ? "Solo la verá esa persona (y la Jefa)" : "La verá todo el mundo"}</span>` +
     `</div></div>`;
 }
-
 /* una nota en la lista: delante la fecha · después el texto y los datos.
    En el histórico, la fecha de creación y la de tickeo. */
 function filaNota(n, esHistorico){
   const hecha = n.hecha === true;
   const fecha = fechaCorta(n.fecha);
   let meta = (n.tipo === "personal")
-    ? "personal · " + (NOMBRE_DE_PUESTO[n.para] || "sin puesto")
+    ? "personal · " + (nombreDe(n.para) || NOMBRE_DE_PUESTO[n.para] || "sin puesto")
     : "general";
   if(quien && quien.puesto === "gerencia" && n.quien){
     meta += " · la escribió " + (nombreDe(n.quien) || "alguien");

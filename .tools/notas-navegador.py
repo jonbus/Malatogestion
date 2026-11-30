@@ -98,12 +98,15 @@ addEventListener("unhandledrejection", e => window.__errores.push(
     boton(/Personal \/ General/).click(); await espera(300);
     boton(/^Personal/).click(); await espera(300);
     boton(/Crear nota/).click(); await espera(300);
+    salida.desplegablePersonas = !!document.getElementById("nota-para");
+    salida.opciones = salida.desplegablePersonas
+      ? [...document.getElementById("nota-para").options].map(o => o.textContent) : [];
     const inp2 = document.getElementById("nota-txt");
     inp2.value = marcaP; inp2.dispatchEvent(new Event("input"));
     boton(/Guardar la nota/).click(); await espera(900);
     const nuevaP = (notas || []).find(n => n.texto === marcaP);
     if(nuevaP) notasCreadas.push(nuevaP.id);
-    salida.personalGuardada = !!nuevaP && nuevaP.tipo === "personal" && nuevaP.para === "coordinacion";
+    salida.personalGuardada = !!nuevaP && nuevaP.tipo === "personal" && nuevaP.para === "co2";
     salida.personalSeVe = (document.getElementById("cuerpo").textContent || "").includes(marcaP);
   }catch(e){
     salida.excepcion = String(e.message) + " || " +

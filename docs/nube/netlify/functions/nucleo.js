@@ -51,6 +51,8 @@ function estadoVacio() {
      demás; `para` es el PUESTO destinatario (tienda · coordinacion ·
      gerencia), igual que el `p` de los encargos. */
 const PUESTOS_VALIDOS = ['tienda', 'coordinacion', 'gerencia'];
+/* una PERSONA concreta: op1, co2, ge1 (D-319) */
+const esPersona = (x) => /^(op|co|ge)\d+$/.test(String(x || ''));
 
 function puestoDeId(id) {
   const s = String(id || '');
@@ -76,7 +78,7 @@ function normalizaNotas(x) {
     if (!texto) return;
     const tipo = (n.tipo || n.a) === 'personal' ? 'personal' : 'general';
     let para = String(n.para || n.p || '').slice(0, 20);
-    if (!PUESTOS_VALIDOS.includes(para)) para = tipo === 'personal'
+    if (!PUESTOS_VALIDOS.includes(para) && !esPersona(para)) para = tipo === 'personal'
       ? puestoDeId(n.quien || n.q) : '';
     salida.push({
       id: String(n.id || idNota()).slice(0, 40),
@@ -874,9 +876,9 @@ function crearManejador(opciones) {
         ? 'personal' : 'general';
       /* una personal SIN destinatario no se guarda: lo pidió la propiedad */
       const pedido = String(cuerpo.para || '');
-      if (tipo === 'personal' && !PUESTOS_VALIDOS.includes(pedido)) {
+      if (tipo === 'personal' && !PUESTOS_VALIDOS.includes(pedido) && !esPersona(pedido)) {
         return { status: 400, body: { ok: false,
-          error: 'una nota personal necesita el puesto destinatario' } };
+          error: 'una nota personal necesita destinatario (puesto o persona)' } };
       }
       if (!marca) {
         return { status: 400, body: { ok: false, error: 'falta quién la escribe' } };
@@ -914,8 +916,9 @@ function crearManejador(opciones) {
       const n = lista.find(x => x.id === id);
       if (!n) return { status: 404, body: { ok: false, error: 'no existe esa nota' } };
       const puesto = puestoDeId(marca);
-      if (n.tipo === 'personal' && puesto !== 'gerencia' && n.para !== puesto) {
-        return { status: 403, body: { ok: false, error: 'esa nota no es de tu puesto' } };
+      if (n.tipo === 'personal' && puesto !== 'gerencia' &&
+          n.para !== puesto && n.para !== marca) {
+        return { status: 403, body: { ok: false, error: 'esa nota no es tuya' } };
       }
       /* se puede deshacer: si alguien tickea sin querer, se destickea */
       const querer = (cuerpo && typeof cuerpo.hecha === 'boolean')
