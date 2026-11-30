@@ -61,9 +61,9 @@ OFICINA_SEMANAS = {
 AUSENCIAS = [
     {"puesto": "coordinacion", "numero": 2, "desde": "2026-10-19",
      "hasta": "2026-10-25", "cubre": "Jefa"},
-    # Navidad: Coordinadora 2 de vacaciones del 30/12/2026 al 7/1/2027 (los dos días incluidos)
-    {"puesto": "coordinacion", "numero": 2, "desde": "2026-12-30",
-     "hasta": "2027-01-07", "cubre": ""},
+    # Navidad: Coordinadora 2 de vacaciones del 28/12/2026 al 4/1/2027 (los dos días incluidos)
+    {"puesto": "coordinacion", "numero": 2, "desde": "2026-12-28",
+     "hasta": "2027-01-04", "cubre": ""},
 ]
 
 # El lunes 26/10/2026 empieza la semana 1 de coordinación y oficina.
