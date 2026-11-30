@@ -3134,10 +3134,29 @@ const TRAMOS = {
   gerencia: { 7.5: "7:00–14:30", 7: "8:00–15:00", 2: "8:00–10:00" }
 };
 
-function tramoDe(puesto, t){
+/* el verano: junio, julio, agosto y la primera quincena de septiembre (D-330) */
+function esVerano(f){
+  const fecha = String(fechaBuena(f) || "");
+  const m = Number(fecha.slice(5, 7)), d = Number(fecha.slice(8, 10));
+  return m === 6 || m === 7 || m === 8 || (m === 9 && d <= 15);
+}
+function tramoDe(puesto, t, fecha){
   const tabla = TRAMOS[puesto] || {};
-  if(puesto === "tienda") return (tabla[t.clave] || {})[t.horas] || "";
-  return tabla[t.horas] || "";
+  let tramo = (puesto === "tienda")
+    ? ((tabla[t.clave] || {})[t.horas] || "")
+    : (tabla[t.horas] || "");
+  if(!tramo) return "";
+  const f = fechaBuena(fecha);
+  if(!f || !esVerano(f)) return tramo;
+  const wd = new Date(f + "T12:00:00").getDay();   /* 0 domingo · 6 sábado */
+  if(puesto === "tienda"){
+    /* de tarde: de lunes a sábado 17:30–21:30; domingos y festivos 17:00–21:30 */
+    if(/^17:00/.test(tramo) && wd !== 0 && !esFestivo(f)) return "17:30–21:30";
+    return tramo;
+  }
+  /* coordinación y Jefa: de lunes a viernes, si entran a las 7, entran a las 8 */
+  if(wd >= 1 && wd <= 5 && /^7:00/.test(tramo)) return "8:00" + tramo.slice(4);
+  return tramo;
 }
 function horasTexto(n){
   return String(Math.round(n * 10) / 10).replace(".", ",");
@@ -3160,7 +3179,7 @@ function miFicha(){
 /* el tipo de día, para el color: mañana, tarde, finde, libre o vacaciones */
 function tipoDeDia(puesto, t, fecha){
   if(!t || !t.trabaja) return "libre";
-  const tramo = tramoDe(puesto, t);
+  const tramo = tramoDe(puesto, t, fecha);
   const d = new Date(fecha + "T12:00:00");
   if(d.getDay() === 0) return "finde";
   if(/17:00|21:30/.test(tramo)) return "tarde";
@@ -3283,7 +3302,7 @@ function pintaLaboral(){
       else if(cerrado){ /* limpio */ }
       else if(fest){
         if(t.trabaja) txt2 = horarioFestivo(yo.puesto, tipoNormal);
-      } else if(t.trabaja) txt = tramoDe(yo.puesto, t);
+      } else if(t.trabaja) txt = tramoDe(yo.puesto, t, f);
       const hoy = (f === DIA) ? " es-hoy" : "";
       const titulo = cerrado ? "Cerrado"
         : (fest ? (nombreFestivo(f) || "Festivo")

@@ -282,6 +282,17 @@ try {
     })();
     /* enero de 2027 también tiene sus festivos */
     r.enero2027 = festivosDe(2027).filter(x => x.f.slice(5, 7) === '01').map(x => x.nombre);
+    /* el verano (D-330): tardes de tienda 17:30–21:30 de lunes a sábado;
+       coordinación, entradas de las 7 a las 8 de lunes a viernes */
+    r.veranoTarde = tramoDe('tienda', { clave: 'B', horas: 4.5 }, '2026-06-10');
+    r.veranoDomingo = tramoDe('tienda', { clave: 'C', horas: 4.5 }, '2026-06-21');
+    r.veranoFestivo = tramoDe('tienda', { clave: 'B', horas: 4.5 }, '2026-08-15');
+    r.veranoManana = tramoDe('tienda', { clave: 'A', horas: 3.5 }, '2026-06-10');
+    r.veranoCoord = tramoDe('coordinacion', { horas: 7.5 }, '2026-06-10');
+    r.veranoCoordSabado = tramoDe('coordinacion', { horas: 7.5 }, '2026-06-13');
+    r.veranoSeptiembre = tramoDe('coordinacion', { horas: 7.5 }, '2026-09-15');
+    r.finVerano = tramoDe('coordinacion', { horas: 7.5 }, '2026-09-16');
+    r.fueraVerano = tramoDe('tienda', { clave: 'B', horas: 4.5 }, '2026-11-10');
     /* un festivo entre semana con su horario, sin el nombre (8 de diciembre) */
     r.dia8 = (() => {
       const antes = mesLaboral;
@@ -536,6 +547,15 @@ if (!salida.laboral || salida.laboral.cerrado25 !== true) fallos.push('el 25 de 
 if (!salida.laboral || salida.laboral.cerrado1 !== true) fallos.push('el 1 de enero no cierra la tienda');
 if (!salida.laboral || salida.laboral.abierto29 !== true) fallos.push('el 29 de diciembre sale cerrado y es un dia normal');
 if (!salida.laboral || (salida.laboral.enero2027 || []).length !== 2) fallos.push('enero no trae sus dos festivos');
+if (!salida.laboral || salida.laboral.veranoTarde !== '17:30–21:30') fallos.push('en verano la tarde de tienda no empieza a las 17:30');
+if (!salida.laboral || salida.laboral.veranoDomingo !== '17:00–21:30') fallos.push('en verano el domingo por la tarde no es 17:00–21:30');
+if (!salida.laboral || salida.laboral.veranoFestivo !== '17:00–21:30') fallos.push('en verano un festivo por la tarde no es 17:00–21:30');
+if (!salida.laboral || salida.laboral.veranoManana !== '11:00–14:30') fallos.push('en verano la manana de tienda ha cambiado');
+if (!salida.laboral || salida.laboral.veranoCoord !== '8:00–14:30') fallos.push('en verano coordinacion no entra a las 8');
+if (!salida.laboral || salida.laboral.veranoCoordSabado !== '7:00–14:30') fallos.push('en verano el sabado de coordinacion ha cambiado');
+if (!salida.laboral || salida.laboral.veranoSeptiembre !== '8:00–14:30') fallos.push('el 15 de septiembre no sigue en verano');
+if (!salida.laboral || salida.laboral.finVerano !== '7:00–14:30') fallos.push('la segunda quincena de septiembre no vuelve a las 7');
+if (!salida.laboral || salida.laboral.fueraVerano !== '17:00–21:30') fallos.push('fuera del verano la tarde de tienda ha cambiado');
 if (!salida.laboral || salida.laboral.sinHoras !== true) fallos.push('el calendario laboral sigue ensenando horas');
 if (!salida.laboral || salida.laboral.causasMayores !== true) fallos.push('falta el aviso de causas mayores');
 if (!salida.laboral || salida.laboral.vacaciones !== true) fallos.push('falta el aviso de vacaciones de verano');
