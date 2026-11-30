@@ -270,6 +270,9 @@ try {
       .find(x => /Lo de hoy · Lunes/.test(x.textContent || ''));
     r.cabecera = !!h2;
     r.cuantas = h2 ? ((h2.textContent || '').match(/\\d+ de \\d+/) || [''])[0] : '';
+    r.cuantas = h2 ? ((h2.textContent || '').match(/\\d+ de \\d+/) || [''])[0] : '';
+    /* un bloque terminado pone «✓ completo» en vez de «2 de 2» */
+    r.completo = h2 ? /completo/.test(h2.textContent || '') : false;
     /* si está plegado, se abre con su título, como se hace en la app */
     const flecha = h2 ? h2.querySelector('.flecha') : null;
     if (flecha && flecha.textContent !== '▾') { h2.click(); await espera(300); }
@@ -407,7 +410,9 @@ if (salida.encargos && salida.encargos.hayObservacion !== true) fallos.push('fal
 if (!salida.lunes || salida.lunes.cabecera !== true) fallos.push('el lunes de coordinación no sale');
 if (!salida.lunes || salida.lunes.tarea !== true) fallos.push('falta la tarea de los encargos de la semana');
 if (!salida.lunes || salida.lunes.nota !== true) fallos.push('la tarea de los encargos no lleva su nota');
-if (!salida.lunes || !/de 2$/.test(salida.lunes.cuantas || '')) fallos.push('el lunes no trae las dos tareas');
+if (!salida.lunes || !(/de 2$/.test(salida.lunes.cuantas || '') || salida.lunes.completo === true)) {
+  fallos.push('el lunes no trae las dos tareas');
+}
 if (salida.pan && salida.pan.toca) {
   if (salida.pan.hayAviso !== true) fallos.push('no sale el aviso del pedido del pan');
   if (salida.pan.parpadea !== true) fallos.push('el aviso del pan no parpadea');
