@@ -61,6 +61,9 @@ OFICINA_SEMANAS = {
 AUSENCIAS = [
     {"puesto": "coordinacion", "numero": 2, "desde": "2026-10-19",
      "hasta": "2026-10-25", "cubre": "Jefa"},
+    # Navidad: Coordinadora 2 de vacaciones del 30/12/2026 al 7/1/2027 (los dos días incluidos)
+    {"puesto": "coordinacion", "numero": 2, "desde": "2026-12-30",
+     "hasta": "2027-01-07", "cubre": ""},
 ]
 
 # El lunes 26/10/2026 empieza la semana 1 de coordinación y oficina.
@@ -358,7 +361,7 @@ HTML = """<!DOCTYPE html>
   .tipo-tarde{background:#86C5EE;border-color:#3E93CB;color:#062E45}
   .tipo-finde{background:#FFCB6B;border-color:#D39A2E;color:#4A2C00}
   .tipo-libre{background:#F5F3EC;border-color:#E7E4DA;color:#A2AAA4}
-  .tipo-vac{background:#F39B92;border-color:#CB6155;color:#5E0F08}
+  .tipo-vac{background:#F7BBD3;border-color:#DE7FA8;color:#6D1236}
   /* la leyenda: las tres en una fila, justificadas, justo debajo del calendario */
   .lab-leyenda{display:flex;flex-direction:row;justify-content:space-between;
                align-items:center;gap:8px;margin-top:10px}
@@ -376,7 +379,7 @@ HTML = """<!DOCTYPE html>
   .lab-festivos{display:flex;flex-direction:column;gap:2px;margin-top:12px;
                 font-size:12.5px;color:#5A645E;line-height:1.45}
   .lab-festivos b{color:#1F4A2E}
-  .lab-punto.tipo-vac{background:#C0392B}
+  .lab-punto.tipo-vac{background:#DE7FA8}
   .nota-deshacer{flex:0 0 auto; font-size:11.5px; padding:7px 10px; border-radius:8px;
                  white-space:nowrap; align-self:center}
   .nota-fecha{flex:0 0 auto; font-size:12.5px; font-weight:800; color:#1F4A2E;
@@ -3256,6 +3259,7 @@ function pintaLaboral(){
     ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"].map(d => `<span>${d}</span>`).join("") +
     `</div><div class="lab-cal">`;
 
+  let hayVac = false;   /* ¿este mes tiene vacaciones de esta persona? */
   const cursor = new Date(inicio);
   while(cursor <= ultimo){
     const lunes = isoDe(cursor);
@@ -3266,6 +3270,7 @@ function pintaLaboral(){
       const fuera = (cursor.getMonth() !== p[1] - 1);
       const t = turnoDe(yo.puesto, yo.numero, f);
       const aus = ausenciaDe(yo.puesto, yo.numero, f);
+      if(aus) hayVac = true;
       const cerrado = diaCerrado(f);
       const fest = esFestivo(f);
       const tipoNormal = tipoDeDia(yo.puesto, t, f);
@@ -3274,7 +3279,7 @@ function pintaLaboral(){
          sólo el color (la tienda está cerrada). */
       /* en la casilla, SÓLO el horario: el nombre del festivo va debajo (D-328) */
       let txt = "", txt2 = "";
-      if(aus) txt = "Vac.";
+      if(aus) txt = "VAC";
       else if(cerrado){ /* limpio */ }
       else if(fest){
         if(t.trabaja) txt2 = horarioFestivo(yo.puesto, tipoNormal);
@@ -3298,6 +3303,7 @@ function pintaLaboral(){
   /* la leyenda: tres, en la misma fila y justificadas (D-327) */
   const leyenda = [["manana", "Mañana"], ["tarde", "Tarde"],
                    ["finde", "Domingo y festivo"]];
+  if(hayVac) leyenda.push(["vac", "Vacaciones"]);
   html += `<div class="lab-leyenda">` + leyenda.map(([t, n]) =>
     `<span class="lab-chip"><span class="lab-punto tipo-${t}"></span>` +
     `<b>${n}</b></span>`).join("") + `</div>`;
@@ -6029,4 +6035,3 @@ html = (HTML.replace("__LOGO_VERDE__", _LOGO_VERDE)
             .replace("__LOGO__", LOGO)
             .replace("__DATOS__", json.dumps(DATOS, ensure_ascii=False)))
 open("docs/nube/public/index.html", "w", encoding="utf-8").write(html)
-print(f"\n  escrito docs/nube/public/index.html ({len(html):,} caracteres)")
