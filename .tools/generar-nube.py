@@ -144,10 +144,10 @@ GER_OFERTAS = [
 ]
 
 # Los 15 festivos de 2026 (para saber qué día es hábil)
-# El nombre de cada festivo, por día y mes (para el calendario laboral)
-NOMBRE_FESTIVO = {
+# Los festivos que caen siempre en el mismo día (nacionales y locales);
+# los de Semana Santa se calculan para cada año en la app.
+FESTIVOS_FIJOS = {
     "01-01": "Año Nuevo", "01-06": "Reyes", "03-19": "San José",
-    "04-02": "Jueves Santo", "04-03": "Viernes Santo", "04-06": "Lunes de Pascua",
     "04-28": "San Prudencio", "05-01": "Día del Trabajo", "07-25": "Santiago",
     "08-15": "Asunción", "10-12": "El Pilar", "11-01": "Todos los Santos",
     "12-06": "Constitución", "12-08": "Inmaculada", "12-25": "Navidad",
@@ -185,7 +185,7 @@ DATOS = {
     "gerencia": {
         "entrada": GER_ENTRADA,
         "hoy": GER_HOY, "lunes": GER_LUNES, "martes": GER_MARTES,
-        "mes": GER_MES, "ofertas": GER_OFERTAS, "festivos": FESTIVOS_2026, "nombreFestivo": NOMBRE_FESTIVO,
+        "mes": GER_MES, "ofertas": GER_OFERTAS, "festivos": FESTIVOS_2026, "festivosFijos": FESTIVOS_FIJOS,
         "miercoles": GER_MIERCOLES, "frutas": GER_FRUTAS,
     },
 }
@@ -372,7 +372,10 @@ HTML = """<!DOCTYPE html>
   .lab-punto.tipo-finde{background:#C98A16}
   .lab-punto.tipo-libre{background:#DCD9D0}
   .lab-punto.tipo-festivo{background:#C98A16}
-  .lab-nombre{font-size:8.5px;font-weight:800;line-height:1.05}
+  /* los festivos del mes, debajo de la leyenda */
+  .lab-festivos{display:flex;flex-direction:column;gap:2px;margin-top:12px;
+                font-size:12.5px;color:#5A645E;line-height:1.45}
+  .lab-festivos b{color:#1F4A2E}
   .lab-punto.tipo-vac{background:#C0392B}
   .nota-deshacer{flex:0 0 auto; font-size:11.5px; padding:7px 10px; border-radius:8px;
                  white-space:nowrap; align-self:center}
@@ -3183,16 +3186,46 @@ function horarioFestivo(puesto, tipo){
   }
   return "8:00–15:00";
 }
+/* ---------------------------------------- LOS FESTIVOS DE CUALQUIER AÑO (D-328)
+   Los fijos (nacionales y locales) van por día y mes; los de Semana Santa
+   se calculan con el domingo de Pascua. Así enero también tiene los suyos. */
+function domingoPascua(anio){
+  const a = anio % 19, b = Math.floor(anio / 100), c = anio % 100;
+  const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mes = Math.floor((h + l - 7 * m + 114) / 31);
+  const dia = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(anio, mes - 1, dia);
+}
+const FESTIVOS_CACHE = {};
+function festivosDe(anio){
+  if(FESTIVOS_CACHE[anio]) return FESTIVOS_CACHE[anio];
+  const fijos = (DATOS.gerencia && DATOS.gerencia.festivosFijos) || {};
+  const salida = Object.keys(fijos).map(mmdd =>
+    ({ f: anio + "-" + mmdd, nombre: fijos[mmdd] }));
+  const pascua = domingoPascua(anio);
+  const sumar = (n, nombre) => {
+    const d = new Date(pascua); d.setDate(d.getDate() + n);
+    salida.push({ f: isoDe(d), nombre: nombre });
+  };
+  sumar(-3, "Jueves Santo"); sumar(-2, "Viernes Santo"); sumar(1, "Lunes de Pascua");
+  salida.sort((a, b) => a.f.localeCompare(b.f));
+  FESTIVOS_CACHE[anio] = salida;
+  return salida;
+}
+function festivoDe(f){
+  const fecha = String(fechaBuena(f) || "");
+  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(fecha)) return null;
+  return festivosDe(Number(fecha.slice(0, 4))).find(x => x.f === fecha) || null;
+}
 /* los festivos van del mismo color que los domingos (D-323) */
-function esFestivo(f){
-  return ((DATOS.gerencia && DATOS.gerencia.festivos) || []).includes(String(f));
-}
-
+function esFestivo(f){ return !!festivoDe(f); }
+function nombreFestivo(f){ return (festivoDe(f) || {}).nombre || ""; }
 /* los días que la TIENDA CIERRA: no trabaja nadie (D-325) */
-function nombreFestivo(f){
-  const m = (DATOS.gerencia && DATOS.gerencia.nombreFestivo) || {};
-  return m[String(fechaBuena(f) || "").slice(5)] || "";
-}
 function diaCerrado(f){
   const mmdd = String(fechaBuena(f) || "").slice(5);
   return mmdd === "12-25" || mmdd === "01-01";
@@ -3239,11 +3272,11 @@ function pintaLaboral(){
       const tipo = aus ? "vac" : (fest ? "finde" : tipoNormal);
       /* en festivo: el NOMBRE del festivo y el horario de ese día. El 25 y el 1,
          sólo el color (la tienda está cerrada). */
-      let txt = "", txt2 = "", esNombre = false;
+      /* en la casilla, SÓLO el horario: el nombre del festivo va debajo (D-328) */
+      let txt = "", txt2 = "";
       if(aus) txt = "Vac.";
       else if(cerrado){ /* limpio */ }
       else if(fest){
-        txt = nombreFestivo(f); esNombre = true;
         if(t.trabaja) txt2 = horarioFestivo(yo.puesto, tipoNormal);
       } else if(t.trabaja) txt = tramoDe(yo.puesto, t);
       const hoy = (f === DIA) ? " es-hoy" : "";
@@ -3253,7 +3286,7 @@ function pintaLaboral(){
       html += `<div class="lab-dia tipo-${tipo}${fuera ? " fuera" : ""}${hoy}" ` +
         `title="${escapaTexto(titulo)}">` +
         `<b>${cursor.getDate()}</b>` +
-        `${txt ? `<span class="${esNombre ? "lab-nombre" : ""}">${escapaTexto(txt)}</span>` : ""}` +
+        `${txt ? `<span>${escapaTexto(txt)}</span>` : ""}` +
         `${txt2 ? `<span>${escapaTexto(txt2)}</span>` : ""}</div>`;
       cursor.setDate(cursor.getDate() + 1);
     }
@@ -3263,10 +3296,22 @@ function pintaLaboral(){
 
   /* la leyenda: los colores y, en tienda, el horario de cada turno */
   /* la leyenda: tres, en la misma fila y justificadas (D-327) */
-  const leyenda = [["manana", "Mañana"], ["tarde", "Tarde"], ["finde", "Finde y festivos"]];
+  const leyenda = [["manana", "Mañana"], ["tarde", "Tarde"],
+                   ["finde", "Domingo y festivo"]];
   html += `<div class="lab-leyenda">` + leyenda.map(([t, n]) =>
     `<span class="lab-chip"><span class="lab-punto tipo-${t}"></span>` +
     `<b>${n}</b></span>`).join("") + `</div>`;
+
+  /* los festivos de ESTE mes, con su día y su nombre (D-328) */
+  const delMes = festivosDe(p[0]).filter(x => x.f.slice(0, 7) === mes);
+  if(delMes.length){
+    html += `<div class="lab-festivos">` + delMes.map(x => {
+      const dd = Number(x.f.slice(8, 10));
+      const mm = MESES[Number(x.f.slice(5, 7)) - 1] || "";
+      return `<span><b>${dd} de ${mm}</b>: ${escapaTexto(x.nombre)}</span>`;
+    }).join("") + `</div>`;
+  }
+
   html += `<h2 class="bloque">A tener en cuenta</h2><div class="lista">` +
     `<div class="aviso-item">Por causas mayores, estos horarios podrán ser modificados.</div>` +
     `<div class="aviso-item">Los meses de <b>junio, julio, agosto</b> y la ` +

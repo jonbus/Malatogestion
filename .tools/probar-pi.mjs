@@ -265,7 +265,24 @@ try {
       mesLaboral = antes; pinta();
       return { txt, clase };
     })();
-    /* un festivo entre semana con su nombre y su horario (8 de diciembre) */
+    /* la lista de festivos del mes, debajo de la leyenda */
+    r.festivosDic = (() => {
+      const antes = mesLaboral;
+      mesLaboral = '2026-12'; pinta();
+      const t = textos('#cuerpo .lab-festivos').join(' | ');
+      mesLaboral = antes; pinta();
+      return [t];
+    })();
+    r.festivosNov = (() => {
+      const antes = mesLaboral;
+      mesLaboral = '2026-11'; pinta();
+      const t = textos('#cuerpo .lab-festivos').join(' | ');
+      mesLaboral = antes; pinta();
+      return [t];
+    })();
+    /* enero de 2027 también tiene sus festivos */
+    r.enero2027 = festivosDe(2027).filter(x => x.f.slice(5, 7) === '01').map(x => x.nombre);
+    /* un festivo entre semana con su horario, sin el nombre (8 de diciembre) */
     r.dia8 = (() => {
       const antes = mesLaboral;
       mesLaboral = '2026-12'; pinta();
@@ -509,13 +526,16 @@ if (!salida.laboral || !(salida.laboral.conTramo > 0)) fallos.push('el calendari
 if (!salida.laboral || !(salida.laboral.colores > 0)) fallos.push('el calendario laboral no usa colores');
 if (!salida.laboral || salida.laboral.leyenda !== 3) fallos.push('la leyenda no trae sus tres colores');
 if (!salida.laboral || (salida.laboral.leyendaNombres || []).some(x => /Libre/.test(x))) fallos.push('sigue saliendo Libre en la leyenda');
-if (!salida.laboral || !/Finde/.test((salida.laboral.leyendaNombres || []).join(' '))) fallos.push('falta finde y festivos en la leyenda');
+if (!salida.laboral || !/Domingo/.test((salida.laboral.leyendaNombres || []).join(' '))) fallos.push('falta «Domingo y festivo» en la leyenda');
 if (!salida.laboral || !salida.laboral.dia25 || salida.laboral.dia25.txt !== '25') fallos.push('el 25 de diciembre no esta limpio');
 if (!salida.laboral || !/tipo-finde/.test((salida.laboral.dia25 || {}).clase || '')) fallos.push('el 25 de diciembre no lleva el color del festivo');
-if (!salida.laboral || !/Inmaculada/.test((salida.laboral.dia8 || {}).txt || '')) fallos.push('el 8 de diciembre no trae el nombre del festivo');
+if (!salida.laboral || /Inmaculada/.test((salida.laboral.dia8 || {}).txt || '')) fallos.push('el nombre del festivo sigue dentro de la casilla');
+if (!salida.laboral || !/8 de diciembre: Inmaculada/.test((salida.laboral.festivosDic || []).join(' '))) fallos.push('no sale la lista de festivos de diciembre');
+if (!salida.laboral || !/1 de noviembre: Todos los Santos/.test((salida.laboral.festivosNov || []).join(' '))) fallos.push('no sale la lista de festivos de noviembre');
 if (!salida.laboral || salida.laboral.cerrado25 !== true) fallos.push('el 25 de diciembre no cierra la tienda');
 if (!salida.laboral || salida.laboral.cerrado1 !== true) fallos.push('el 1 de enero no cierra la tienda');
 if (!salida.laboral || salida.laboral.abierto29 !== true) fallos.push('el 29 de diciembre sale cerrado y es un dia normal');
+if (!salida.laboral || (salida.laboral.enero2027 || []).length !== 2) fallos.push('enero no trae sus dos festivos');
 if (!salida.laboral || salida.laboral.sinHoras !== true) fallos.push('el calendario laboral sigue ensenando horas');
 if (!salida.laboral || salida.laboral.causasMayores !== true) fallos.push('falta el aviso de causas mayores');
 if (!salida.laboral || salida.laboral.vacaciones !== true) fallos.push('falta el aviso de vacaciones de verano');
