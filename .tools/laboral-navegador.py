@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
-"""El calendario laboral (D-321): su horario día por día y los dos avisos."""
+"""El calendario laboral en formato calendario (D-322):
+   casillas de color, semanas numeradas, leyenda y los dos avisos.
+   Sin horas (ni totales)."""
 import sys
 sys.stdout.reconfigure(encoding="utf-8")
 
@@ -15,6 +17,7 @@ addEventListener("unhandledrejection", e => window.__errores.push(
 (async () => {
   const salida = {};
   const espera = ms => new Promise(r => setTimeout(r, ms));
+  const cuantos = sel => document.querySelectorAll(sel).length;
   const textos = sel => [...document.querySelectorAll(sel)]
       .map(x => (x.textContent || "").replace(/\s+/g, " ").trim());
   const abrir = async (puesto, numero, id) => {
@@ -31,31 +34,37 @@ addEventListener("unhandledrejection", e => window.__errores.push(
   };
   try{
     await espera(150);
-    /* tienda 1 */
+    /* ---- tienda 1 ---- */
     await abrir("tienda", 1, "op1");
     salida.cabeceraTienda = (document.querySelector("#cuerpo .ger-cab") || {}).textContent || "";
-    const filas = textos("#cuerpo .turno-fila");
-    salida.diasTienda = filas.length;
-    salida.trabajaTienda = filas.filter(t => / h\b/.test(t)).length;
-    salida.ejemploTienda = filas.find(t => /–/.test(t)) || "";
+    salida.casillas = cuantos("#cuerpo .lab-dia");
+    salida.semanasTienda = textos("#cuerpo .lab-num");
+    salida.conTramo = textos("#cuerpo .lab-dia span").filter(t => /–/.test(t)).length;
+    salida.colores = {
+      manana: cuantos("#cuerpo .lab-dia.tipo-manana"),
+      tarde: cuantos("#cuerpo .lab-dia.tipo-tarde"),
+      finde: cuantos("#cuerpo .lab-dia.tipo-finde"),
+      libre: cuantos("#cuerpo .lab-dia.tipo-libre")
+    };
+    salida.leyenda = textos("#cuerpo .lab-chip");
     salida.nota1 = textos("#cuerpo .aviso-item").some(t => /causas mayores/.test(t));
     salida.nota2 = textos("#cuerpo .aviso-item").some(t => /junio, julio, agosto/.test(t) &&
       /primera quincena de septiembre/.test(t));
-    salida.totalMes = textos("#cuerpo .pista").find(t => / días · /.test(t)) || "";
+    salida.sinHoras = !/[0-9](,[0-9])? h\b/.test(document.getElementById("cuerpo").textContent || "");
 
-    /* coordinación 2 */
+    /* ---- coordinación 2 ---- */
     await abrir("coordinacion", 2, "co2");
-    const fc = textos("#cuerpo .turno-fila");
-    salida.diasCoordinacion = fc.length;
-    salida.ejemploCoordinacion = fc.find(t => /–/.test(t)) || "";
+    salida.casillasCoordinacion = cuantos("#cuerpo .lab-dia");
+    salida.semanasCoordinacion = textos("#cuerpo .lab-num");
+    salida.tramoCoordinacion = textos("#cuerpo .lab-dia span").find(t => /–/.test(t)) || "";
+    salida.colorCoordinacion = cuantos("#cuerpo .lab-dia.tipo-manana") > 0;
 
-    /* la Jefa */
+    /* ---- la Jefa ---- */
     await abrir("gerencia", 1, "ge1");
-    const fj = textos("#cuerpo .turno-fila");
-    salida.diasJefa = fj.length;
-    salida.ejemploJefa = fj.find(t => /–/.test(t)) || "";
+    salida.casillasJefa = cuantos("#cuerpo .lab-dia");
+    salida.semanasJefa = textos("#cuerpo .lab-num");
 
-    /* cambiar de mes */
+    /* ---- cambiar de mes ---- */
     const antes = (document.querySelector("#cuerpo .ger-cab") || {}).textContent || "";
     const bm = [...document.querySelectorAll("#cuerpo button")].find(x => /mes ▶/.test(x.textContent || ""));
     if(bm){ bm.click(); await espera(350); }

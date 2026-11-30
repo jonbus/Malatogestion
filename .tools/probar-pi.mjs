@@ -219,7 +219,8 @@ try {
   })()`);
   salida.pan = pan;
 
-  /* 3d · el calendario laboral: su horario día por día y los dos avisos (D-321) */
+  /* 3d · el calendario laboral: formato calendario, semanas numeradas,
+     colores, leyenda y los dos avisos (D-321/D-322) */
   const laboral = await evaluar(`(async () => {
     const espera = ms => new Promise(ok => setTimeout(ok, ms));
     const r = {};
@@ -234,12 +235,16 @@ try {
       .find(x => /Calendario laboral/.test(x.textContent || ''));
     r.hayBoton = !!b;
     if (b) { b.click(); await espera(350); }
-    r.dias = document.querySelectorAll('#cuerpo .turno-fila').length;
-    r.trabaja = textos('#cuerpo .turno-fila').filter(t => / h$| h /.test(t)).length;
-    r.ejemplo = textos('#cuerpo .turno-fila').find(t => /–/.test(t)) || '';
+    r.casillas = document.querySelectorAll('#cuerpo .lab-dia').length;
+    r.semanas = textos('#cuerpo .lab-num');
+    r.semanasBuenas = r.semanas.length > 0 && r.semanas.every(s => /^S[1-4]$/.test(s));
+    r.conTramo = textos('#cuerpo .lab-dia span').filter(t => /–/.test(t)).length;
+    r.colores = document.querySelectorAll('#cuerpo .lab-dia.tipo-manana').length +
+      document.querySelectorAll('#cuerpo .lab-dia.tipo-tarde').length;
+    r.leyenda = textos('#cuerpo .lab-chip').length;
+    /* sin horas: ni «3,5 h» ni totales */
+    r.sinHoras = !/[0-9](,[0-9])? h\\b/.test(document.getElementById('cuerpo').textContent || '');
     const avisos = textos('#cuerpo .aviso-item');
-    r.cuantosAvisos = avisos.length;
-    r.avisos = avisos.slice(0, 2);
     r.causasMayores = avisos.some(t => /causas mayores/.test(t));
     r.vacaciones = avisos.some(t => /junio, julio, agosto/.test(t) &&
       /primera quincena de septiembre/.test(t));
@@ -456,6 +461,15 @@ if (salida.borrar && salida.borrar.hayBoton) {
   if (salida.borrar.seCierra !== true) fallos.push('el bocadillo de borrar no se cierra');
   if (salida.borrar.sinBorrar !== true) fallos.push('decir que no borra igualmente');
 }
+if (!salida.laboral || salida.laboral.hayBoton !== true) fallos.push('no sale el boton del calendario laboral');
+if (!salida.laboral || !(salida.laboral.casillas >= 28)) fallos.push('el calendario laboral no trae las casillas del mes');
+if (!salida.laboral || salida.laboral.semanasBuenas !== true) fallos.push('el calendario laboral no numera las semanas');
+if (!salida.laboral || !(salida.laboral.conTramo > 0)) fallos.push('el calendario laboral no trae el horario en el dia');
+if (!salida.laboral || !(salida.laboral.colores > 0)) fallos.push('el calendario laboral no usa colores');
+if (!salida.laboral || !(salida.laboral.leyenda >= 2)) fallos.push('el calendario laboral no trae leyenda');
+if (!salida.laboral || salida.laboral.sinHoras !== true) fallos.push('el calendario laboral sigue ensenando horas');
+if (!salida.laboral || salida.laboral.causasMayores !== true) fallos.push('falta el aviso de causas mayores');
+if (!salida.laboral || salida.laboral.vacaciones !== true) fallos.push('falta el aviso de vacaciones de verano');
 if (!salida.cascadas || salida.cascadas.hayExtra !== true) fallos.push('no sale la opcion Extra al crear una tarea');
 if (!salida.cascadas || salida.cascadas.puestoPorDefecto !== 'coordinacion') fallos.push('la tarea nueva no viene por defecto al puesto de quien la escribe');
 if (!salida.cascadas || salida.cascadas.hayEnCascada !== true) fallos.push('no sale la opcion En cascada al crear una tarea');

@@ -325,6 +325,32 @@ HTML = """<!DOCTYPE html>
   .nota-texto{display:block; font-size:14.5px; line-height:1.35; overflow-wrap:anywhere}
   .nota-fila.hecha .nota-texto{text-decoration:line-through; color:var(--gris)}
   /* en el histórico: volver a pendientes */
+  /* el calendario laboral: casillas de color por turno */
+  .lab-cab{display:grid;grid-template-columns:34px repeat(7,1fr);gap:4px;
+           font-size:10.5px;font-weight:800;color:var(--gris);margin:8px 0 4px}
+  .lab-cab span{text-align:center}
+  .lab-cal{display:flex;flex-direction:column;gap:5px}
+  .lab-sem{display:grid;grid-template-columns:34px 1fr;gap:5px;align-items:stretch}
+  .lab-num{display:flex;align-items:center;justify-content:center;font-size:10px;
+           font-weight:800;color:#1F4A2E;background:#EAF7EE;border-radius:8px}
+  .lab-dias{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .lab-dia{border:1px solid var(--borde);border-radius:9px;padding:4px 2px;
+           min-height:46px;display:flex;flex-direction:column;align-items:center;gap:2px;
+           background:#F7F5F0;color:var(--tinta)}
+  .lab-dia b{font-size:12px;line-height:1}
+  .lab-dia span{font-size:8.5px;line-height:1.1;text-align:center;font-weight:700}
+  .lab-dia.fuera{opacity:.3}
+  .lab-dia.es-hoy{outline:2px solid #1E9A45;outline-offset:1px}
+  .tipo-manana{background:#EAF7EE;border-color:#BFE3CB;color:#14532D}
+  .tipo-tarde{background:#E8F2FA;border-color:#BBD8EA;color:#0F3F55}
+  .tipo-finde{background:#FFF4E0;border-color:#F0D9AE;color:#7A4A00}
+  .tipo-libre{background:#F2F1EC;border-color:#E4E2DB;color:#8A938F}
+  .tipo-vac{background:#FDE8E6;border-color:#EFC4BF;color:#8E1B1B}
+  .lab-leyenda{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+  .lab-chip{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;
+            padding:6px 9px;border-radius:9px;border:1px solid var(--borde);background:#fff}
+  .lab-punto{width:11px;height:11px;border-radius:3px;display:inline-block;
+             border:1px solid rgba(0,0,0,.08)}
   .nota-deshacer{flex:0 0 auto; font-size:11.5px; padding:7px 10px; border-radius:8px;
                  white-space:nowrap; align-self:center}
   .nota-fecha{flex:0 0 auto; font-size:12.5px; font-weight:800; color:#1F4A2E;
@@ -3102,51 +3128,96 @@ function miFicha(){
     nombre: nombreDe(quien.id) || NOMBRE_PUESTO[quien.puesto] || ""
   };
 }
+/* el tipo de día, para el color: mañana, tarde, finde, libre o vacaciones */
+function tipoDeDia(puesto, t, fecha){
+  if(!t || !t.trabaja) return "libre";
+  const tramo = tramoDe(puesto, t);
+  const d = new Date(fecha + "T12:00:00");
+  if(d.getDay() === 0) return "finde";
+  if(/17:00|21:30/.test(tramo)) return "tarde";
+  return "manana";
+}
+/* en qué semana del ciclo estamos: 1-3 en tienda, 1-4 en coordinación y Jefa */
+function semanaCiclo(puesto, fecha){
+  const T = DATOS.turnos;
+  const f = fechaBuena(fecha);
+  if(puesto === "tienda"){
+    const semanas = Math.floor((new Date(f + "T12:00:00") -
+                    new Date(T.tiendaAncla + "T12:00:00")) / (7 * 86400000));
+    return ((((semanas + (T.tiendaSemanaAncla - 1)) % 3) + 3) % 3) + 1;
+  }
+  const semanas = Math.floor((new Date(f + "T12:00:00") -
+                  new Date(T.cicloAncla + "T12:00:00")) / (7 * 86400000));
+  return (((semanas % 4) + 4) % 4) + 1;
+}
+function isoDe(d){ return d.toLocaleDateString("en-CA"); }
+
 function pintaLaboral(){
   const c = document.getElementById("cuerpo");
   const yo = miFicha();
   const mes = mesLaboral || String(DIA).slice(0, 7);
   const p = mes.split("-").map(Number);
-  const cuantos = new Date(p[0], p[1], 0).getDate();
   const tituloMes = (MESES[p[1] - 1] || "") + " " + p[0];
-  let totalHoras = 0, totalDias = 0;
+  const primero = new Date(p[0], p[1] - 1, 1);
+  const ultimo = new Date(p[0], p[1], 0);
+  /* el calendario empieza en el lunes de la semana del día 1 */
+  const offset = (primero.getDay() + 6) % 7;
+  const inicio = new Date(primero);
+  inicio.setDate(inicio.getDate() - offset);
+
   let html = `<div class="ger-cab"><b>Calendario laboral · ${tituloMes}</b>` +
     `<span>${escapaTexto(yo.nombre)}</span></div>` +
     `<div class="notas-barra">
       <button class="btn-add-2" type="button" onclick="moverMesLaboral(-1)">◀ mes</button>
       <button class="btn-add-2" type="button" onclick="mesLaboral=''; pinta();">este mes</button>
       <button class="btn-add-2" type="button" onclick="moverMesLaboral(1)">mes ▶</button>
-    </div><div class="lista">`;
-  for(let d = 1; d <= cuantos; d++){
-    const f = mes + "-" + String(d).padStart(2, "0");
-    const w = semanaDe(f);
-    const t = turnoDe(yo.puesto, yo.numero, f);
-    const aus = ausenciaDe(yo.puesto, yo.numero, f);
-    let detalle = "", clase = "", horas = 0;
-    if(aus){
-      detalle = "Vacaciones" + (aus.cubre ? " · lo cubre " + aus.cubre : "");
-      clase = "libre";
-    } else if(t.trabaja){
-      const tramo = tramoDe(yo.puesto, t);
-      horas = t.horas; totalHoras += t.horas; totalDias++;
-      detalle = (tramo ? tramo + " · " : "") + horasTexto(t.horas) + " h";
-      if(yo.puesto === "tienda") detalle += " · " + t.nombre;
-    } else {
-      detalle = "Libre";
-      clase = "libre";
+    </div>`;
+
+  html += `<div class="lab-cab"><span></span>` +
+    ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"].map(d => `<span>${d}</span>`).join("") +
+    `</div><div class="lab-cal">`;
+
+  const cursor = new Date(inicio);
+  while(cursor <= ultimo){
+    const lunes = isoDe(cursor);
+    html += `<div class="lab-sem"><span class="lab-num">S${semanaCiclo(yo.puesto, lunes)}</span>` +
+      `<div class="lab-dias">`;
+    for(let i = 0; i < 7; i++){
+      const f = isoDe(cursor);
+      const fuera = (cursor.getMonth() !== p[1] - 1);
+      const t = turnoDe(yo.puesto, yo.numero, f);
+      const aus = ausenciaDe(yo.puesto, yo.numero, f);
+      const tipo = aus ? "vac" : tipoDeDia(yo.puesto, t, f);
+      const tramo = aus ? "Vac." : (t.trabaja ? tramoDe(yo.puesto, t) : "");
+      const hoy = (f === DIA) ? " es-hoy" : "";
+      html += `<div class="lab-dia tipo-${tipo}${fuera ? " fuera" : ""}${hoy}" ` +
+        `title="${escapaTexto(t.trabaja ? t.nombre : (aus ? "Vacaciones" : "Libre"))}">` +
+        `<b>${cursor.getDate()}</b>` +
+        `${tramo ? `<span>${escapaTexto(tramo)}</span>` : ""}</div>`;
+      cursor.setDate(cursor.getDate() + 1);
     }
-    html += `<div class="turno-fila ${clase}${f === DIA ? " es-hoy" : ""}">` +
-      `<span class="t-nombre">${DIAS.find(x => x[0] === w)[1].slice(0, 3)} ${d}</span>` +
-      `<span class="t-turno">${escapaTexto(detalle)}</span></div>`;
+    html += `</div></div>`;
   }
-  html += `</div>` +
-    `<p class="pista" style="margin-top:10px">${totalDias} días · ` +
-    `${horasTexto(totalHoras)} h en ${tituloMes}.</p>` +
-    `<h2 class="bloque">A tener en cuenta</h2><div class="lista">` +
+  html += `</div>`;
+
+  /* la leyenda: los colores y, en tienda, el horario de cada turno */
+  const leyenda = yo.puesto === "tienda"
+    ? [["manana", "Mañana", "11:00–14:30 · 9:30–14:30"],
+       ["tarde", "Tarde", "17:00–21:30"],
+       ["finde", "Finde", "domingo 11:00–21:30"],
+       ["libre", "Libre", ""]]
+    : [["manana", "Mañana", "7:00–14:30"],
+       ["libre", "Libre", ""]];
+  html += `<div class="lab-leyenda">` + leyenda.map(([t, n, h]) =>
+    `<span class="lab-chip"><span class="lab-punto tipo-${t}"></span>` +
+    `<b>${n}</b>${h ? " · " + h : ""}</span>`).join("") + `</div>`;
+
+  html += `<h2 class="bloque">A tener en cuenta</h2><div class="lista">` +
     `<div class="aviso-item">Por causas mayores, estos horarios podrán ser modificados.</div>` +
     `<div class="aviso-item">Los meses de <b>junio, julio, agosto</b> y la ` +
     `<b>primera quincena de septiembre</b>, por motivo de vacaciones, ` +
     `los horarios y/o turnos serán modificados.</div></div>`;
+
   c.innerHTML = html;
   document.getElementById("sub").textContent = "Calendario laboral · " + yo.nombre;
   document.getElementById("ptxt").textContent = "—";
