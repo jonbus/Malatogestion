@@ -2924,7 +2924,7 @@ const TRAMOS = {
   tienda: {
     A: { 3.5: "11:00–14:30", 5: "9:30–14:30", 4.5: "10:30–15:00" },
     B: { 3.5: "11:00–14:30", 4.5: "17:00–21:30" },
-    C: { 4.5: "17:00–21:30", 10.5: "11:00–21:30" }
+    C: { 4.5: "17:00–21:30", 10.5: "9–15 · 17–21:30" }
   },
   coordinacion: { 7.5: "7:00–14:30", 6.5: "7:00–13:30", 6: "9:00–15:00",
                   7: "8:00–15:00", 5: "10:00–15:00", 3: "9:00–12:00" },
@@ -3000,7 +3000,7 @@ function isoDe(d){ return d.toLocaleDateString("en-CA"); }
 function horarioFestivo(puesto, tipo){
   if(puesto === "tienda"){
     if(tipo === "tarde") return "17:00–21:30";
-    if(tipo === "finde") return "11:00–21:30";
+    if(tipo === "finde") return "9–15 · 17–21:30";
     return "9:00–15:00";
   }
   return "8:00–15:00";
@@ -3100,6 +3100,9 @@ function pintaLaboral(){
       else if(fest){
         if(t.trabaja) txt2 = horarioFestivo(yo.puesto, tipoNormal);
       } else if(t.trabaja) txt = tramoDe(yo.puesto, t, f);
+      /* si el horario trae dos tramos (el domingo), van en dos líneas */
+      if(txt.indexOf(" · ") >= 0){ const p2 = txt.split(" · "); txt = p2[0]; txt2 = p2[1]; }
+      else if(txt2.indexOf(" · ") >= 0){ const p2 = txt2.split(" · "); txt = p2[0]; txt2 = p2[1]; }
       const hoy = (f === DIA) ? " es-hoy" : "";
       const titulo = cerrado ? "Cerrado"
         : (fest ? (nombreFestivo(f) || "Festivo")

@@ -293,6 +293,9 @@ try {
     r.veranoSeptiembre = tramoDe('coordinacion', { horas: 7.5 }, '2026-09-15');
     r.finVerano = tramoDe('coordinacion', { horas: 7.5 }, '2026-09-16');
     r.fueraVerano = tramoDe('tienda', { clave: 'B', horas: 4.5 }, '2026-11-10');
+    /* el domingo de tienda: 9:00–15:00 y 17:00–21:30 todo el año (D-331) */
+    r.domingoTienda = tramoDe('tienda', { clave: 'C', horas: 10.5 }, '2026-11-15');
+    r.domingoVerano = tramoDe('tienda', { clave: 'C', horas: 10.5 }, '2026-06-21');
     /* un festivo entre semana con su horario, sin el nombre (8 de diciembre) */
     r.dia8 = (() => {
       const antes = mesLaboral;
@@ -556,6 +559,8 @@ if (!salida.laboral || salida.laboral.veranoCoordSabado !== '7:00–14:30') fall
 if (!salida.laboral || salida.laboral.veranoSeptiembre !== '8:00–14:30') fallos.push('el 15 de septiembre no sigue en verano');
 if (!salida.laboral || salida.laboral.finVerano !== '7:00–14:30') fallos.push('la segunda quincena de septiembre no vuelve a las 7');
 if (!salida.laboral || salida.laboral.fueraVerano !== '17:00–21:30') fallos.push('fuera del verano la tarde de tienda ha cambiado');
+if (!salida.laboral || salida.laboral.domingoTienda !== '9–15 · 17–21:30') fallos.push('el domingo de tienda no es 9:00-15:00 y 17:00-21:30');
+if (!salida.laboral || salida.laboral.domingoVerano !== '9–15 · 17–21:30') fallos.push('el domingo de tienda en verano no es 9:00-15:00 y 17:00-21:30');
 if (!salida.laboral || salida.laboral.sinHoras !== true) fallos.push('el calendario laboral sigue ensenando horas');
 if (!salida.laboral || salida.laboral.causasMayores !== true) fallos.push('falta el aviso de causas mayores');
 if (!salida.laboral || salida.laboral.vacaciones !== true) fallos.push('falta el aviso de vacaciones de verano');
