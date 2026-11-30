@@ -219,6 +219,34 @@ try {
   })()`);
   salida.pan = pan;
 
+  /* 3d · el calendario laboral: su horario día por día y los dos avisos (D-321) */
+  const laboral = await evaluar(`(async () => {
+    const espera = ms => new Promise(ok => setTimeout(ok, ms));
+    const r = {};
+    const textos = sel => [...document.querySelectorAll(sel)]
+      .map(x => (x.textContent || '').replace(/\\s+/g, ' ').trim());
+    quien = { puesto: 'coordinacion', numero: 2, id: 'co2' };
+    document.getElementById('login').hidden = true;
+    document.getElementById('app').hidden = false;
+    await cargar();
+    tab = 'menu'; prestado = ''; pintaTabs(); pinta(); await espera(250);
+    const b = [...document.querySelectorAll('#cuerpo button')]
+      .find(x => /Calendario laboral/.test(x.textContent || ''));
+    r.hayBoton = !!b;
+    if (b) { b.click(); await espera(350); }
+    r.dias = document.querySelectorAll('#cuerpo .turno-fila').length;
+    r.trabaja = textos('#cuerpo .turno-fila').filter(t => / h$| h /.test(t)).length;
+    r.ejemplo = textos('#cuerpo .turno-fila').find(t => /–/.test(t)) || '';
+    const avisos = textos('#cuerpo .aviso-item');
+    r.cuantosAvisos = avisos.length;
+    r.avisos = avisos.slice(0, 2);
+    r.causasMayores = avisos.some(t => /causas mayores/.test(t));
+    r.vacaciones = avisos.some(t => /junio, julio, agosto/.test(t) &&
+      /primera quincena de septiembre/.test(t));
+    tab = 'menu'; pinta();
+    return r;
+  })()`);
+  salida.laboral = laboral;
   /* 4b · al añadir una tarea se elige EXTRA o EN CASCADA, y el desplegable de
      cascadas sale de las mismas del botón «Cascadas» (D-316) */
   const casc = await evaluar(`(async () => {

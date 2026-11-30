@@ -3063,6 +3063,97 @@ function nombreDe(id){
   if(m[1] === "co") return "Coordinadora " + m[2];
   return s;
 }
+/* ------------------------------------------- EL CALENDARIO LABORAL (D-321)
+   Cada una ve su horario, día por día, con los turnos de verdad.
+   Las horas de entrada y salida salen de la leyenda del Excel de plantillas. */
+let mesLaboral = "";   /* "2026-12" · vacío = el mes de hoy */
+
+const TRAMOS = {
+  tienda: {
+    A: { 3.5: "11:00–14:30", 5: "9:30–14:30", 4.5: "10:30–15:00" },
+    B: { 3.5: "11:00–14:30", 4.5: "17:00–21:30" },
+    C: { 4.5: "17:00–21:30", 10.5: "11:00–21:30" }
+  },
+  coordinacion: { 7.5: "7:00–14:30", 6.5: "7:00–13:30", 6: "9:00–15:00",
+                  7: "8:00–15:00", 5: "10:00–15:00", 3: "9:00–12:00" },
+  gerencia: { 7.5: "7:00–14:30", 7: "8:00–15:00", 2: "8:00–10:00" }
+};
+
+function tramoDe(puesto, t){
+  const tabla = TRAMOS[puesto] || {};
+  if(puesto === "tienda") return (tabla[t.clave] || {})[t.horas] || "";
+  return tabla[t.horas] || "";
+}
+function horasTexto(n){
+  return String(Math.round(n * 10) / 10).replace(".", ",");
+}
+function moverMesLaboral(n){
+  const base = mesLaboral || String(DIA).slice(0, 7);
+  const p = base.split("-").map(Number);
+  const d = new Date(p[0], p[1] - 1 + n, 1);
+  mesLaboral = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+  pinta();
+  guardaVista();
+}
+function miFicha(){
+  return {
+    puesto: quien.puesto,
+    numero: (quien.puesto === "gerencia") ? 1 : quien.numero,
+    nombre: nombreDe(quien.id) || NOMBRE_PUESTO[quien.puesto] || ""
+  };
+}
+function pintaLaboral(){
+  const c = document.getElementById("cuerpo");
+  const yo = miFicha();
+  const mes = mesLaboral || String(DIA).slice(0, 7);
+  const p = mes.split("-").map(Number);
+  const cuantos = new Date(p[0], p[1], 0).getDate();
+  const tituloMes = (MESES[p[1] - 1] || "") + " " + p[0];
+  let totalHoras = 0, totalDias = 0;
+  let html = `<div class="ger-cab"><b>Calendario laboral · ${tituloMes}</b>` +
+    `<span>${escapaTexto(yo.nombre)}</span></div>` +
+    `<div class="notas-barra">
+      <button class="btn-add-2" type="button" onclick="moverMesLaboral(-1)">◀ mes</button>
+      <button class="btn-add-2" type="button" onclick="mesLaboral=''; pinta();">este mes</button>
+      <button class="btn-add-2" type="button" onclick="moverMesLaboral(1)">mes ▶</button>
+    </div><div class="lista">`;
+  for(let d = 1; d <= cuantos; d++){
+    const f = mes + "-" + String(d).padStart(2, "0");
+    const w = semanaDe(f);
+    const t = turnoDe(yo.puesto, yo.numero, f);
+    const aus = ausenciaDe(yo.puesto, yo.numero, f);
+    let detalle = "", clase = "", horas = 0;
+    if(aus){
+      detalle = "Vacaciones" + (aus.cubre ? " · lo cubre " + aus.cubre : "");
+      clase = "libre";
+    } else if(t.trabaja){
+      const tramo = tramoDe(yo.puesto, t);
+      horas = t.horas; totalHoras += t.horas; totalDias++;
+      detalle = (tramo ? tramo + " · " : "") + horasTexto(t.horas) + " h";
+      if(yo.puesto === "tienda") detalle += " · " + t.nombre;
+    } else {
+      detalle = "Libre";
+      clase = "libre";
+    }
+    html += `<div class="turno-fila ${clase}${f === DIA ? " es-hoy" : ""}">` +
+      `<span class="t-nombre">${DIAS.find(x => x[0] === w)[1].slice(0, 3)} ${d}</span>` +
+      `<span class="t-turno">${escapaTexto(detalle)}</span></div>`;
+  }
+  html += `</div>` +
+    `<p class="pista" style="margin-top:10px">${totalDias} días · ` +
+    `${horasTexto(totalHoras)} h en ${tituloMes}.</p>` +
+    `<h2 class="bloque">A tener en cuenta</h2><div class="lista">` +
+    `<div class="aviso-item">Por causas mayores, estos horarios podrán ser modificados.</div>` +
+    `<div class="aviso-item">Los meses de <b>junio, julio, agosto</b> y la ` +
+    `<b>primera quincena de septiembre</b>, por motivo de vacaciones, ` +
+    `los horarios y/o turnos serán modificados.</div></div>`;
+  c.innerHTML = html;
+  document.getElementById("sub").textContent = "Calendario laboral · " + yo.nombre;
+  document.getElementById("ptxt").textContent = "—";
+  document.getElementById("ppct").textContent = "";
+  document.getElementById("pbar").style.width = "0%";
+}
+
 const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio",
                "agosto","septiembre","octubre","noviembre","diciembre"];
 
@@ -5222,6 +5313,7 @@ const MENU_POR_PUESTO = {
     ["calendario", "Calendario", "📅"],
     ["panes", "Registro de panes", "🍞"],
     ["extra", "Tareas extra", "📌"],
+    ["laboral", "Calendario laboral", "🗓"],
     ["manana", "Mañana", "☀️"],
     ["tarde", "Tarde", "🌤"],
     ["cierre", "Cierre", "🌙"]
@@ -5230,6 +5322,7 @@ const MENU_POR_PUESTO = {
     ["calendario", "Calendario", "📅"],
     ["panes", "Registro de panes", "🍞"],
     ["extra", "Tareas extra", "📌"],
+    ["laboral", "Calendario laboral", "🗓"],
     ["apertura", "Apertura", "🔑"],
     ["dia", "El día", "📋"],
     ["cierre", "Cierre", "🌙"]
@@ -5239,7 +5332,8 @@ const MENU_POR_PUESTO = {
     ["turno", "Turno", "📅"],
     ["calendario", "Calendario", "🗓"],
     ["panes", "Registro de panes", "🍞"],
-    ["extra", "Tareas extra", "📌"]
+    ["extra", "Tareas extra", "📌"],
+    ["laboral", "Calendario laboral", "🗓"]
   ]
 };
 
@@ -5418,6 +5512,7 @@ function pinta(){
   /* el menú de botones, para TODOS (D-284): la Jefa también */
   if(!tab || tab === "menu"){ pintaMenu(); return; }
   if(tab === "panes"){ pintaPanes(); return; }
+  if(tab === "laboral"){ pintaLaboral(); return; }
   if(tab === "extra"){ pintaExtra(); return; }
   /* la pestaña «General» es de tienda y coordinación; la Jefa tiene la suya */
   if(tab === "general" && quien.puesto !== "gerencia"){ pintaTurnos(); return; }
