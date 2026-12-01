@@ -4042,7 +4042,10 @@ function pintaResumenTahona(){
     `<button class="btn-add-2" type="button" onclick="moverMesPan(-1)">◀ mes</button>` +
     `<button class="btn-add-2" type="button" onclick="panMes=''; pinta()">este mes</button>` +
     `<button class="btn-add-2" type="button" onclick="moverMesPan(1)">mes ▶</button>` +
-    `</div>`;
+    `</div>` +
+    `<div class="nueva-nota fila-tarea">` +
+    `<button class="btn-add" type="button" onclick="mandarResumenTahona('${mes}')">` +
+    `📤 Mandar el resumen por WhatsApp</button></div>`;
 
   html += `<div class="res-pan-caja"><table class="res-pan"><tr>` +
     `<th class="res-pan-prod"></th>` +
@@ -4105,6 +4108,39 @@ function pintaResumenTahona(){
   html += `<p class="pista" style="padding:6px 4px">Entr. − Dev. = Total · ` +
     `el total de la derecha es el del mes. Se puede arrastrar de lado para ver todos los días.</p>`;
   return html;
+}
+
+/* el mensaje del resumen mensual, con el formato que se manda a la tahona (D-353) */
+function textoResumenTahona(mes){
+  const p = mes.split("-").map(Number);
+  const dias = new Date(p[0], p[1], 0).getDate();
+  const nombreMes = (MESES[p[1] - 1] || "");
+  const bonitoMes = nombreMes.charAt(0).toUpperCase() + nombreMes.slice(1);
+  const SALTO = String.fromCharCode(10);
+  const partes = ["MALATO - LA TAHONA",
+                  "Resumen Mensual " + bonitoMes + " (del 1 al " + dias + ")"];
+  PANES_TAHONA_DOS.forEach(([k, nombre]) => {
+    let ent = 0, dev = 0;
+    for(let d = 1; d <= dias; d++){
+      const fecha = mes + "-" + String(d).padStart(2, "0");
+      const dia = (tahona || {})[fecha] || {};
+      const e = (dia.entrada || {})[k], v = (dia.devolucion || {})[k];
+      if(Number.isFinite(Number(e))) ent += Number(e);
+      if(Number.isFinite(Number(v))) dev += Number(v);
+    }
+    /* el nombre corto, como en la hoja: «Barra», «Cuarto», «Txoripan» */
+    const corto = nombre.replace(" de Pan", "").replace(" Tahona", "");
+    partes.push(corto + ": " + (ent - dev) + " ud (" + ent + " entr - " + dev + " devol)");
+  });
+  return partes.join(SALTO);
+}
+
+function mandarResumenTahona(mes){
+  const texto = textoResumenTahona(mes || panMes || String(DIA).slice(0, 7));
+  const tel = TELEFONOS_PROVEEDOR["Tahona"];
+  if(!tel){ ponerSync("error", "No hay teléfono de la Tahona"); return; }
+  window.open("https://wa.me/" + tel + "?text=" + encodeURIComponent(texto), "_blank");
+  ponerSync("ok", "Resumen preparado para mandar");
 }
 
 function moverMesPan(n){
