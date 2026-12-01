@@ -2309,7 +2309,8 @@ function bloqueEncargosAviso(){
         <div class="enc-cuando">${cuandoEncargo(e, fechaSel)}${porQuien}</div>
         ${est.entregado ? "" : (est.recibido
           ? `<button class="btn-add enc-btn" type="button"
-               onclick="marcarEncargo('${e.id}','entregado','${fechaSel}')">Entregado</button>`
+               onclick="marcarEncargo('${e.id}','entregado','${fechaSel}')">Entregado</button>` +
+            btnDeshacer(e.id, "recibido", fechaSel, "Deshacer recibido")
           : `<button class="btn-add enc-btn" type="button"
                onclick="marcarEncargo('${e.id}','recibido','${fechaSel}')">Recibido</button>`)}
         <button class="btn-add-2" type="button"
@@ -2336,7 +2337,9 @@ function bloqueEncargosRecogidos(){
       `<b>${textoEncargo(e)}</b>` +
       `<span class="n">recogido${porQuien ? " y entregado por " + porQuien : ""}` +
       `${e.nota ? " · " + escapaTexto(e.nota) : ""}</span></span></div>` +
-      `<div class="pasarlo"><button class="btn-borrar" type="button" ` +
+      `<div class="pasarlo">` +
+      btnDeshacer(e.id, "entregado", fechaSel, "Deshacer entregado") +
+      `<button class="btn-borrar" type="button" ` +
       `onclick="pedirBorrarEncargo('${e.id}')">borrar</button></div></div>`;
   });
   return html + `</div>`;
@@ -2402,21 +2405,31 @@ async function confirmarBorrarEncargo(){
   pinta();
 }
 
-async function marcarEncargo(id, cual, fecha){
-  ponerSync("trabajando", "Apuntando…");
+async function marcarEncargo(id, cual, fecha, valor){
+  /* con valor === false se DESHACE la marca (D-334) */
+  const deshacer = (valor === false);
+  ponerSync("trabajando", deshacer ? "Deshaciendo…" : "Apuntando…");
   try{
     const r = await fetch("/api/encargo-fecha-hecho", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: id, cual: cual, fecha: fecha, quien: quien.id })
+      body: JSON.stringify({ id: id, cual: cual, fecha: fecha,
+                             valor: deshacer ? false : true, quien: quien.id })
     });
     if(!r.ok) throw new Error("HTTP " + r.status);
     const d = await r.json();
     encargosFecha = d.encargosFecha || [];
-    ponerSync("ok", cual === "pedido" ? "Pedido apuntado" : "Recibido");
+    ponerSync("ok", deshacer ? "Deshecho" : (cual === "pedido" ? "Pedido apuntado" : "Recibido"));
   }catch(e){
     ponerSync("error", "No se pudo apuntar");
   }
   pinta();
+}
+
+/* el botón pequeño de deshacer, para no tener que borrar y volver a meterlo */
+function btnDeshacer(id, cual, fecha, texto){
+  const f = String(fecha || "");
+  return `<button class="btn-add-2" type="button" ` +
+    `onclick="marcarEncargo('${id}','${cual}','${f}',false)">↺ ${texto || "Deshacer"}</button>`;
 }
 
 /* ---------------------------------------------------- el alta de un encargo */
