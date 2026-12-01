@@ -1357,7 +1357,7 @@ async function moverEncargo(id, f){
 function bloqueEncargos(puesto, fecha, turno, titulo){
   /* el turno NO esconde la tarea: se ve en las dos pestañas y el turno va escrito.
      Esconderla seria peor que repetirla. */
-  const lista = (encargos || []).filter(e => !e.hecho && e.p === puesto &&
+  const lista = (encargos || []).filter(e => !e.hecho && (e.p === puesto || e.p === "todos") &&
     (e.diario || e.f === fecha));
   if(!lista.length) return "";
   let html = "";
@@ -2133,7 +2133,7 @@ let textoArreglo = "";
 
 function bloqueArreglar(){
   return `<h2 class="bloque bloque-arreglar">Para arreglar` +
-    `<small>lo ve coordinación · no desaparece hasta que se arregla</small></h2>` +
+    `<small>lo ve todo el mundo · no desaparece hasta que se arregla</small></h2>` +
     `<div class="lista"><div class="nueva-nota" style="border:none; margin-top:0">` +
     `<input type="text" id="arr-txt" maxlength="200" ` +
     `placeholder="Un caducado, fruta con mala presencia…" value="${textoArreglo}">` +
@@ -2148,7 +2148,8 @@ async function anadirArreglo(){
   textoArreglo = "";
   /* la clave evita que se apunte dos veces lo mismo mientras no se arregle */
   const clave = "arreglar:" + txt.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40);
-  await mandarEncargo({ t: txt, p: "coordinacion", f: fechaSel, diario: true,
+  /* lo ve todo el mundo (D-344): el puesto «todos» entra en todos los filtros */
+  await mandarEncargo({ t: txt, p: "todos", f: fechaSel, diario: true,
                         tipo: "arreglar", clave: clave });
   ponerSync("ok", "Apuntado para arreglar");
   pinta();
@@ -5510,11 +5511,19 @@ function pintaTurnos(){
 }
 
 /* El aviso: solo lo ve quien tiene tareas extra hoy. */
+/* «para el 3/12» o, si es para arreglar, «desde el 28/11 · hace 3 días» (D-344) */
+function etiquetaCuando(e){
+  if(e.tipo !== "arreglar") return "para el " + bonito(e.f);
+  const d = -diasHasta(e.f);
+  return "desde el " + bonito(e.f) +
+    (d > 0 ? " · hace " + d + (d === 1 ? " día" : " días") : " · hoy");
+}
+
 function avisoExtras(){
   /* las hechas NO se esconden: se quedan tachadas, para poder ver qué se hizo */
   const mias = (encargos || []).filter(e =>
-    (e.diario || e.f === DIA) &&
-    (quien.puesto === "gerencia" ? e.p === "gerencia" : e.p === quien.puesto));
+    (e.diario || e.f === DIA) && (e.p === "todos" ||
+    (quien.puesto === "gerencia" ? e.p === "gerencia" : e.p === quien.puesto)));
   if(!mias.length) return "";
   const pendientesLista = mias.filter(e => !e.hecho);
   const hechasLista = mias.filter(e => e.hecho);
@@ -5559,7 +5568,7 @@ function avisoExtras(){
             : "")
         : "") +
       `<div class="extra-pasar">` +
-      `<span class="pista">para el ${bonito(e.f)} · la puso ${quienLaPuso}` +
+      `<span class="pista">${etiquetaCuando(e)} · la puso ${quienLaPuso}` +
       `${e.turno === "tarde" ? " · por la tarde" : e.turno === "manana" ? " · por la mañana" : ""}</span>` +
       (hecho ? `<span class="pista">toca para destacharla</span>` :
         `<span class="pista">si no da tiempo:</span>` +
@@ -5855,7 +5864,7 @@ const FILA_DIA = {
 /* cuántas tareas extra quedan sin hacer para este puesto */
 function extrasPendientes(){
   return (encargos || []).filter(e => !e.hecho && (e.diario || e.f === DIA) &&
-    (quien.puesto === "gerencia" ? e.p === "gerencia" : e.p === quien.puesto)).length;
+    (e.p === "todos" || (quien.puesto === "gerencia" ? e.p === "gerencia" : e.p === quien.puesto))).length;
 }
 
 /* ------------------------------------------------ EL BOTÓN DE ATRÁS DEL NAVEGADOR
