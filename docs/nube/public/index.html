@@ -1967,8 +1967,9 @@ async function anadirArreglo(){
   /* la clave evita que se apunte dos veces lo mismo mientras no se arregle */
   const clave = "arreglar:" + txt.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40);
   /* lo ve todo el mundo (D-344): el puesto «todos» entra en todos los filtros */
+  /* es urgente: va la primera, antes de las tareas extra normales (D-349) */
   await mandarEncargo({ t: txt, p: "todos", f: fechaSel, diario: true,
-                        tipo: "arreglar", clave: clave });
+                        tipo: "arreglar", urgente: true, clave: clave });
   ponerSync("ok", "Apuntado para arreglar");
   pinta();
 }
@@ -5343,7 +5344,14 @@ function avisoExtras(){
     (e.diario || e.f === DIA) && (e.p === "todos" ||
     (quien.puesto === "gerencia" ? e.p === "gerencia" : e.p === quien.puesto)));
   if(!mias.length) return "";
-  const pendientesLista = mias.filter(e => !e.hecho);
+  /* las urgentes y lo de «arreglar» van las primeras (D-349); el resto, por antigüedad */
+  const esUrgente = (e) => e.tipo === "urgente" || e.tipo === "arreglar" || e.urgente === true;
+  const pendientesLista = mias.filter(e => !e.hecho)
+    .sort((a, b) => {
+      const ua = esUrgente(a) ? 0 : 1, ub = esUrgente(b) ? 0 : 1;
+      if(ua !== ub) return ua - ub;
+      return String(a.f || "").localeCompare(String(b.f || ""));
+    });
   const hechasLista = mias.filter(e => e.hecho);
   let html = "";
   if(!pendientesLista.length && !hechasLista.length) return "";
@@ -5355,13 +5363,14 @@ function avisoExtras(){
   pendientesLista.forEach(e=>{
     const urgente = e.tipo === "urgente";
     const arreglo = e.tipo === "arreglar";
+    const vaPrimero = urgente || arreglo || e.urgente === true;
     const etiqueta = urgente ? `<span class="tag urgente">URGENTE</span>`
                    : arreglo ? `<span class="tag arreglar">PARA ARREGLAR</span>` : "";
     const quienLaPuso = nombreDe(e.q);
     const hecho = e.hecho;
     TXTENC[e.id] = e.t;
     REG["e_" + e.id] = e;
-    html += `<div class="extra-linea ${urgente?"es-urgente":""}${hecho?" hecha":""}" ` +
+    html += `<div class="extra-linea ${vaPrimero?"es-urgente":""}${hecho?" hecha":""}" ` +
       `onclick="encargoHecho('${e.id}', ${hecho ? "true" : "false"})">` +
       `<span class="caja"></span><span class="extra-txt">` +
       (e.tipo === "llamada" ? "📞 " : "") + `${e.t}</span>${etiqueta}</div>` +
