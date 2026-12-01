@@ -359,6 +359,7 @@
   .menu-btn.activo{background:var(--verde-oscuro); border-color:var(--verde-oscuro)}
   .menu-btn.activo b{color:#fff}
   .cal-menu{margin:10px 0 4px}
+  .cal-fila-2{grid-template-columns:repeat(2, 1fr)}
   .menu-btn.con-pendientes{border-color:#C084FC; background:#FBF5FF}
   .menu-num{position:absolute; top:8px; right:9px; min-width:20px; height:20px;
             border-radius:10px; background:#8B5CF6; color:#fff; font-size:11px;
@@ -4012,9 +4013,9 @@ function pintaCalendario(){
   const cuantos = new Date(a, m, 0).getDate();
   const hueco = (new Date(a, m - 1, 1).getDay() + 6) % 7;
 
-  /* el aviso de pedir, también aquí: es donde se mira el mes */
-  let html = bloqueEncargosAviso();
-  html += `<div class="cal-cab">
+  /* El aviso de pedir NO va aquí: ya sale arriba en la pantalla principal (D-336).
+     Primero el calendario, luego los botones y luego lo del día. */
+  let html = `<div class="cal-cab">
       <button class="dia-btn" id="cal-ant" type="button">◀</button>
       <span class="cal-mes">${MESES[m-1]} de ${a}</span>
       <button class="dia-btn" id="cal-sig" type="button">▶</button>
@@ -4039,6 +4040,31 @@ function pintaCalendario(){
   }
   html += `</div>`;
 
+  /* Las tareas extra NO se listan aquí: van a las tareas del día de su
+     puesto, que es donde se trabajan. En el calendario solo se AÑADEN.
+     (Antes salían en los dos sitios y se trabajaban en ninguno.) */
+
+  /* los tres botones: el calendario primero, y luego lo que se quiera hacer */
+  /* el número del botón: todas las que quedan sin hacer, de los dos tipos (D-317) */
+  const cuantasNotas = notasPendientesTipo("personal").length + notasPendientesTipo("general").length;
+  const botonCal = ([k, n, d]) =>
+    `<button class="menu-btn${calBloque === k ? " activo" : ""}" ` +
+    `type="button" onclick="abrirCal('${k}')">` +
+    `<span class="menu-dibujo">${d}</span><b>${n}</b>` +
+    ((k === "notas" && cuantasNotas)
+      ? `<span class="menu-num">${cuantasNotas}</span>` : "") +
+    `</button>`;
+  /* primera fila: los encargos y las tareas */
+  html += `<div class="menu-grupo cal-menu cal-fila-2">` +
+    [["encargos", "Encargos", "📦"], ["tareas", "Tareas", "✏️"]]
+      .map(botonCal).join("") + `</div>`;
+  /* segunda fila: notas, cascadas y llamadas */
+  html += `<div class="menu-grupo cal-menu">` +
+    [["notas", "Notas", "🗒️"], ["cascadas", "Cascadas", "🔗"],
+     ["llamadas", "Llamadas", "📞"]]
+      .map(botonCal).join("") + `</div>`;
+
+  /* los encargos de este DÍA, debajo de los botones (D-336) */
   /* los encargos de este día: los que llegan y los que hay que pedir.
      Cada uno con su proveedor, lo encargado y el estado a la derecha. */
   const encPedir = encargosParaPedir(fechaSel);
@@ -4052,25 +4078,6 @@ function pintaCalendario(){
     encPedir.forEach(({e, para}) => { html += filaEncargoCal(e, para, "pedir"); });
     html += `</div>`;
   }
-
-  /* Las tareas extra NO se listan aquí: van a las tareas del día de su
-     puesto, que es donde se trabajan. En el calendario solo se AÑADEN.
-     (Antes salían en los dos sitios y se trabajaban en ninguno.) */
-
-  /* los tres botones: el calendario primero, y luego lo que se quiera hacer */
-  /* el número del botón: todas las que quedan sin hacer, de los dos tipos (D-317) */
-  const cuantasNotas = notasPendientesTipo("personal").length + notasPendientesTipo("general").length;
-  html += `<div class="menu-grupo cal-menu">` +
-    [["notas", "Notas", "🗒️"], ["encargos", "Encargos", "📦"],
-     ["llamadas", "Llamadas", "📞"],
-     ["tareas", "Tareas", "✏️"], ["cascadas", "Cascadas", "🔗"]]
-      .map(([k, n, d]) => `<button class="menu-btn${calBloque === k ? " activo" : ""}" ` +
-        `type="button" onclick="abrirCal('${k}')">` +
-        `<span class="menu-dibujo">${d}</span><b>${n}</b>` +
-        ((k === "notas" && cuantasNotas)
-          ? `<span class="menu-num">${cuantasNotas}</span>` : "") +
-        `</button>`).join("") +
-    `</div>`;
 
   if(calBloque === "notas") html += bloqueNotas();
   if(calBloque === "llamadas") html += bloqueLlamada();
@@ -5490,6 +5497,8 @@ function abrirSeccion(k){
   /* al salir de encargos, el formulario se cierra: al volver, los tres botones */
   /* cada vez que se entra, se empieza por los tres botones */
   formEncargo = false; encProveedor = ""; resumenEncargos = false;
+  /* la agenda abre con los encargos del día a la vista (D-336) */
+  if(k === "calendario" && !calBloque) calBloque = "encargos";
   pintaTabs();      /* sin esto no aparece el boton de volver */
   pinta();
   guardaVista();
