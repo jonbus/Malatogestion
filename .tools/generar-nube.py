@@ -565,6 +565,13 @@ HTML = """<!DOCTYPE html>
   .menu-btn.activo b{color:#fff}
   .cal-menu{margin:10px 0 4px}
   /* el resumen mensual del pan de la tahona (D-352) */
+  /* las ventanas del mes, con su tick (D-359) */
+  .ventana .ventana-btn{margin-left:auto; padding:5px 10px; font-size:12px}
+  .ventana .ventana-des{margin-left:auto; padding:4px 8px; font-size:11.5px}
+  .ventana .ventana-fecha{width:132px; font-size:12px; padding:4px 6px}
+  .ventana .ventana-hasta{font-size:11px}
+  .ventana.hecha{background:#EAF7EE; border-color:#BFE3CB}
+  .ventana.hecha .v-nombre{color:#14532D; font-weight:800}
   .res-cuatro{border:1px solid var(--borde); border-radius:12px; background:#fff;
               padding:6px 12px; margin:8px 0; font-size:13px}
   .res-cuatro-fila{display:grid; grid-template-columns:1.5fr 1fr 1fr 1fr; gap:6px;
@@ -977,6 +984,7 @@ function verPanVista(k){
 }   // qué bloque del pan se está viendo: entrada o devolución
 let encargosFecha = [];   // los encargos: series con fecha
 let borradosEnc = [];     // la papelera: los encargos borrados (D-333)
+let ventanas = {};        // las cuatro ventanas del mes, con su día (D-359)
 let borradosVista = false;
 let agenda = [];          // los proveedores, con sus teléfonos
 let turnoTarea = "", tipoTarea = "extra";
@@ -1167,6 +1175,7 @@ async function cargar(){
       tahona = d.tahona || {};
       encargosFecha = d.encargosFecha || [];
       borradosEnc = d.borrados || [];
+      ventanas = d.ventanas || {};
       proveedores = d.proveedores || [];
       cascadas = d.cascadas || {};
       zuaza = d.zuaza || {};
@@ -6023,6 +6032,41 @@ function avisoExtras(){
   return html;
 }
 
+/* tickear una ventana del mes (D-359) */
+async function marcarVentana(clave, hasta){
+  ponerSync("trabajando", "Apuntando la ventana…");
+  try{
+    const r = await fetch("/api/ventana", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ clave: clave, hasta: hasta || "", quien: quien.id })
+    });
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.error || ("HTTP " + r.status));
+    ventanas = d.ventanas || {};
+    ponerSync("ok", "Ventana apuntada");
+  }catch(e){
+    ponerSync("error", "No se pudo apuntar: " + e.message);
+  }
+  pinta();
+}
+
+async function deshacerVentana(clave){
+  ponerSync("trabajando", "Deshaciendo…");
+  try{
+    const r = await fetch("/api/ventana", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ clave: clave, deshacer: true, quien: quien.id })
+    });
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.error || ("HTTP " + r.status));
+    ventanas = d.ventanas || {};
+    ponerSync("ok", "Deshecho");
+  }catch(e){
+    ponerSync("error", "No se pudo deshacer: " + e.message);
+  }
+  pinta();
+}
+
 function pintaGerencia(){
   /* sigue al día elegido en el calendario, igual que tienda y coordinación */
   const W = semanaDe(fechaSel);
@@ -6123,18 +6167,56 @@ function pintaGerencia(){
   sumar2(DATOS.gerencia.ofertas, "go");
 
 
-  /* el estado de las cuatro ventanas */
-  html += `<h2 class="bloque">Las cuatro ventanas del mes</h2><div class="lista">`;
+  /* el estado de las cuatro ventanas: se tickean y no se cierran hasta hacerlo (D-359) */
+  const mesV = String(DIA).slice(0, 7);
+  const hechasV = V.filter(v => ventanas[mesV + "|" + v.k]);
+  html += `<h2 class="bloque">Las cuatro ventanas del mes` +
+    `<small>${hechasV.length} de ${V.length} hechas</small></h2><div class="lista">`;
   V.forEach(v=>{
     const d = v.dias;
+    const marca = ventanas[mesV + "|" + v.k] || null;
     const cuando = v.abierta
       ? (d === 0 ? "hoy es el último día" : d === 1 ? "queda 1 día" : "quedan " + d + " días")
-      : "cerrada";
+      : "fuera de plazo";
+    if(marca){
+      const hasta = marca.hasta ? " · cotejado hasta el " + fechaCorta(marca.hasta) : "";
+      html += `<div class="ventana hecha">
+          <span class="v-nombre">✓ ${NOMBRE_VENTANA[v.k]}</span>
+          <span class="v-plazo">hecha el ${fechaCorta(String(marca.dia || "").slice(0, 10))}</span>
+          <span class="v-estado">${marca.q ? nombreDe(marca.q) : ""}${hasta}</span>
+          <button class="btn-add-2 ventana-des" type="button"
+                  onclick="deshacerVentana('${mesV}|${v.k}')">↩ deshacer</button></div>`;
+      return;
+    }
+    let extra = "";
+    if(v.k === "extracto"){
+      extra = `<span class="pista ventana-hasta">cotejado hasta</span>` +
+        `<input type="date" class="ventana-fecha" id="ven-hasta-${v.k}" ` +
+        `value="${v.plazo}" onchange="marcarVentana('${mesV}|${v.k}', this.value)">` +
+        `<button class="btn-add ventana-btn" type="button" ` +
+        `onclick="marcarVentana('${mesV}|${v.k}', (document.getElementById('ven-hasta-${v.k}')||{}).value)">✓ Hecho</button>`;
+    } else {
+      extra = `<button class="btn-add ventana-btn" type="button" ` +
+        `onclick="marcarVentana('${mesV}|${v.k}')">✓ Hecho</button>`;
+    }
     html += `<div class="ventana ${v.abierta ? "abierta" : ""}">
         <span class="v-nombre">${NOMBRE_VENTANA[v.k]}</span>
         <span class="v-plazo">hasta el ${bonito(v.plazo)}</span>
-        <span class="v-estado">${cuando}</span></div>`;
+        <span class="v-estado">${cuando}</span>
+        ${extra}</div>`;
   });
+  /* el extracto: hasta dónde se cotejó el mes pasado (punto de partida) */
+  const antesExtracto = Object.keys(ventanas || {})
+    .filter(k => k.indexOf("|extracto") > 0 && k.slice(0, 7) < mesV)
+    .sort().reverse()[0] || "";
+  if(antesExtracto){
+    const vAnt = ventanas[antesExtracto] || {};
+    const mesAnt = antesExtracto.slice(0, 7);
+    html += `<div class="aviso-item">El extracto de ` +
+      `${MESES[Number(mesAnt.slice(5, 7)) - 1]} se cotejó ` +
+      `hasta el <b>${fechaCorta(vAnt.hasta || vAnt.dia)}</b>: ` +
+      `ese es el punto de partida.</div>`;
+  }
   if(V.some(v => v.k === "hipoteca" && v.abierta)){
     html += `<div class="aviso-item">La hipoteca va <b>el último día hábil</b> antes del 17:
       los sábados, domingos y festivos no cuentan.</div>`;

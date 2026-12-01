@@ -37,7 +37,7 @@ function horaLocal(zona) {
 
 function estadoVacio() {
   return { version: 0, marcas: {}, fichajes: [], traslados: {}, notas: [],
-             encargos: [], recuentos: {}, tahona: {}, zuaza: {}, encargosFecha: [], cascadas: {}, nombres: [], proveedores: [], plantilla: {}, borrados: [] };
+             encargos: [], recuentos: {}, tahona: {}, zuaza: {}, encargosFecha: [], cascadas: {}, nombres: [], proveedores: [], plantilla: {}, borrados: [], ventanas: {} };
 }
 
 /* ------------------------------------------------------------- las notas
@@ -168,6 +168,16 @@ function podar(estado, zona) {
     proveedores: estado.proveedores || [],
     plantilla: estado.plantilla || {},
     nombres: estado.nombres || [],
+    /* las ventanas del mes: se guardan 400 días, para saber cuándo se hizo cada una */
+    ventanas: (() => {
+      const out = {};
+      const v = estado.ventanas || {};
+      for (const k of Object.keys(v)) {
+        const dia = String((v[k] || {}).dia || '').slice(0, 10);
+        if (!dia || dia >= desdeRec) out[k] = v[k];
+      }
+      return out;
+    })(),
     /* la papelera de encargos: se guarda 60 días, del más reciente al más viejo */
     borrados: (estado.borrados || []).filter(x =>
       String(x.borradoEl || '').slice(0, 10) >= desdeNotas).slice(0, 60),
@@ -256,6 +266,9 @@ function crearManejador(opciones) {
       zuaza: guardado.zuaza && typeof guardado.zuaza === 'object'
         ? guardado.zuaza : {},
       encargosFecha: Array.isArray(guardado.encargosFecha) ? guardado.encargosFecha : [],
+      /* las cuatro ventanas del mes: cuándo se tickearon (D-359) */
+      ventanas: guardado.ventanas && typeof guardado.ventanas === 'object'
+        ? guardado.ventanas : {},
       /* la papelera: los encargos borrados, del más reciente al más viejo */
       borrados: Array.isArray(guardado.borrados) ? guardado.borrados : [],
       cascadas: guardado.cascadas && typeof guardado.cascadas === 'object'
@@ -312,7 +325,7 @@ function crearManejador(opciones) {
         encargos: estado.encargos, recuentos: estado.recuentos,
         tahona: estado.tahona, zuaza: estado.zuaza,
         encargosFecha: estado.encargosFecha,
-        borrados: estado.borrados,
+        borrados: estado.borrados, ventanas: estado.ventanas,
         cascadas: estado.cascadas, nombres: estado.nombres,
         proveedores: estado.proveedores, plantilla: estado.plantilla
       }};
@@ -708,6 +721,31 @@ function crearManejador(opciones) {
       return { status: 200, body: { ok: true, encargo: vuelta,
                                     encargosFecha: podado.encargosFecha,
                                     borrados: podado.borrados } };
+    }
+
+    /* -------- las cuatro ventanas del mes: tickearlas (D-359) */
+    if (ruta.endsWith('/ventana') && metodo === 'POST') {
+      const c = cuerpo || {};
+      const clave = String(c.clave || '').slice(0, 40);
+      if (!/^\d{4}-\d{2}\|[a-z]+$/.test(clave)) {
+        return { status: 400, body: { ok: false, error: 'clave no válida' } };
+      }
+      const estado = await leer();
+      if (!estado.ventanas || typeof estado.ventanas !== 'object') estado.ventanas = {};
+      if (c.deshacer === true) {
+        delete estado.ventanas[clave];
+      } else {
+        const hasta = String(c.hasta || '');
+        estado.ventanas[clave] = {
+          q: marca || null,
+          h: hora,
+          dia: dia + ' ' + hora,
+          hasta: /^\d{4}-\d{2}-\d{2}$/.test(hasta) ? hasta : null
+        };
+      }
+      const podado = podar(estado, zona);
+      await escribir(podado);
+      return { status: 200, body: { ok: true, ventanas: podado.ventanas } };
     }
 
     /* -------- el visto bueno de coordinación al recuento del lunes */
