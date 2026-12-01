@@ -2778,7 +2778,7 @@ function bloqueFormEncargo(){
   if(borradosVista) return pintaBorradosEncargos();
   const lunes = proximoLunes();
   const d = encDesde || fechaSel || lunes;
-  let html = `<h2 class="bloque">Encargos<small>lo que hay que tener un día</small></h2>`;
+  let html = `<h2 class="bloque" id="enc-bloque">Encargos<small>lo que hay que tener un día</small></h2>`;
   if(!formEncargo){
     return html + `<div class="lista">
       <div class="nueva-nota fila-tarea">
@@ -3570,8 +3570,11 @@ function abrirCal(k){
 function irArribaDelBoton(k){
   setTimeout(() => {
     try{
-      const b = [...document.querySelectorAll("#cuerpo .cal-menu button")]
-        .find(x => (x.getAttribute("onclick") || "").indexOf("abrirCal('" + k + "')") >= 0);
+      /* en Encargos se salta al alta; en los demás, al botón pulsado (D-338) */
+      const b = (k === "encargos")
+        ? document.querySelector("#enc-bloque")
+        : [...document.querySelectorAll("#cuerpo .cal-menu button")]
+            .find(x => (x.getAttribute("onclick") || "").indexOf("abrirCal('" + k + "')") >= 0);
       if(!b) return;
       const cabecera = 66;   /* lo que ocupa la barra verde de arriba */
       const y = b.getBoundingClientRect().top + window.scrollY - cabecera;
@@ -4286,8 +4289,9 @@ function pintaCalendario(){
 
   if(calBloque === "notas") html += bloqueNotas();
   if(calBloque === "llamadas") html += bloqueLlamada();
-  /* al pulsar «Encargos»: primero lo que hay ese día, y debajo el alta */
   if(calBloque === "encargos"){
+    /* primero el alta (D-338) y debajo los encargos de este día */
+    html += bloqueFormEncargo();
     const encPedir = encargosParaPedir(fechaSel);
     const encLlegan = encargosParaRecibir(fechaSel);
     if(encPedir.length || encLlegan.length){
@@ -4300,7 +4304,6 @@ function pintaCalendario(){
       html += `</div>`;
     }
   }
-  if(calBloque === "encargos") html += bloqueFormEncargo();
   if(calBloque === "cascadas") html += bloqueListaCascadas();
 
   /* anadir una tarea extra a un puesto para este día */
