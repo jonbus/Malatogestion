@@ -359,6 +359,8 @@ function crearManejador(opciones) {
         /* si es una llamada: a qué número y por qué */
         tel: c.tel ? String(c.tel).replace(/[^0-9]/g, '').slice(0, 15) : null,
         motivo: c.motivo ? String(c.motivo).slice(0, 200) : null,
+        /* la respuesta de la llamada, si se apunta al meterla (D-340) */
+        respuesta: c.respuesta ? String(c.respuesta).slice(0, 400) : undefined,
         antesDe: c.antesDe ? String(c.antesDe).slice(0, 5) : null,
         opciones: Array.isArray(c.opciones) ? c.opciones.slice(0, 40).map(String) : null,
         /* los sub-pasos: sin esto, un encargo con pasos los perdía */

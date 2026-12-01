@@ -4788,6 +4788,9 @@ function elegirSugerencia(i){
    número y por qué. Y si tiene hora límite, se avisa. */
 let proveedores = [];
 let llamProv = "", llamCont = "", llamMotivo = "", llamTipo = "extra";
+let llamResp = "";      /* la respuesta de la llamada (D-340) */
+let llamFuera = false;   /* ¿a alguien que no está en la agenda? */
+let llamNombre = "", llamTel = "";
 let llamLetra = "";   /* la letra elegida, para no ver los 31 de golpe */
 let llamPara = "";    /* para qué puesto es la llamada */
 let calBloque = "";   /* qué bloque del calendario está abierto */
@@ -4834,6 +4837,13 @@ function elegirLetra(v){
 }
 
 function quienSeLlama(){
+  /* si la llamada es a alguien que no está en la agenda (D-340) */
+  if(llamFuera){
+    const n = String(llamNombre || "").trim();
+    const tel = String(llamTel || "").replace(/[^0-9]/g, "");
+    if(!n && !tel) return null;
+    return { fuera: true, prov: { n: n || "Sin agenda" }, c: { p: "", t: tel } };
+  }
   const pv = proveedores[llamProv];
   if(!pv) return null;
   const c = (pv.cs || [])[Number(llamCont) || 0];
@@ -4841,7 +4851,6 @@ function quienSeLlama(){
 }
 
 function bloqueLlamada(){
-  if(!(proveedores || []).length) return "";
   const letras = letrasDisponibles();
   const opcLetras = `<option value="">— elige la letra —</option>` +
     letras.map(l => `<option value="${l}"${l === llamLetra ? " selected" : ""}>${l}</option>`).join("");
@@ -4849,20 +4858,49 @@ function bloqueLlamada(){
   const opciones = lista.map(x =>
     `<option value="${x.i}-${x.j}"${(String(x.i) === String(llamProv) && String(x.j) === String(llamCont)) ? " selected" : ""}>` +
     `${x.prov.n} · ${x.c.p} · ${telBonito(x.c.t)}</option>`).join("");
+  /* el motivo va PRIMERO: es lo que hay que escribir (D-340) */
   saltarAlCampo("#ll-motivo");
-  return `<h2 class="bloque">Llamar a un proveedor` +
+  let html = `<h2 class="bloque">Llamar a un proveedor` +
     `<small>una llamada es una tarea más</small></h2>` +
     `<div class="lista">` +
     `<div class="nueva-nota">` +
-    `<select id="ll-letra" onchange="elegirLetra(this.value)">${opcLetras}</select>` +
-    (llamLetra
-      ? `<select id="ll-prov" onchange="elegirContacto(this.value)" style="flex:1 1 100%">` +
-        `<option value="">— elige el contacto —</option>${opciones}</select>`
-      : `<span class="pista">Elige la letra y saldrán sus contactos</span>`) +
-    `</div>` +
-    `<div class="nueva-nota">` +
     `<input type="text" id="ll-motivo" maxlength="200" placeholder="Para qué es la llamada…" ` +
     `oninput="llamMotivo=this.value" value="${llamMotivo}">` +
+    `</div>`;
+
+  /* a quién: de la agenda o de fuera */
+  if(!(proveedores || []).length){ llamFuera = true; }
+  if(llamFuera){
+    html += `<div class="nueva-nota">` +
+      `<input type="text" id="ll-nombre" maxlength="80" placeholder="A quién (no está en la agenda)" ` +
+      `oninput="llamNombre=this.value" value="${llamNombre}">` +
+      `<input type="tel" id="ll-tel" maxlength="15" placeholder="Teléfono" ` +
+      `oninput="llamTel=this.value" value="${llamTel}">` +
+      `</div>`;
+    if((proveedores || []).length){
+      html += `<div class="nueva-nota">` +
+        `<button class="btn-add-2" type="button" onclick="llamFuera=false; pinta()">` +
+        `⌂ Volver a la agenda</button></div>`;
+    }
+  } else {
+    html += `<div class="nueva-nota">` +
+      `<select id="ll-letra" onchange="elegirLetra(this.value)">${opcLetras}</select>` +
+      (llamLetra
+        ? `<select id="ll-prov" onchange="elegirContacto(this.value)" style="flex:1 1 100%">` +
+          `<option value="">— elige el contacto —</option>${opciones}</select>`
+        : `<span class="pista">Elige la letra y saldrán sus contactos</span>`) +
+      `</div>` +
+      `<div class="nueva-nota">` +
+      `<button class="btn-add-2" type="button" onclick="llamFuera=true; pinta()">` +
+      `＋ No está en la agenda</button></div>`;
+  }
+
+  /* la respuesta de la llamada (D-340) */
+  html += `<div class="nueva-nota">` +
+    `<input type="text" id="ll-resp" maxlength="400" placeholder="La respuesta de la llamada…" ` +
+    `oninput="llamResp=this.value" value="${llamResp}">` +
+    `</div>` +
+    `<div class="nueva-nota">` +
     `<select id="ll-tipo" onchange="llamTipo=this.value">` +
     `<option value="extra"${llamTipo === "extra" ? " selected" : ""}>Ordinaria</option>` +
     `<option value="urgente"${llamTipo === "urgente" ? " selected" : ""}>Urgente</option>` +
@@ -4877,6 +4915,7 @@ function bloqueLlamada(){
     `</select>` +
     `<button class="btn-add" type="button" onclick="anadirLlamada()">Añadir la llamada</button>` +
     `</div></div>`;
+  return html;
 }
 
 function elegirContacto(v){
@@ -4887,21 +4926,24 @@ function elegirContacto(v){
 
 async function anadirLlamada(){
   const q = quienSeLlama();
-  if(!q){ ponerSync("error", "Elige a quién llamar"); return; }
+  if(!q){ ponerSync("error", "Elige a quién llamar (o escribe a quién)"); return; }
   const motivo = String(valorDe("ll-motivo", llamMotivo) || "").trim();
   if(!motivo){ ponerSync("error", "Escribe para qué es la llamada"); return; }
   const urgente = (valorDe("ll-tipo", llamTipo) || "extra") === "urgente";
+  const resp = String(valorDe("ll-resp", llamResp) || "").trim();
+  const nombre = q.prov.n + (q.c.p ? " · " + q.c.p : "");
   await mandarEncargo({
-    t: q.prov.n + " · " + q.c.p,
+    t: nombre,
     p: valorDe("ll-para", llamPara) || quien.puesto,
     f: fechaSel,
     tipo: "llamada",          /* SIEMPRE llamada: antes se guardaba como extra */
     urgente: urgente,
     tel: q.c.t, motivo: motivo,
-    antesDe: q.prov.antes || undefined,
-    clave: "llamada:" + q.prov.n + ":" + q.c.p + ":" + fechaSel
+    respuesta: resp || undefined,
+    antesDe: (q.prov && q.prov.antes) || undefined,
+    clave: "llamada:" + nombre + ":" + fechaSel
   });
-  llamMotivo = "";
+  llamMotivo = ""; llamResp = "";
   ponerSync("ok", "Llamada añadida para el " + bonito(fechaSel));
   pinta();
 }
