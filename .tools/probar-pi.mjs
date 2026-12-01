@@ -325,6 +325,8 @@ try {
     /* el cuadro de «Para arreglar» tiene que estar enganchado (D-346) */
     const caja = document.getElementById('arr-txt');
     r.arreglarEnganchado = caja ? /textoArreglo/.test(caja.getAttribute('oninput') || '') : false;
+    r.panHora = HORA_PEDIDO_PAN;
+    r.panResumen = (resumenPedidoPan().lineas || []).length;
     return r;
   })()`);
   salida.laboral = laboral;
@@ -571,6 +573,7 @@ if (!salida.laboral || salida.laboral.domingoTienda !== '9–15 · 17–21:30') 
 if (!salida.laboral || salida.laboral.domingoVerano !== '9–15 · 17–21:30') fallos.push('el domingo de tienda en verano no es 9:00-15:00 y 17:00-21:30');
 if (!salida.laboral || salida.laboral.sinHoras !== true) fallos.push('el calendario laboral sigue ensenando horas');
 if (!salida.laboral || salida.laboral.arreglarEnganchado !== true) fallos.push('el cuadro de Para arreglar no esta enganchado');
+if (!salida.laboral || salida.laboral.panHora !== 14) fallos.push('el pedido del pan no es a las 14');
 if (!salida.laboral || salida.laboral.causasMayores !== true) fallos.push('falta el aviso de causas mayores');
 if (!salida.laboral || salida.laboral.vacaciones !== true) fallos.push('falta el aviso de vacaciones de verano');
 if (!salida.cascadas || salida.cascadas.hayExtra !== true) fallos.push('no sale la opcion Extra al crear una tarea');

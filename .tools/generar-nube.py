@@ -2586,10 +2586,10 @@ const TELEFONOS_PROVEEDOR = {
 };
 
 /* ---------------------------------------------- EL PEDIDO DEL PAN (D-312)
-   A las 20:00 se recuerda que hay que pedir el pan de Zuaza. Al tocar el
+   A las 14:00 se recuerda que hay que pedir el pan de Zuaza. Al tocar el
    aviso sale lo que hay que pedir y, al confirmar, el mensaje de WhatsApp
    listo: sólo queda darle a enviar. */
-let HORA_PEDIDO_PAN = 20;      /* la hora del recordatorio */
+let HORA_PEDIDO_PAN = 14;      /* la hora del recordatorio (D-350: a las 14) */
 let pedidoPanAbierto = false;  /* el resumen abierto */
 let pedidoPanSnooze = 0;       /* «más tarde»: no molesta 30 minutos */
 
@@ -4110,6 +4110,10 @@ function pintaZuaza(){
   const v = (x)=> (x === null || x === undefined) ? "" : x;
 
   let html = botonesPan() + `<h2 class="bloque">Zuaza<small>${bonito(f)}</small></h2>`;
+  /* pedir el pan de mañana desde aquí, sin esperar al aviso (D-350) */
+  html += `<div class="nueva-nota fila-tarea">` +
+    `<button class="btn-add" type="button" onclick="abrirPedidoPan()">` +
+    `📞 Pedir el pan de mañana</button></div>`;
 
   if(quien.puesto !== "tienda"){
     html += `<div style="display:flex;gap:8px;margin:10px 0;flex-wrap:wrap">
