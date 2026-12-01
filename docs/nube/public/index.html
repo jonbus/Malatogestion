@@ -2408,7 +2408,8 @@ function resumenPedidoPan(){
       const n = Number(p.cantidad);
       if(k && Number.isFinite(n) && n > 0) valores[k] = (valores[k] || 0) + n;
     }
-    if(e.nota) lineas.push({ nombre: "", cantidad: null, nota: e.nota });
+    /* la observación se ve en el resumen, pero NO va en el WhatsApp (D-351) */
+    if(e.nota) lineas.push({ nombre: "", cantidad: null, nota: e.nota, observacion: true });
   }
   return { fecha: f, lineas, valores, hay: lineas.some(l => l.nombre) };
 }
@@ -2442,8 +2443,8 @@ function textoPedidoPan(){
   const SALTO = String.fromCharCode(10);
   const partes = ["Kaixo, el pedido del pan para mañana:", ""];
   for(const l of r.lineas){
-    if(l.nombre) partes.push(cantidadTexto(l) + " " + l.nombre + (l.nota ? " (" + l.nota + ")" : ""));
-    else partes.push("(" + l.nota + ")");
+    if(l.observacion) continue;      /* las observaciones del encargo no se mandan */
+    partes.push(cantidadTexto(l) + " " + l.nombre + (l.nota ? " (" + l.nota + ")" : ""));
   }
   partes.push("", "Mila esker,", "Malato");
   return partes.join(SALTO);
@@ -2525,10 +2526,11 @@ function textoPedidoProveedor(prov){
   for(const e of lista){
     /* un encargo puede llevar varios productos: una línea por producto */
     for(const p of productosDeE(e)){
+      /* la nota de CADA producto sí va (D-351) */
       partes.push(cantidadTexto(p) + " " + p.nombre +
         (p.nota ? " (" + p.nota + ")" : ""));
     }
-    if(e.nota) partes.push("(" + e.nota + ")");
+    /* la observación del encargo NO se manda */
   }
   partes.push("", "Mila esker,", "Malato");
   return partes.join(SALTO);
