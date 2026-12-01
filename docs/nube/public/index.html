@@ -4584,6 +4584,7 @@ let proveedores = [];
 let llamProv = "", llamCont = "", llamMotivo = "", llamTipo = "extra";
 let llamResp = "";      /* la respuesta de la llamada (D-340) */
 let llamHist = false;    /* ¿se está viendo el histórico de llamadas? (D-341) */
+let llamHistMes = "";    /* el mes que se está mirando en el histórico ("" = últimos días) */
 let respAbierta = "";    /* la llamada recién tachada, con su casilla abierta */
 let llamFuera = false;   /* ¿a alguien que no está en la agenda? */
 let llamNombre = "", llamTel = "";
@@ -4759,62 +4760,76 @@ function filaLlamada(e){
 
 /* el histórico: las llamadas hechas, la última arriba */
 function pintaHistoricoLlamadas(){
-  const hechas = (encargos || []).filter(e => e.tipo === "llamada" && e.hecho)
-    .sort((a, b) => (String(b.diaHecho || b.f || "") + (b.hHecho || ""))
-      .localeCompare(String(a.diaHecho || a.f || "") + (a.hHecho || "")));
-  let html = `<h2 class="bloque">Histórico de llamadas` +
-    `<small>la última arriba · ${hechas.length}</small></h2>` +
-    `<div class="nueva-nota fila-tarea">` +
-    `<button class="btn-add-2" type="button" onclick="llamHist=false; pinta()">` +
-    `◀ Volver a llamadas</button></div>`;
-  if(!hechas.length){
-    return html + `<div class="lista"><div class="item"><span class="n">` +
-      `Todavía no hay llamadas hechas.</span></div></div>`;
-  }
-  html += `<div class="lista">`;
-  hechas.forEach(e => {
-    const cuando = [e.diaHecho, e.hHecho].filter(Boolean).join(" ");
-    html += `<div class="item"><div class="cab-item"><span class="txt">` +
+  /* todas las llamadas hechas, la última arriba (D-342) */
+  const todas = (encargos || []).filter(e => e.tipo === "llamada" && e.hecho)
+    .map(e => Object.assign({}, e, { _dia: String(e.diaHecho || e.f || "") }))
+    .sort((a, b) => (b._dia + (b.hHecho || "")).localeCompare(a._dia + (a.hHecho || "")));
+
+  /* los últimos días (7) y, del resto, un botón por mes */
+  const base = new Date(String(DIA) + "T12:00:00");
+  const hace7 = new Date(base.getTime() - 6 * 86400000).toISOString().slice(0, 10);
+  const recientes = todas.filter(e => e._dia >= hace7);
+  const viejas = todas.filter(e => e._dia < hace7);
+  const porMes = {};
+  viejas.forEach(e => {
+    const m = e._dia.slice(0, 7);
+    if(!porMes[m]) porMes[m] = [];
+    porMes[m].push(e);
+  });
+  const meses = Object.keys(porMes).sort().reverse();
+
+  const fila = (e) => {
+    const cuando = [e._dia, e.hHecho].filter(Boolean).join(" ");
+    return `<div class="item"><div class="cab-item"><span class="txt">` +
       `<b>${escapaTexto(e.t)}</b>` +
       `<span class="n">${e.motivo ? escapaTexto(e.motivo) : ""}` +
       `${cuando ? " · " + escapaTexto(cuando) : ""}` +
       `${e.qRespuesta ? " · por " + nombreDe(e.qRespuesta) : ""}</span>` +
       `${e.respuesta ? `<span class="n"><i>“${escapaTexto(e.respuesta)}”</i></span>` : ""}` +
       `</span></div></div>`;
-  });
-  return html + `</div>`;
+  };
+
+  let html = `<h2 class="bloque">Histórico de llamadas` +
+    `<small>${todas.length} ${todas.length === 1 ? "llamada" : "llamadas"}</small></h2>` +
+    `<div class="nueva-nota fila-tarea">` +
+    `<button class="btn-add-2" type="button" onclick="llamHist=false; llamHistMes=''; pinta()">` +
+    `◀ Volver a llamadas</button></div>`;
+
+  /* si se ha elegido un mes, solo ese mes */
+  if(llamHistMes){
+    const lista = porMes[llamHistMes] || [];
+    html += `<div class="nueva-nota fila-tarea">` +
+      `<button class="btn-add-2" type="button" onclick="llamHistMes=''; pinta()">` +
+      `◀ Últimos días</button>` +
+      `<span class="pista">${nombreMesCorto(llamHistMes)} · ${lista.length}</span></div>`;
+    html += `<div class="lista">` + (lista.length ? lista.map(fila).join("") :
+      `<div class="item"><span class="n">No hay llamadas ese mes.</span></div>`) + `</div>`;
+    return html;
+  }
+
+  html += `<h2 class="bloque">Últimos días` +
+    `<small>${recientes.length}</small></h2>`;
+  html += `<div class="lista">` + (recientes.length ? recientes.map(fila).join("") :
+    `<div class="item"><span class="n">Todavía no hay llamadas estos días.</span></div>`) + `</div>`;
+
+  if(meses.length){
+    html += `<h2 class="bloque">Meses anteriores</h2>` +
+      `<div class="menu-grupo cal-menu">` +
+      meses.map(m => `<button class="menu-btn llam-mes" type="button" ` +
+        `onclick="llamHistMes='${m}'; pinta()">` +
+        `<span class="menu-dibujo">📁</span><b>${nombreMesCorto(m)}</b>` +
+        `<span class="menu-num">${porMes[m].length}</span></button>`).join("") +
+      `</div>`;
+  }
+  return html;
 }
 
-function elegirContacto(v){
-  const trozos = String(v).split("-");
-  llamProv = trozos[0];
-  llamCont = trozos[1];
-}
-
-async function anadirLlamada(){
-  const q = quienSeLlama();
-  if(!q){ ponerSync("error", "Elige a quién llamar (o escribe a quién)"); return; }
-  const motivo = String(valorDe("ll-motivo", llamMotivo) || "").trim();
-  if(!motivo){ ponerSync("error", "Escribe para qué es la llamada"); return; }
-  const urgente = (valorDe("ll-tipo", llamTipo) || "extra") === "urgente";
-  const resp = String(valorDe("ll-resp", llamResp) || "").trim();
-  const nombre = q.prov.n + (q.c.p ? " · " + q.c.p : "");
-  await mandarEncargo({
-    t: nombre,
-    p: valorDe("ll-para", llamPara) || quien.puesto,
-    f: fechaSel,
-    tipo: "llamada",          /* SIEMPRE llamada: antes se guardaba como extra */
-    urgente: urgente,
-    tel: q.c.t, motivo: motivo,
-    /* si es alguien de fuera, se guarda en la agenda para la próxima (D-341) */
-    contactoNuevo: q.fuera === true,
-    nombreContacto: q.fuera ? q.prov.n : undefined,
-    antesDe: (q.prov && q.prov.antes) || undefined,
-    clave: "llamada:" + nombre + ":" + fechaSel
-  });
-  llamMotivo = ""; llamResp = "";
-  ponerSync("ok", "Llamada añadida para el " + bonito(fechaSel));
-  pinta();
+/* «2026-12» -> «diciembre 26» */
+function nombreMesCorto(m){
+  const trozos = String(m || "").split("-");
+  const anio = trozos[0] || "";
+  const mes = Number(trozos[1] || 0);
+  return (MESES[mes - 1] || m) + " " + anio.slice(2);
 }
 
 /* ¿ya se ha pasado la hora límite del proveedor? */
