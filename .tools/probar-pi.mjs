@@ -253,14 +253,14 @@ try {
     r.colores = document.querySelectorAll('#cuerpo .lab-dia.tipo-manana').length +
       document.querySelectorAll('#cuerpo .lab-dia.tipo-tarde').length;
     r.leyenda = textos('#cuerpo .lab-chip').length;
-    r.leyendaNombres = textos('#cuerpo .lab-chip').map(x => x.replace(/\s+/g, ' ').trim());
+    r.leyendaNombres = textos('#cuerpo .lab-chip').map(x => x.replace(/\\s+/g, ' ').trim());
     /* el 25 de diciembre: sólo el color, sin texto */
     r.dia25 = (() => {
       const antes = mesLaboral;
       mesLaboral = '2026-12'; pinta();
       const c = [...document.querySelectorAll('#cuerpo .lab-dia')]
         .find(x => ((x.querySelector('b') || {}).textContent || '') === '25');
-      const txt = c ? (c.textContent || '').replace(/\s+/g, ' ').trim() : '';
+      const txt = c ? (c.textContent || '').replace(/\\s+/g, ' ').trim() : '';
       const clase = c ? c.className : '';
       mesLaboral = antes; pinta();
       return { txt, clase };
@@ -306,7 +306,7 @@ try {
       mesLaboral = '2026-12'; pinta();
       const c = [...document.querySelectorAll('#cuerpo .lab-dia')]
         .find(x => ((x.querySelector('b') || {}).textContent || '') === '8');
-      const txt = c ? (c.textContent || '').replace(/\s+/g, ' ').trim() : '';
+      const txt = c ? (c.textContent || '').replace(/\\s+/g, ' ').trim() : '';
       const clase = c ? c.className : '';
       mesLaboral = antes; pinta();
       return { txt, clase };
@@ -542,9 +542,10 @@ if (!salida.laboral || !(salida.laboral.casillas >= 28)) fallos.push('el calenda
 if (!salida.laboral || salida.laboral.semanasBuenas !== true) fallos.push('el calendario laboral no numera las semanas');
 if (!salida.laboral || !(salida.laboral.conTramo > 0)) fallos.push('el calendario laboral no trae el horario en el dia');
 if (!salida.laboral || !(salida.laboral.colores > 0)) fallos.push('el calendario laboral no usa colores');
-if (!salida.laboral || salida.laboral.leyenda !== 3) fallos.push('la leyenda no trae sus tres colores');
+if (!salida.laboral || !([3, 4].includes(salida.laboral.leyenda))) fallos.push('la leyenda no trae sus tres colores (o cuatro con vacaciones)');
 if (!salida.laboral || (salida.laboral.leyendaNombres || []).some(x => /Libre/.test(x))) fallos.push('sigue saliendo Libre en la leyenda');
-if (!salida.laboral || !/Domingo/.test((salida.laboral.leyendaNombres || []).join(' '))) fallos.push('falta «Domingo y festivo» en la leyenda');
+if (!salida.laboral || !/Domingo/.test((salida.laboral.leyendaNombres || [])[2] || '')) fallos.push('falta «Domingo y festivo» en la leyenda');
+if (!salida.laboral || (salida.laboral.leyendaNombres || []).length === 4 && !/Vacaciones/.test((salida.laboral.leyendaNombres || [])[3] || '')) fallos.push('la cuarta leyenda no es Vacaciones');
 if (!salida.laboral || !salida.laboral.dia25 || salida.laboral.dia25.txt !== '25') fallos.push('el 25 de diciembre no esta limpio');
 if (!salida.laboral || !/tipo-finde/.test((salida.laboral.dia25 || {}).clase || '')) fallos.push('el 25 de diciembre no lleva el color del festivo');
 if (!salida.laboral || /Inmaculada/.test((salida.laboral.dia8 || {}).txt || '')) fallos.push('el nombre del festivo sigue dentro de la casilla');
