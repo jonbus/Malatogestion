@@ -339,6 +339,8 @@ HTML = """<!DOCTYPE html>
   /* el menú: la fila del día y la agenda abajo a la derecha (D-324) */
   .menu-grupo.menu-fila{display:flex;gap:8px}
   .menu-grupo.menu-fila .menu-btn{flex:1 1 0}
+  .menu-grupo.menu-fila.menu-extremos{justify-content:space-between}
+  .menu-grupo.menu-fila.menu-extremos .menu-btn{flex:0 0 auto; min-width:46%}
   .menu-grupo.menu-der{display:flex;justify-content:flex-end}
   .menu-grupo.menu-der .menu-btn{flex:0 0 auto;min-width:150px}
   /* el calendario laboral: casillas de color por turno */
@@ -5865,11 +5867,11 @@ const MENU_POR_PUESTO = {
     ["laboral", "Calendario laboral", "🗓"]
   ],
   gerencia: [
-    ["general", "El día", "📋"],
-    ["turno", "Turno", "📅"],
     ["calendario", "Agenda", "🗓"],
     ["panes", "Registro de panes", "🍞"],
-    ["extra", "Tareas extra", "📌"],
+    ["extra", "Tareas", "📌"],
+    ["general", "El día", "📋"],
+    ["turno", "Turno", "📅"],
     ["laboral", "Calendario laboral", "🗓"]
   ]
 };
@@ -5877,7 +5879,9 @@ const MENU_POR_PUESTO = {
 /* los botones que van juntos, en la misma fila */
 const FILA_DIA = {
   tienda: ["manana", "tarde", "cierre"],
-  coordinacion: ["apertura", "dia", "cierre"]
+  coordinacion: ["apertura", "dia", "cierre"],
+  /* la Jefa: «El día» a la izquierda y «Turno» a la derecha (D-347) */
+  gerencia: ["general", "turno"]
 };
 
 /* cuántas tareas extra quedan sin hacer para este puesto */
@@ -5984,7 +5988,8 @@ function pintaMenu(){
   html += `<div class="menu-grupo">` + generales.map(boton).join("") + `</div>`;
   /* 2 · la fila del día: Apertura · Día · Cierre (o Mañana · Tarde · Cierre) */
   if(delDia.length){
-    html += `<div class="menu-grupo menu-fila">` + delDia.map(boton).join("") + `</div>`;
+    const extremos = (delDia.length === 2) ? " menu-extremos" : "";
+    html += `<div class="menu-grupo menu-fila${extremos}">` + delDia.map(boton).join("") + `</div>`;
   }
 
   /* --- hacer de…: las tareas del otro puesto, con el tick en SU lista --- */
