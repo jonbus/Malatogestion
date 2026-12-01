@@ -362,6 +362,9 @@
   .menu-btn.activo b{color:#fff}
   .cal-menu{margin:10px 0 4px}
   /* el resumen mensual del pan de la tahona (D-352) */
+  .res-pan-texto{background:#E7F7E3; border:1px solid #C9E4C1; border-radius:12px;
+                 padding:12px 14px; font-size:13px; line-height:1.65; color:#1F2A24;
+                 white-space:normal; margin:8px 0}
   .res-pan-caja{overflow-x:auto; -webkit-overflow-scrolling:touch; margin:8px 0}
   .res-pan{border-collapse:collapse; font-size:10.5px; background:#fff}
   .res-pan th, .res-pan td{border:1px solid #DAD6CC; padding:3px 4px; text-align:center;
@@ -4043,6 +4046,9 @@ function pintaResumenTahona(){
     `<button class="btn-add-2" type="button" onclick="panMes=''; pinta()">este mes</button>` +
     `<button class="btn-add-2" type="button" onclick="moverMesPan(1)">mes ▶</button>` +
     `</div>` +
+    /* el resumen, tal y como se va a mandar (D-357) */
+    `<h2 class="bloque">El resumen<small>así se manda · se corrige en el día</small></h2>` +
+    `<div class="res-pan-texto">` + textoResumenHtml(mes) + `</div>` +
     `<div class="nueva-nota fila-tarea">` +
     `<button class="btn-add" type="button" onclick="mandarResumenTahona('${mes}')">` +
     `📤 Mandar el resumen</button>` +
@@ -4305,6 +4311,11 @@ function mandarDesgloseTahona(mes){
   ponerSync("ok", "Imagen guardada · adjúntala en el WhatsApp de la tahona");
 }
 
+/* el texto del resumen, listo para verlo en la pantalla */
+function textoResumenHtml(mes){
+  return escapaTexto(textoResumenTahona(mes)).split(String.fromCharCode(10)).join("<br>");
+}
+
 function mandarResumenTahona(mes){
   const texto = textoResumenTahona(mes || panMes || String(DIA).slice(0, 7));
   const tel = TELEFONOS_PROVEEDOR["Tahona"];
@@ -4370,6 +4381,8 @@ function pintaTahona(){
       </div>
     </div></div>`;
 
+  /* el informe del pan, aquí (la Jefa), no en su día (D-357) */
+  if(quien.puesto === "gerencia") html += bloqueTahonaResumen();
   c.innerHTML = html;
 }
 
@@ -5867,8 +5880,6 @@ function pintaGerencia(){
   }
   sumar2(DATOS.gerencia.ofertas, "go");
 
-  /* el informe del pan, junto a las ventanas */
-  html += bloqueTahonaResumen();
 
   /* el estado de las cuatro ventanas */
   html += `<h2 class="bloque">Las cuatro ventanas del mes</h2><div class="lista">`;
