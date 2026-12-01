@@ -362,6 +362,16 @@
   .menu-btn.activo b{color:#fff}
   .cal-menu{margin:10px 0 4px}
   /* el resumen mensual del pan de la tahona (D-352) */
+  .res-cuatro{border:1px solid var(--borde); border-radius:12px; background:#fff;
+              padding:6px 12px; margin:8px 0; font-size:13px}
+  .res-cuatro-fila{display:grid; grid-template-columns:1.5fr 1fr 1fr 1fr; gap:6px;
+                   padding:8px 0; border-top:1px solid #F0EDE5; align-items:center}
+  .res-cuatro-fila:first-child{border-top:none}
+  .res-cuatro-fila span:not(:first-child){text-align:right}
+  .res-cuatro-cab{font-size:10.5px; font-weight:800; color:var(--gris);
+                  text-transform:uppercase; letter-spacing:.02em}
+  .res-cuatro-total{background:#EAF7EE; border-radius:8px; font-weight:800;
+                    margin-top:4px; padding-left:6px; padding-right:6px}
   .res-pan-texto{background:#E7F7E3; border:1px solid #C9E4C1; border-radius:12px;
                  padding:12px 14px; font-size:13px; line-height:1.65; color:#1F2A24;
                  white-space:normal; margin:8px 0}
@@ -4046,9 +4056,10 @@ function pintaResumenTahona(){
     `<button class="btn-add-2" type="button" onclick="panMes=''; pinta()">este mes</button>` +
     `<button class="btn-add-2" type="button" onclick="moverMesPan(1)">mes ▶</button>` +
     `</div>` +
-    /* el resumen, tal y como se va a mandar (D-357) */
-    `<h2 class="bloque">El resumen<small>así se manda · se corrige en el día</small></h2>` +
-    `<div class="res-pan-texto">` + textoResumenHtml(mes) + `</div>` +
+    /* el resumen, como una tabla de Excel (D-358) */
+    `<h2 class="bloque">El resumen del mes` +
+    `<small>pan · entradas · devoluciones · total</small></h2>` +
+    tablaResumenTahona(mes) +
     `<div class="nueva-nota fila-tarea">` +
     `<button class="btn-add" type="button" onclick="mandarResumenTahona('${mes}')">` +
     `📤 Mandar el resumen</button>` +
@@ -4312,6 +4323,34 @@ function mandarDesgloseTahona(mes){
 }
 
 /* el texto del resumen, listo para verlo en la pantalla */
+/* la tabla del resumen: pan · entradas · devoluciones · total (D-358) */
+function tablaResumenTahona(mes){
+  const p = mes.split("-").map(Number);
+  const dias = new Date(p[0], p[1], 0).getDate();
+  let totE = 0, totD = 0;
+  let filas = "";
+  PANES_TAHONA_DOS.forEach(([k, nombre]) => {
+    let ent = 0, dev = 0;
+    for(let d = 1; d <= dias; d++){
+      const fecha = mes + "-" + String(d).padStart(2, "0");
+      const dia = (tahona || {})[fecha] || {};
+      const e = (dia.entrada || {})[k], v = (dia.devolucion || {})[k];
+      if(Number.isFinite(Number(e))) ent += Number(e);
+      if(Number.isFinite(Number(v))) dev += Number(v);
+    }
+    totE += ent; totD += dev;
+    const corto = nombre.replace(" de Pan", "").replace(" Tahona", "");
+    filas += `<div class="res-cuatro-fila"><span>${corto}</span>` +
+      `<span>${ent}</span><span>${dev}</span><span><b>${ent - dev}</b></span></div>`;
+  });
+  filas += `<div class="res-cuatro-fila res-cuatro-total"><span>Total</span>` +
+    `<span>${totE}</span><span>${totD}</span><span><b>${totE - totD}</b></span></div>`;
+  return `<div class="res-cuatro">` +
+    `<div class="res-cuatro-fila res-cuatro-cab"><span>Pan</span>` +
+    `<span>Entradas</span><span>Devoluciones</span><span>Total</span></div>` +
+    filas + `</div>`;
+}
+
 function textoResumenHtml(mes){
   return escapaTexto(textoResumenTahona(mes)).split(String.fromCharCode(10)).join("<br>");
 }
