@@ -3359,6 +3359,23 @@ function abrirCal(k){
   /* al abrir «Notas» primero se lee lo que hay; el formulario, si se pide */
   if(calBloque === "notas"){ formNota = false; textoNota = ""; notasTipo = ""; notasVista = ""; }
   pinta();
+  /* D-337: al abrir un botón, la pantalla sube para que se vea él y su lista */
+  if(calBloque) irArribaDelBoton(k);
+}
+
+/* deja el botón pulsado arriba del todo, con su lista debajo */
+function irArribaDelBoton(k){
+  setTimeout(() => {
+    try{
+      const b = [...document.querySelectorAll("#cuerpo .cal-menu button")]
+        .find(x => (x.getAttribute("onclick") || "").indexOf("abrirCal('" + k + "')") >= 0);
+      if(!b) return;
+      const cabecera = 66;   /* lo que ocupa la barra verde de arriba */
+      const y = b.getBoundingClientRect().top + window.scrollY - cabecera;
+      window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+      b.scrollIntoView({ block: "nearest" });
+    }catch(e){}
+  }, 90);
 }
 
 /* ------------------------------------------- cascada de CUALQUIER tarea
@@ -4064,23 +4081,22 @@ function pintaCalendario(){
      ["llamadas", "Llamadas", "📞"]]
       .map(botonCal).join("") + `</div>`;
 
-  /* los encargos de este DÍA, debajo de los botones (D-336) */
-  /* los encargos de este día: los que llegan y los que hay que pedir.
-     Cada uno con su proveedor, lo encargado y el estado a la derecha. */
-  const encPedir = encargosParaPedir(fechaSel);
-  const encLlegan = encargosParaRecibir(fechaSel);
-  if(encPedir.length || encLlegan.length){
-    const cuantos = encPedir.length + encLlegan.length;
-    html += `<h2 class="bloque">Encargos de este día` +
-      `<small>${cuantos} ${cuantos === 1 ? "encargo" : "encargos"}</small></h2>` +
-      `<div class="enc-lista-cal">`;
-    encLlegan.forEach(e => { html += filaEncargoCal(e, fechaSel, "llega"); });
-    encPedir.forEach(({e, para}) => { html += filaEncargoCal(e, para, "pedir"); });
-    html += `</div>`;
-  }
-
   if(calBloque === "notas") html += bloqueNotas();
   if(calBloque === "llamadas") html += bloqueLlamada();
+  /* al pulsar «Encargos»: primero lo que hay ese día, y debajo el alta */
+  if(calBloque === "encargos"){
+    const encPedir = encargosParaPedir(fechaSel);
+    const encLlegan = encargosParaRecibir(fechaSel);
+    if(encPedir.length || encLlegan.length){
+      const cuantos = encPedir.length + encLlegan.length;
+      html += `<h2 class="bloque">Encargos de este día` +
+        `<small>${cuantos} ${cuantos === 1 ? "encargo" : "encargos"}</small></h2>` +
+        `<div class="enc-lista-cal">`;
+      encLlegan.forEach(e => { html += filaEncargoCal(e, fechaSel, "llega"); });
+      encPedir.forEach(({e, para}) => { html += filaEncargoCal(e, para, "pedir"); });
+      html += `</div>`;
+    }
+  }
   if(calBloque === "encargos") html += bloqueFormEncargo();
   if(calBloque === "cascadas") html += bloqueListaCascadas();
 
@@ -5497,8 +5513,6 @@ function abrirSeccion(k){
   /* al salir de encargos, el formulario se cierra: al volver, los tres botones */
   /* cada vez que se entra, se empieza por los tres botones */
   formEncargo = false; encProveedor = ""; resumenEncargos = false;
-  /* la agenda abre con los encargos del día a la vista (D-336) */
-  if(k === "calendario" && !calBloque) calBloque = "encargos";
   pintaTabs();      /* sin esto no aparece el boton de volver */
   pinta();
   guardaVista();
