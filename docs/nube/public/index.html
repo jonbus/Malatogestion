@@ -1929,13 +1929,30 @@ async function guardarTahona(cual){
 let textoArreglo = "";
 
 function bloqueArreglar(){
-  return `<h2 class="bloque bloque-arreglar">Para arreglar` +
-    `<small>lo ve todo el mundo · no desaparece hasta que se arregla</small></h2>` +
+  /* la lista de lo que está pendiente va AQUÍ, debajo del cuadro (D-345) */
+  const pend = (encargos || []).filter(e => e.tipo === "arreglar" && !e.hecho)
+    .sort((a, b) => String(a.f || "").localeCompare(String(b.f || "")));
+  let html = `<h2 class="bloque bloque-arreglar">Para arreglar` +
+    `<small>lo ve todo el mundo · ${pend.length} ${pend.length === 1 ? "pendiente" : "pendientes"}</small></h2>` +
     `<div class="lista"><div class="nueva-nota" style="border:none; margin-top:0">` +
     `<input type="text" id="arr-txt" maxlength="200" ` +
     `placeholder="Un caducado, fruta con mala presencia…" value="${textoArreglo}">` +
-    `<button id="arr-add" class="btn-add" type="button" onclick="anadirArreglo()">Apuntar</button></div>` +
-    `<p class="pista" style="padding:0 14px">Se apunta como una tarea más: se tacha al hacerla, o se pasa a otro día si no da tiempo.</p></div>`;
+    `<button id="arr-add" class="btn-add" type="button" onclick="anadirArreglo()">Apuntar</button></div>`;
+  if(pend.length){
+    pend.forEach(e => {
+      html += `<div class="item"><div class="cab-item"><span class="txt">` +
+        `<b>${escapaTexto(e.t)}</b>` +
+        `<span class="n">${etiquetaCuando(e)}${e.q ? " · la puso " + nombreDe(e.q) : ""}</span>` +
+        `</span></div><div class="pasarlo">` +
+        `<button class="btn-add" type="button" onclick="encargoHecho('${e.id}')">Arreglado</button>` +
+        `</div></div>`;
+    });
+  } else {
+    html += `<div class="item"><span class="n">No hay nada pendiente de arreglar.</span></div>`;
+  }
+  html += `<p class="pista" style="padding:0 14px">Lo que se apunta aquí lo ve todo el mundo, ` +
+    `y no desaparece hasta que alguien le da a «Arreglado».</p></div>`;
+  return html;
 }
 
 async function anadirArreglo(){
