@@ -911,6 +911,8 @@ function verPanVista(k){
   guardaVista();
 }   // qué bloque del pan se está viendo: entrada o devolución
 let encargosFecha = [];   // los encargos: series con fecha
+let borradosEnc = [];     // la papelera: los encargos borrados (D-333)
+let borradosVista = false;
 let agenda = [];          // los proveedores, con sus teléfonos
 let turnoTarea = "", tipoTarea = "extra";
 let copias = null, copiasCargando = false, copiasError = "";
@@ -1090,6 +1092,7 @@ async function cargar(){
     if(!r.ok) throw new Error("HTTP " + r.status);
     const d = await r.json();
     if(d.dia) DIA = d.dia;
+    if(!fechaSel) fechaSel = DIA;   /* si nadie ha elegido día, hoy (si no, la cabecera sale vacía) */
     if(d.version >= versionVista){
       marcas = d.marcas || {};
       traslados = d.traslados || {};
@@ -1098,6 +1101,7 @@ async function cargar(){
       recuentos = d.recuentos || {};
       tahona = d.tahona || {};
       encargosFecha = d.encargosFecha || [];
+      borradosEnc = d.borrados || [];
       proveedores = d.proveedores || [];
       cascadas = d.cascadas || {};
       zuaza = d.zuaza || {};
@@ -2682,8 +2686,61 @@ function mandarPedidoProveedor(prov){
   window.open("https://wa.me/" + tel + "?text=" + encodeURIComponent(texto), "_blank");
 }
 
+/* LA PAPELERA DE ENCARGOS (D-333): lo borrado, el más reciente arriba */
+function verBorradosEncargos(){ borradosVista = true; formEncargo = false; resumenEncargos = false; pinta(); }
+function salirBorradosEncargos(){ borradosVista = false; pinta(); }
+
+function pintaBorradosEncargos(){
+  let html = `<h2 class="bloque">Encargos borrados` +
+    `<small>el más reciente arriba · se puede recuperar</small></h2>`;
+  html += `<div class="nueva-nota fila-tarea">
+      <button class="btn-add-2" type="button" onclick="salirBorradosEncargos()">◀ Volver a encargos</button>
+    </div>`;
+  if(!(borradosEnc || []).length){
+    return html + `<div class="lista"><div class="item"><span class="n">` +
+      `No hay encargos borrados.</span></div></div>`;
+  }
+  html += `<div class="lista">`;
+  const dd = (iso) => String(iso || "").slice(8, 10) + "/" + String(iso || "").slice(5, 7);
+  (borradosEnc || []).forEach(x => {
+    const cuando = String(x.borradoEl || "").replace(" ", " a las ");
+    const por = x.borradoPor ? " · lo borró " + nombreDe(x.borradoPor) : "";
+    const dias = x.tipo === "dia" ? "el " + dd(x.desde)
+      : (x.tipo === "semana"
+        ? "los " + (x.dias || []).map(d => DIAS_CORTOS[d]).join("") +
+          " del " + dd(x.desde) + " al " + dd(x.hasta || x.desde)
+        : "del " + dd(x.desde) + " al " + dd(x.hasta || x.desde));
+    html += `<div class="item"><div class="cab-item"><span class="txt">` +
+      `<b>${textoEncargo(x)}</b>` +
+      `<span class="n">${dias}` +
+      `${cuando ? " · borrado el " + escapaTexto(cuando) : ""}${por}</span></span></div>` +
+      `<div class="pasarlo"><button class="btn-add" type="button" ` +
+      `onclick="recuperarEncargo('${x.id}')">Recuperar</button></div></div>`;
+  });
+  return html + `</div>`;
+}
+
+async function recuperarEncargo(id){
+  ponerSync("trabajando", "Recuperando el encargo…");
+  try{
+    const r = await fetch("/api/encargo-fecha-recuperar", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: id, quien: quien.id })
+    });
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.error || ("HTTP " + r.status));
+    encargosFecha = d.encargosFecha || [];
+    borradosEnc = d.borrados || [];
+    ponerSync("ok", "Encargo recuperado");
+  }catch(e){
+    ponerSync("error", "No se pudo: " + e.message);
+  }
+  pinta();
+}
+
 function bloqueFormEncargo(){
   if(resumenEncargos) return pintaResumenEncargos() || "";
+  if(borradosVista) return pintaBorradosEncargos();
   const lunes = proximoLunes();
   const d = encDesde || fechaSel || lunes;
   let html = `<h2 class="bloque">Encargos<small>lo que hay que tener un día</small></h2>`;
@@ -2694,6 +2751,7 @@ function bloqueFormEncargo(){
         <button class="btn-add-2" type="button" onclick="abrirEncargoProveedor('tahona')">Tahona</button>
         <button class="btn-add-2" type="button" onclick="abrirEncargoProveedor('')">Varios</button>
         <button class="btn-add-2" type="button" onclick="resumenEncargos=true; pinta();">📋 Resumen por días</button>
+        <button class="btn-add-2" type="button" onclick="verBorradosEncargos()">🗑 Borrados${borradosEnc.length ? " (" + borradosEnc.length + ")" : ""}</button>
       </div>
       <div class="nueva-nota fila-tarea">
         <button id="enc-nueva" class="btn-add-2" type="button"
@@ -3455,7 +3513,7 @@ function notasPendientesDe(D){
 function abrirCal(k){
   calBloque = (calBloque === k) ? "" : k;
   /* al entrar en encargos, siempre por los tres botones */
-  if(calBloque === "encargos"){ formEncargo = false; encProveedor = ""; resumenEncargos = false; diaResumen = ""; }
+  if(calBloque === "encargos"){ formEncargo = false; encProveedor = ""; resumenEncargos = false; diaResumen = ""; borradosVista = false; }
   /* al abrir «Tareas» se abre el formulario entero, no un botón que hay que pulsar */
   if(calBloque === "tareas"){
     formTarea = true; modoTarea = "extra"; cascHijos = [];

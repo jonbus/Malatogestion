@@ -37,7 +37,7 @@ function horaLocal(zona) {
 
 function estadoVacio() {
   return { version: 0, marcas: {}, fichajes: [], traslados: {}, notas: [],
-             encargos: [], recuentos: {}, tahona: {}, zuaza: {}, encargosFecha: [], cascadas: {}, nombres: [], proveedores: [], plantilla: {} };
+             encargos: [], recuentos: {}, tahona: {}, zuaza: {}, encargosFecha: [], cascadas: {}, nombres: [], proveedores: [], plantilla: {}, borrados: [] };
 }
 
 /* ------------------------------------------------------------- las notas
@@ -168,6 +168,9 @@ function podar(estado, zona) {
     proveedores: estado.proveedores || [],
     plantilla: estado.plantilla || {},
     nombres: estado.nombres || [],
+    /* la papelera de encargos: se guarda 60 días, del más reciente al más viejo */
+    borrados: (estado.borrados || []).filter(x =>
+      String(x.borradoEl || '').slice(0, 10) >= desdeNotas).slice(0, 60),
     encargosFecha: (estado.encargosFecha || []).filter(x => {
       const fin = x.hasta || x.desde || '';
       return fin >= desdeNotas || !x.recibido;
@@ -253,6 +256,8 @@ function crearManejador(opciones) {
       zuaza: guardado.zuaza && typeof guardado.zuaza === 'object'
         ? guardado.zuaza : {},
       encargosFecha: Array.isArray(guardado.encargosFecha) ? guardado.encargosFecha : [],
+      /* la papelera: los encargos borrados, del más reciente al más viejo */
+      borrados: Array.isArray(guardado.borrados) ? guardado.borrados : [],
       cascadas: guardado.cascadas && typeof guardado.cascadas === 'object'
         ? guardado.cascadas : {},
       /* la memoria de los nombres: no caduca nunca */
@@ -307,6 +312,7 @@ function crearManejador(opciones) {
         encargos: estado.encargos, recuentos: estado.recuentos,
         tahona: estado.tahona, zuaza: estado.zuaza,
         encargosFecha: estado.encargosFecha,
+        borrados: estado.borrados,
         cascadas: estado.cascadas, nombres: estado.nombres,
         proveedores: estado.proveedores, plantilla: estado.plantilla
       }};
@@ -636,15 +642,50 @@ function crearManejador(opciones) {
     /* -------- borrar un encargo */
     if (ruta.endsWith('/encargo-fecha-borrar') && metodo === 'POST') {
       const estado = await leer();
+      const idBorrar = String((cuerpo && cuerpo.id) || '');
       const antes = (estado.encargosFecha || []).length;
+      /* la PAPELERA (D-333): se guarda una copia antes de quitarlo, para
+         poder recuperarlo si alguien lo borra sin querer. */
+      const quitado = (estado.encargosFecha || []).find(x => String(x.id) === idBorrar);
       estado.encargosFecha = (estado.encargosFecha || [])
-        .filter(x => String(x.id) !== String((cuerpo && cuerpo.id) || ''));
+        .filter(x => String(x.id) !== idBorrar);
       if (estado.encargosFecha.length === antes) {
         return { status: 404, body: { ok: false, error: 'no existe ese encargo' } };
       }
+      if (quitado) {
+        if (!Array.isArray(estado.borrados)) estado.borrados = [];
+        estado.borrados.unshift(Object.assign({}, quitado, {
+          borradoPor: marca || null,
+          borradoEl: dia + ' ' + hora
+        }));
+        estado.borrados = estado.borrados.slice(0, 60);
+      }
       const podado = podar(estado, zona);
       await escribir(podado);
-      return { status: 200, body: { ok: true, encargosFecha: podado.encargosFecha } };
+      return { status: 200, body: { ok: true,
+                                    encargosFecha: podado.encargosFecha,
+                                    borrados: podado.borrados } };
+    }
+
+    /* -------- sacar un encargo de la papelera (D-333) */
+    if (ruta.endsWith('/encargo-fecha-recuperar') && metodo === 'POST') {
+      const id = String((cuerpo && cuerpo.id) || '');
+      if (!id) return { status: 400, body: { ok: false, error: 'falta el id' } };
+      const estado = await leer();
+      if (!Array.isArray(estado.borrados)) estado.borrados = [];
+      const i = estado.borrados.findIndex(x => String(x.id) === id);
+      if (i < 0) return { status: 404, body: { ok: false, error: 'no está en la papelera' } };
+      const copia = estado.borrados.splice(i, 1)[0];
+      const vuelta = Object.assign({}, copia);
+      delete vuelta.borradoPor;
+      delete vuelta.borradoEl;
+      if (!Array.isArray(estado.encargosFecha)) estado.encargosFecha = [];
+      estado.encargosFecha.push(vuelta);
+      const podado = podar(estado, zona);
+      await escribir(podado);
+      return { status: 200, body: { ok: true, encargo: vuelta,
+                                    encargosFecha: podado.encargosFecha,
+                                    borrados: podado.borrados } };
     }
 
     /* -------- el visto bueno de coordinación al recuento del lunes */
