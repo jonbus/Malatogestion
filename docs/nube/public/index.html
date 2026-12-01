@@ -359,6 +359,7 @@
   .menu-btn.activo{background:var(--verde-oscuro); border-color:var(--verde-oscuro)}
   .menu-btn.activo b{color:#fff}
   .cal-menu{margin:10px 0 4px}
+  .btn-add-2.activo{background:var(--verde-oscuro); color:#fff; border-color:var(--verde-oscuro)}
   .cal-fila-2{grid-template-columns:repeat(2, 1fr)}
   .menu-btn.con-pendientes{border-color:#C084FC; background:#FBF5FF}
   .menu-num{position:absolute; top:8px; right:9px; min-width:20px; height:20px;
@@ -4237,13 +4238,31 @@ const GENTE_NOTAS = [
   ["ge1", "Jefa"]
 ];
 let notasTipo = "";    /* "" = elegir · "personal" · "general" */
+let notasPuesto = "";   /* la Jefa: ver las personales de un puesto ("" = todas) */
+
+/* ¿la nota es de ese puesto? Vale tanto si va al puesto como a una persona suya */
+function notaDePuesto(n, puesto){
+  if(!puesto) return true;
+  const para = String((n || {}).para || "");
+  if(para === puesto) return true;
+  const g = (GENTE_NOTAS || []).find(x => x[0] === para);
+  if(!g) return false;
+  return (puesto === "tienda" && para.indexOf("op") === 0) ||
+         (puesto === "coordinacion" && para.indexOf("co") === 0) ||
+         (puesto === "gerencia" && para.indexOf("ge") === 0);
+}
 let notasVista = "";   /* "" = los tres botones · "ver" · "historico" */
 
 function notasDeTipo(tipo){
   return (notas || []).filter(n => {
     const esPersonal = n.tipo === "personal";
     if(tipo === "personal" ? !esPersonal : esPersonal) return false;
-    return notaVisible(n);
+    if(!notaVisible(n)) return false;
+    /* la Jefa puede mirarlas por puesto (D-343) */
+    if(esPersonal && quien && quien.puesto === "gerencia" && notasPuesto){
+      return notaDePuesto(n, notasPuesto);
+    }
+    return true;
   });
 }
 /* las que están sin tickar: la más antigua primero (lleva más esperando) */
@@ -4264,7 +4283,7 @@ function fechaCorta(f){
 }
 function abrirNotasTipo(t){
   notasTipo = (t === "personal") ? "personal" : "general";
-  notasVista = ""; formNota = false; textoNota = ""; paraNota = "";
+  notasVista = ""; formNota = false; textoNota = ""; paraNota = ""; notasPuesto = "";
   if(notasTipo === "personal" && quien) paraNota = quien.id;   /* por defecto, para mí */
   pinta();
 }
@@ -4302,6 +4321,17 @@ function bloqueNotas(){
       <button class="btn-add-2" type="button" onclick="verNotas('ver')">Ver notas (${pend.length})</button>
       <button class="btn-add-2" type="button" onclick="verNotas('historico')">Histórico (${hechas.length})</button>
     </div>`;
+  /* la Jefa: las personales, separadas por puesto (D-343) */
+  if(tipo === "personal" && quien && quien.puesto === "gerencia"){
+    const puestos = [["", "Todas"], ["tienda", "Tienda"],
+                     ["coordinacion", "Coordinación"], ["gerencia", "Jefa"]];
+    const cuenta = (p) => (notas || []).filter(n => n.tipo === "personal" &&
+      !n.hecha && notaVisible(n) && notaDePuesto(n, p)).length;
+    html += `<div class="notas-barra">` + puestos.map(([k, n]) =>
+      `<button class="btn-add-2${notasPuesto === k ? " activo" : ""}" type="button" ` +
+      `onclick="notasPuesto='${k}'; pinta()">${n}` +
+      `${cuenta(k) ? " (" + cuenta(k) + ")" : ""}</button>`).join("") + `</div>`;
+  }
   if(formNota) html += formNotaHtml();
   if(notasVista === "ver"){
     html += pend.length
