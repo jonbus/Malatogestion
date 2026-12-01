@@ -1936,6 +1936,8 @@ function bloqueArreglar(){
     `<small>lo ve todo el mundo · ${pend.length} ${pend.length === 1 ? "pendiente" : "pendientes"}</small></h2>` +
     `<div class="lista"><div class="nueva-nota" style="border:none; margin-top:0">` +
     `<input type="text" id="arr-txt" maxlength="200" ` +
+    `oninput="textoArreglo=this.value" ` +
+    `onkeydown="if(event.key==='Enter'){event.preventDefault(); anadirArreglo()}" ` +
     `placeholder="Un caducado, fruta con mala presencia…" value="${textoArreglo}">` +
     `<button id="arr-add" class="btn-add" type="button" onclick="anadirArreglo()">Apuntar</button></div>`;
   if(pend.length){

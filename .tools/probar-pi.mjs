@@ -321,7 +321,10 @@ try {
     r.causasMayores = avisos.some(t => /causas mayores/.test(t));
     r.vacaciones = avisos.some(t => /junio, julio, agosto/.test(t) &&
       /primera quincena de septiembre/.test(t));
-    tab = 'menu'; pinta();
+    tab = 'menu'; pinta(); await espera(250);
+    /* el cuadro de «Para arreglar» tiene que estar enganchado (D-346) */
+    const caja = document.getElementById('arr-txt');
+    r.arreglarEnganchado = caja ? /textoArreglo/.test(caja.getAttribute('oninput') || '') : false;
     return r;
   })()`);
   salida.laboral = laboral;
@@ -567,6 +570,7 @@ if (!salida.laboral || salida.laboral.fueraVerano !== '17:00–21:30') fallos.pu
 if (!salida.laboral || salida.laboral.domingoTienda !== '9–15 · 17–21:30') fallos.push('el domingo de tienda no es 9:00-15:00 y 17:00-21:30');
 if (!salida.laboral || salida.laboral.domingoVerano !== '9–15 · 17–21:30') fallos.push('el domingo de tienda en verano no es 9:00-15:00 y 17:00-21:30');
 if (!salida.laboral || salida.laboral.sinHoras !== true) fallos.push('el calendario laboral sigue ensenando horas');
+if (!salida.laboral || salida.laboral.arreglarEnganchado !== true) fallos.push('el cuadro de Para arreglar no esta enganchado');
 if (!salida.laboral || salida.laboral.causasMayores !== true) fallos.push('falta el aviso de causas mayores');
 if (!salida.laboral || salida.laboral.vacaciones !== true) fallos.push('falta el aviso de vacaciones de verano');
 if (!salida.cascadas || salida.cascadas.hayExtra !== true) fallos.push('no sale la opcion Extra al crear una tarea');
