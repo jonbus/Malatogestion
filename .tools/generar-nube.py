@@ -862,6 +862,26 @@ const HOY_SEMANA = ["DOM","LUN","MAR","MIE","JUE","VIE","SAB"][new Date().getDay
 let quien = null;          // { puesto, numero, id }
 let DIA = "";              // AAAA-MM-DD de hoy, lo dice el servidor
 let fechaSel = "";         // el día que se está mirando
+/* D-335: cuando se abre un formulario, la pantalla salta al campo que toca */
+let irACampo = "";
+
+function saltarAlCampo(sel){ irACampo = sel || ""; }
+
+/* se llama al final de pinta(): si hay un campo al que ir, se pone ahí y se ve */
+function aplicarIrACampo(){
+  if(!irACampo) return;
+  const sel = irACampo;
+  irACampo = "";
+  const el = document.querySelector(sel);
+  if(!el) return;
+  setTimeout(() => {
+    try{
+      el.focus({ preventScroll: true });
+      el.scrollIntoView({ block: "center", behavior: "smooth" });
+      if(el.tagName === "INPUT" && el.select) el.select();
+    }catch(e){}
+  }, 40);
+}
 let marcas = {};           // lo que hay guardado (compartido)
 let traslados = {};        // claves con «para cuándo»
 let notas = [];            // las notas: lista de {id,texto,fecha,tipo,quien,para,hecha}
@@ -2114,6 +2134,7 @@ function bloqueArreglar(){
 }
 
 async function anadirArreglo(){
+  saltarAlCampo("#arr-txt");
   const txt = (textoArreglo || "").trim();
   if(!txt) return;
   textoArreglo = "";
@@ -2858,6 +2879,7 @@ function abrirEncargoProveedor(c){
   encNota = ""; encCliente = ""; encTipo = "dia"; encDesde = ""; encHasta = "";
   encDias = []; encAntes = "1"; encPide = "coordinacion";
   formEncargo = true;
+  saltarAlCampo(c ? "#enc-prod-0" : "#enc-que");
   pinta();
 }
 
@@ -2892,6 +2914,7 @@ function abrirEncargoEditar(id){
       }))
     : [{ producto: "", cantidad: "", nota: "" }];
   formEncargo = true;
+  saltarAlCampo(c ? "#enc-prod-0" : "#enc-que");
   /* el formulario vive en el calendario: se abre ahí */
   tab = "calendario"; calBloque = "encargos";
   pintaTabs();
@@ -3530,6 +3553,7 @@ function abrirCal(k){
   /* al abrir «Tareas» se abre el formulario entero, no un botón que hay que pulsar */
   if(calBloque === "tareas"){
     formTarea = true; modoTarea = "extra"; cascHijos = [];
+    saltarAlCampo("#tarea-txt");
     /* por defecto, la tarea es del puesto de quien la escribe (D-320):
        antes salía «Tienda» y se quedaban sin querer para tienda */
     if(quien && quien.puesto) puestoTarea = quien.puesto;
@@ -3553,6 +3577,7 @@ function cascadaDe(tarea){
 }
 
 function abrirCascadaDe(k){
+  saltarAlCampo("#hijoq0");
   const t = REG[k];
   if(!t) return;
   cascPara = t.t;
@@ -3836,6 +3861,7 @@ function pintaListaCascadas(){
 let editando = "";      /* el id de la tarea que se está modificando */
 
 function abrirEdicion(id){
+  saltarAlCampo("#ed-t");
   editando = (editando === id) ? "" : id;
   pinta();
   /* el panel sale arriba: si estabas abajo, no lo verias */
@@ -3926,6 +3952,7 @@ function aplicarPlantilla(){
 }
 
 function abrirPlantilla(k){
+  saltarAlCampo("#pl-t");
   const t = REG[k];
   if(!t) return;
   plantA = (plantA && normTarea(plantA) === normTarea(t.t)) ? "" : t.t;
@@ -4420,11 +4447,8 @@ function crearNota(){
   if(formNota && notasTipo === "personal" && !paraNota && quien && quien.puesto !== "gerencia"){
     paraNota = quien.puesto;
   }
+  if(formNota) saltarAlCampo("#nota-txt");
   pinta();
-  if(formNota){
-    const i = document.getElementById("nota-txt");
-    if(i) i.focus();
-  }
 }
 
 function bloqueNotas(){
@@ -4783,6 +4807,7 @@ function bloqueLlamada(){
   const opciones = lista.map(x =>
     `<option value="${x.i}-${x.j}"${(String(x.i) === String(llamProv) && String(x.j) === String(llamCont)) ? " selected" : ""}>` +
     `${x.prov.n} · ${x.c.p} · ${telBonito(x.c.t)}</option>`).join("");
+  saltarAlCampo("#ll-motivo");
   return `<h2 class="bloque">Llamar a un proveedor` +
     `<small>una llamada es una tarea más</small></h2>` +
     `<div class="lista">` +
@@ -5502,7 +5527,7 @@ function pintaGerencia(){
     at.addEventListener("keydown", e=>{ if(e.key === "Enter"){ e.preventDefault(); anadirArreglo(); } });
   }
   const bn = document.getElementById("of-nueva");
-  if(bn) bn.addEventListener("click", ()=>{ formOfertas = true; pinta(); });
+  if(bn) bn.addEventListener("click", ()=>{ formOfertas = true; saltarAlCampo("#of-titulo"); pinta(); });
   const ba = document.getElementById("of-add");
   if(ba) ba.addEventListener("click", darAltaOfertas);
   const dd = document.getElementById("of-desde");
@@ -5804,7 +5829,14 @@ function pintaExtra(){
   if(s) s.textContent = "Tareas extra · " + bonito(fechaSel);
 }
 
+/* pinta() es la de siempre, pero ENVUELTA (D-335): haga lo que haga,
+   después se salta al campo que toca rellenar. */
 function pinta(){
+  pintaPantalla();
+  aplicarIrACampo();
+}
+
+function pintaPantalla(){
   /* el marco naranja de la pantalla cuando se hacen las tareas de otro puesto */
   try{ document.body.classList.toggle("haciendo-de", !!prestado); }catch(e){}
   /* el bocadillo de «¿seguro?» al borrar: va lo primero, porque el calendario
