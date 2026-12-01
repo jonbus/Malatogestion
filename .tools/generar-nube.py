@@ -564,6 +564,25 @@ HTML = """<!DOCTYPE html>
   .menu-btn.activo{background:var(--verde-oscuro); border-color:var(--verde-oscuro)}
   .menu-btn.activo b{color:#fff}
   .cal-menu{margin:10px 0 4px}
+  /* el resumen mensual del pan de la tahona (D-352) */
+  .res-pan-caja{overflow-x:auto; -webkit-overflow-scrolling:touch; margin:8px 0}
+  .res-pan{border-collapse:collapse; font-size:10.5px; background:#fff}
+  .res-pan th, .res-pan td{border:1px solid #DAD6CC; padding:3px 4px; text-align:center;
+                           white-space:nowrap; color:var(--tinta)}
+  .res-pan th{background:#F1EEE6; font-weight:800}
+  .res-pan-prod{position:sticky; left:0; z-index:2; background:#F1EEE6;
+                text-align:left; min-width:76px; font-size:10px}
+  .res-pan-et{position:sticky; left:76px; z-index:2; background:#FAF8F2;
+              text-align:left; min-width:38px; font-weight:700; color:#5A645E}
+  .res-pan-dia{min-width:22px; font-size:9.5px}
+  .res-pan-tot{background:#F1EEE6; font-weight:800}
+  .res-pan-total td{background:#FBF9F4}
+  .res-pan-total .res-pan-tot{background:#EDE9DF}
+  .res-pan-totalmes td, .res-pan-totalmes th{background:#E7F2E9}
+  .res-pan-tot-prod{display:inline-block; margin-top:2px; padding:1px 6px; border-radius:6px;
+                      background:#1E6B3A; color:#fff; font-size:11px}
+  .res-pan .vacio{color:#B9BEB8}
+  .res-pan-primera th{background:#F1EEE6}
   .btn-add-2.activo{background:var(--verde-oscuro); color:#fff; border-color:var(--verde-oscuro)}
   .cal-fila-2{grid-template-columns:repeat(2, 1fr)}
   .menu-btn.con-pendientes{border-color:#C084FC; background:#FBF5FF}
@@ -2589,6 +2608,8 @@ const TELEFONOS_PROVEEDOR = {
    A las 14:00 se recuerda que hay que pedir el pan de Zuaza. Al tocar el
    aviso sale lo que hay que pedir y, al confirmar, el mensaje de WhatsApp
    listo: sólo queda darle a enviar. */
+let panResumenMes = false;  /* ¿se está viendo el resumen mensual del pan? (D-352) */
+let panMes = "";           /* el mes del resumen ("" = el del día) */
 let HORA_PEDIDO_PAN = 14;      /* la hora del recordatorio (D-350: a las 14) */
 let pedidoPanAbierto = false;  /* el resumen abierto */
 let pedidoPanSnooze = 0;       /* «más tarde»: no molesta 30 minutos */
@@ -4201,6 +4222,102 @@ const PANES_TAHONA_DOS = [
   ["txoripan", "Txoripan Tahona", "1,80"]
 ];
 
+/* EL RESUMEN MENSUAL DEL PAN DE LA TAHONA (D-352)
+   Como la hoja de siempre: por cada pan, tres filas (Entr. · Dev. · Total)
+   y una columna por día del mes, con el total del mes a la derecha. */
+function pintaResumenTahona(){
+  const mes = panMes || String(fechaSel || DIA).slice(0, 7);
+  const p = mes.split("-").map(Number);
+  const dias = new Date(p[0], p[1], 0).getDate();
+  const tituloMes = (MESES[p[1] - 1] || "") + " " + p[0];
+
+  const numero = (dia, cual, k) => {
+    const fecha = mes + "-" + String(dia).padStart(2, "0");
+    const d = (tahona || {})[fecha] || {};
+    const v = ((d[cual] || {})[k]);
+    return (v === null || v === undefined || v === "") ? null : Number(v);
+  };
+
+  let html = `<h2 class="bloque">Pan de la tahona · ${tituloMes}` +
+    `<small>como la hoja de siempre</small></h2>` +
+    `<div class="notas-barra">` +
+    `<button class="btn-add-2" type="button" onclick="panResumenMes=false; pinta()">◀ Volver al día</button>` +
+    `<button class="btn-add-2" type="button" onclick="moverMesPan(-1)">◀ mes</button>` +
+    `<button class="btn-add-2" type="button" onclick="panMes=''; pinta()">este mes</button>` +
+    `<button class="btn-add-2" type="button" onclick="moverMesPan(1)">mes ▶</button>` +
+    `</div>`;
+
+  html += `<div class="res-pan-caja"><table class="res-pan"><tr>` +
+    `<th class="res-pan-prod"></th>` +
+    Array.from({length: dias}, (_, i) =>
+      `<th class="res-pan-dia">${String(i + 1).padStart(2, "0")}</th>`).join("") +
+    `<th class="res-pan-tot">Total</th></tr>`;
+
+  const filas = [];
+  let totalMes = 0;
+  PANES_TAHONA_DOS.forEach(([k, nombre]) => {
+    const sum = (cual) => {
+      let s = 0, hay = false;
+      for(let d = 1; d <= dias; d++){
+        const v = numero(d, cual, k);
+        if(v !== null){ s += v; hay = true; }
+      }
+      return hay ? s : null;
+    };
+    const totalPan = (entradas, devoluciones) => {
+      let s = 0, hay = false;
+      for(let d = 1; d <= dias; d++){
+        const e = numero(d, "entrada", k), v = numero(d, "devolucion", k);
+        if(e !== null || v !== null){ s += (e || 0) - (v || 0); hay = true; }
+      }
+      return hay ? s : null;
+    };
+    const total = totalPan();
+    if(total) totalMes += total;
+    const celda = (cual, esTotal) => {
+      let out = "";
+      for(let d = 1; d <= dias; d++){
+        const e = numero(d, "entrada", k), v = numero(d, "devolucion", k);
+        let x = null;
+        if(esTotal) x = (e === null && v === null) ? null : (e || 0) - (v || 0);
+        else x = (cual === "entrada") ? e : v;
+        out += `<td class="res-pan-c${x === null ? " vacio" : ""}">` +
+          (x === null ? "" : x) + `</td>`;
+      }
+      return out;
+    };
+    filas.push(`<tr><th class="res-pan-prod" rowspan="3">${nombre}</th>` +
+      `<td class="res-pan-et">Entr.</td>` + "" + `</tr>`);  /* se reescribe abajo */
+    filas.pop();
+    html += `<tr class="res-pan-primera"><th class="res-pan-prod" rowspan="3">${nombre}` +
+      `<br><b class="res-pan-tot-prod">${total === null ? "" : total}</b></th>` +
+      `<td class="res-pan-et">Entr.</td>` + celda("entrada", false) +
+      `<td class="res-pan-tot"></td></tr>`;
+    html += `<tr><td class="res-pan-et">Dev.</td>` + celda("devolucion", false) +
+      `<td class="res-pan-tot"></td></tr>`;
+    html += `<tr class="res-pan-total"><td class="res-pan-et">Total</td>` +
+      celda(null, true) +
+      `<td class="res-pan-tot">${total === null ? "" : total}</td></tr>`;
+  });
+
+  html += `<tr class="res-pan-totalmes"><th class="res-pan-prod">Total</th>` +
+    `<td class="res-pan-et"></td>` +
+    Array.from({length: dias}, () => `<td></td>`).join("") +
+    `<td class="res-pan-tot">${totalMes}</td></tr>`;
+  html += `</table></div>`;
+  html += `<p class="pista" style="padding:6px 4px">Entr. − Dev. = Total · ` +
+    `el total de la derecha es el del mes. Se puede arrastrar de lado para ver todos los días.</p>`;
+  return html;
+}
+
+function moverMesPan(n){
+  const base = panMes || String(fechaSel || DIA).slice(0, 7);
+  const p = base.split("-").map(Number);
+  const d = new Date(p[0], p[1] - 1 + n, 1);
+  panMes = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+  pinta();
+}
+
 function pintaTahona(){
   const c = document.getElementById("cuerpo");
   const f = fechaPan();
@@ -4209,7 +4326,16 @@ function pintaTahona(){
   const dev = dia.devolucion || {};
   const v = (x)=> (x === null || x === undefined) ? "" : x;
 
+  if(panResumenMes){
+    c.innerHTML = pintaResumenTahona();
+    const s = document.getElementById("sub");
+    if(s) s.textContent = "Registro de panes · resumen del mes";
+    return;
+  }
   let html = botonesPan() + botonesDia() +
+    `<div class="nueva-nota fila-tarea">` +
+    `<button class="btn-add-2" type="button" onclick="panResumenMes=true; pinta()">` +
+    `📊 Resumen del mes</button></div>` +
     `<h2 class="bloque">Tahona<small>${bonito(f)}</small></h2>` +
     `<div class="lista"><div class="item">
       <div class="cab-item"><span class="txt">
