@@ -4046,9 +4046,10 @@ function pintaResumenTahona(){
     `<div class="nueva-nota fila-tarea">` +
     `<button class="btn-add" type="button" onclick="mandarResumenTahona('${mes}')">` +
     `📤 Mandar el resumen</button>` +
+    `<button class="btn-add-2" type="button" onclick="compartirDesgloseTahona('${mes}')">` +
+    `📊 Enviar la imagen (eliges a quién)</button>` +
     `<button class="btn-add-2" type="button" onclick="mandarDesgloseTahona('${mes}')">` +
-    `📊 Mandar el desglose (imagen)</button></div>`;
-
+    `📊 Al WhatsApp de la tahona</button></div>`;
   html += `<div class="res-pan-caja"><table class="res-pan"><tr>` +
     `<th class="res-pan-prod"></th>` +
     Array.from({length: dias}, (_, i) =>
@@ -4257,6 +4258,23 @@ function descargarArchivo(blob, nombre){
   a.href = url; a.download = nombre;
   document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+}
+
+/* la imagen entera por la hoja de compartir: eliges tú a quién (D-356) */
+async function compartirDesgloseTahona(mes){
+  const m = mes || panMes || String(DIA).slice(0, 7);
+  const canvas = dibujarDesgloseTahona(m);
+  const blob = await new Promise(ok => canvas.toBlob(ok, "image/png"));
+  if(!blob){ ponerSync("error", "No se pudo dibujar el desglose"); return; }
+  const archivo = new File([blob], "desglose-tahona-" + m + ".png", { type: "image/png" });
+  if(navigator.canShare && navigator.canShare({ files: [archivo] })){
+    try{
+      await navigator.share({ files: [archivo], title: "Desglose tahona " + m });
+      ponerSync("ok", "Imagen compartida");
+      return;
+    }catch(e){ /* si se cancela, se sigue por el camino directo */ }
+  }
+  mandarDesgloseTahona(m);
 }
 
 function mandarDesgloseTahona(mes){
