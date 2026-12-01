@@ -4248,7 +4248,9 @@ function pintaResumenTahona(){
     `</div>` +
     `<div class="nueva-nota fila-tarea">` +
     `<button class="btn-add" type="button" onclick="mandarResumenTahona('${mes}')">` +
-    `📤 Mandar el resumen por WhatsApp</button></div>`;
+    `📤 Mandar el resumen</button>` +
+    `<button class="btn-add-2" type="button" onclick="mandarDesgloseTahona('${mes}')">` +
+    `📊 Mandar el desglose (imagen)</button></div>`;
 
   html += `<div class="res-pan-caja"><table class="res-pan"><tr>` +
     `<th class="res-pan-prod"></th>` +
@@ -4336,6 +4338,151 @@ function textoResumenTahona(mes){
     partes.push(corto + ": " + (ent - dev) + " ud (" + ent + " entr - " + dev + " devol)");
   });
   return partes.join(SALTO);
+}
+
+/* LA TABLA DEL DESGLOSE, DIBUJADA (D-354)
+   WhatsApp no respeta las columnas en el texto, así que el desglose se manda
+   como imagen: la misma tabla que se ve en pantalla. */
+function dibujarDesgloseTahona(mes){
+  const p = mes.split("-").map(Number);
+  const dias = new Date(p[0], p[1], 0).getDate();
+  const ANCHO_PROD = 150, ANCHO_ET = 44, ANCHO_DIA = 30, ANCHO_TOT = 46;
+  const ALTO_FILA = 20, ALTO_CAB = 26;
+  const filas = PANES_TAHONA_DOS.length * 3 + 1;
+  const ancho = ANCHO_PROD + ANCHO_ET + dias * ANCHO_DIA + ANCHO_TOT + 8;
+  const alto = ALTO_CAB + filas * ALTO_FILA + 8;
+  const c = document.createElement("canvas");
+  const ESCALA = 2;                     /* para que se vea nítida */
+  c.width = ancho * ESCALA; c.height = alto * ESCALA;
+  const g = c.getContext("2d");
+  g.scale(ESCALA, ESCALA);
+  g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, ancho, alto);
+  g.font = "11px sans-serif"; g.textBaseline = "middle";
+  const linea = (x1, y1, x2, y2) => { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
+
+  const dato = (dia, cual, k) => {
+    const fecha = mes + "-" + String(dia).padStart(2, "0");
+    const d = (tahona || {})[fecha] || {};
+    const v = (d[cual] || {})[k];
+    return (v === null || v === undefined || v === "") ? null : Number(v);
+  };
+
+  /* cabecera */
+  g.fillStyle = "#EFEBE0"; g.fillRect(0, 0, ancho, ALTO_CAB);
+  g.fillStyle = "#1F2A24"; g.font = "bold 11px sans-serif";
+  g.textAlign = "center";
+  for(let d = 1; d <= dias; d++){
+    const x = ANCHO_PROD + ANCHO_ET + (d - 1) * ANCHO_DIA;
+    g.fillText(String(d).padStart(2, "0"), x + ANCHO_DIA / 2, ALTO_CAB / 2);
+  }
+  g.fillText("Total", ANCHO_PROD + ANCHO_ET + dias * ANCHO_DIA + ANCHO_TOT / 2, ALTO_CAB / 2);
+  /* el nombre del mes, arriba a la izquierda */
+  g.textAlign = "left";
+  const nombreMesImg = (MESES[p[1] - 1] || "") + " " + p[0];
+  g.fillText("Tahona · " + nombreMesImg, 4, ALTO_CAB / 2);
+
+  let y = ALTO_CAB;
+  g.strokeStyle = "#CFCABE"; g.lineWidth = 1;
+  PANES_TAHONA_DOS.forEach(([k, nombre]) => {
+    const corto = nombre.replace(" de Pan", "").replace(" Tahona", "");
+    let ent = 0, dev = 0;
+    for(let d = 1; d <= dias; d++){
+      const e = dato(d, "entrada", k), v = dato(d, "devolucion", k);
+      if(e !== null) ent += e;
+      if(v !== null) dev += v;
+    }
+    const total = ent - dev;
+    const filasDatos = [
+      ["Entr.", (d) => dato(d, "entrada", k), ""],
+      ["Dev.", (d) => dato(d, "devolucion", k), ""],
+      ["Total", (d) => {
+        const e = dato(d, "entrada", k), v = dato(d, "devolucion", k);
+        return (e === null && v === null) ? null : (e || 0) - (v || 0);
+      }, total]
+    ];
+    filasDatos.forEach(([etiq, val, tot], i) => {
+      if(i === 0){ g.fillStyle = "#F7F5EE"; g.fillRect(0, y, ancho, ALTO_FILA); }
+      if(i === 2){ g.fillStyle = "#FBF9F4"; g.fillRect(0, y, ancho, ALTO_FILA); }
+      g.fillStyle = "#1F2A24";
+      g.font = "bold 11px sans-serif";
+      if(i === 0) g.fillText(corto, 4, y + ALTO_FILA / 2);
+      g.font = "11px sans-serif";
+      g.fillText(etiq, ANCHO_PROD + 2, y + ALTO_FILA / 2);
+      g.textAlign = "center";
+      for(let d = 1; d <= dias; d++){
+        const v = val(d);
+        if(v !== null){
+          const x = ANCHO_PROD + ANCHO_ET + (d - 1) * ANCHO_DIA;
+          g.fillText(String(v), x + ANCHO_DIA / 2, y + ALTO_FILA / 2);
+        }
+      }
+      if(tot !== "" && tot !== null){
+        g.font = "bold 11px sans-serif";
+        g.fillText(String(tot), ANCHO_PROD + ANCHO_ET + dias * ANCHO_DIA + ANCHO_TOT / 2,
+                   y + ALTO_FILA / 2);
+      }
+      g.textAlign = "left";
+      linea(0, y + ALTO_FILA, ancho, y + ALTO_FILA);
+      y += ALTO_FILA;
+    });
+  });
+  /* la línea del total del mes */
+  g.fillStyle = "#E7F2E9"; g.fillRect(0, y, ancho, ALTO_FILA);
+  g.fillStyle = "#1F2A24"; g.font = "bold 11px sans-serif";
+  g.fillText("Total mes", 4, y + ALTO_FILA / 2);
+  let granTotal = 0;
+  PANES_TAHONA_DOS.forEach(([k]) => {
+    for(let d = 1; d <= dias; d++){
+      const e = dato(d, "entrada", k), v = dato(d, "devolucion", k);
+      if(e !== null || v !== null) granTotal += (e || 0) - (v || 0);
+    }
+  });
+  g.textAlign = "center";
+  g.fillText(String(granTotal), ANCHO_PROD + ANCHO_ET + dias * ANCHO_DIA + ANCHO_TOT / 2,
+             y + ALTO_FILA / 2);
+  g.textAlign = "left";
+  /* las rayas verticales */
+  g.strokeStyle = "#E1DDD2";
+  const x0 = ANCHO_PROD + ANCHO_ET + dias * ANCHO_DIA;
+  for(let d = 0; d <= dias; d++){
+    const x = ANCHO_PROD + ANCHO_ET + d * ANCHO_DIA;
+    linea(x, 0, x, y + ALTO_FILA);
+  }
+  linea(ANCHO_PROD, 0, ANCHO_PROD, y + ALTO_FILA);
+  linea(ANCHO_PROD + ANCHO_ET, 0, ANCHO_PROD + ANCHO_ET, y + ALTO_FILA);
+  linea(x0, 0, x0, y + ALTO_FILA);
+  return c;
+}
+
+function descargarArchivo(blob, nombre){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = nombre;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+}
+
+async function mandarDesgloseTahona(mes){
+  const m = mes || panMes || String(DIA).slice(0, 7);
+  const canvas = dibujarDesgloseTahona(m);
+  const blob = await new Promise(ok => canvas.toBlob(ok, "image/png"));
+  if(!blob){ ponerSync("error", "No se pudo dibujar el desglose"); return; }
+  const nombre = "desglose-tahona-" + m + ".png";
+  const archivo = new File([blob], nombre, { type: "image/png" });
+  /* en el móvil, se comparte la imagen directamente (WhatsApp entre ellas) */
+  try{
+    if(navigator.canShare && navigator.canShare({ files: [archivo] })){
+      await navigator.share({ files: [archivo], title: "Desglose tahona " + m });
+      ponerSync("ok", "Desglose compartido");
+      return;
+    }
+  }catch(e){ /* si se cancela, no pasa nada */ }
+  /* si no se puede compartir: se descarga y se abre WhatsApp */
+  descargarArchivo(blob, nombre);
+  const tel = TELEFONOS_PROVEEDOR["Tahona"];
+  window.open("https://wa.me/" + tel + "?text=" +
+    encodeURIComponent("Te mando el desglose del pan de la tahona en la imagen."), "_blank");
+  ponerSync("ok", "Imagen descargada · mándala por WhatsApp");
 }
 
 function mandarResumenTahona(mes){
