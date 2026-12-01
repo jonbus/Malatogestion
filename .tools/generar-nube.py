@@ -865,6 +865,7 @@ let DIA = "";              // AAAA-MM-DD de hoy, lo dice el servidor
 let fechaSel = "";         // el día que se está mirando
 /* D-335: cuando se abre un formulario, la pantalla salta al campo que toca */
 let irACampo = "";
+let saltoDeCampoHecho = false;   /* ¿se acaba de saltar a un campo? (D-339) */
 
 function saltarAlCampo(sel){ irACampo = sel || ""; }
 
@@ -880,6 +881,14 @@ function aplicarIrACampo(){
       el.focus({ preventScroll: true });
       el.scrollIntoView({ block: "center", behavior: "smooth" });
       if(el.tagName === "INPUT" && el.select) el.select();
+      saltoDeCampoHecho = true;   /* que el salto al botón no lo pise */
+      /* si el navegador no se ha movido (o se ha quedado a medias), se asegura */
+      setTimeout(() => {
+        try{
+          const r = el.getBoundingClientRect();
+          if(r.top < 0 || r.bottom > window.innerHeight) el.scrollIntoView({ block: "center" });
+        }catch(e){}
+      }, 350);
     }catch(e){}
   }, 40);
 }
@@ -3570,6 +3579,8 @@ function abrirCal(k){
 function irArribaDelBoton(k){
   setTimeout(() => {
     try{
+      /* si se acaba de saltar a un campo (Llamadas, Tareas, Notas…), manda el campo */
+      if(saltoDeCampoHecho){ saltoDeCampoHecho = false; return; }
       /* en Encargos se salta al alta; en los demás, al botón pulsado (D-338) */
       const b = (k === "encargos")
         ? document.querySelector("#enc-bloque")
@@ -3579,7 +3590,12 @@ function irArribaDelBoton(k){
       const cabecera = 66;   /* lo que ocupa la barra verde de arriba */
       const y = b.getBoundingClientRect().top + window.scrollY - cabecera;
       window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
-      b.scrollIntoView({ block: "nearest" });
+      /* y si no se ha movido, se pone a mano */
+      setTimeout(() => {
+        try{
+          if(Math.abs(window.scrollY - Math.max(0, y)) > 8) window.scrollTo(0, Math.max(0, y));
+        }catch(e){}
+      }, 350);
     }catch(e){}
   }, 90);
 }
