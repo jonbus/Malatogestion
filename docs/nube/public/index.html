@@ -4259,27 +4259,32 @@ function descargarArchivo(blob, nombre){
   setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
 }
 
-async function mandarDesgloseTahona(mes){
+function mandarDesgloseTahona(mes){
+  /* directo al WhatsApp de la tahona, como el resumen (D-355).
+     OJO: WhatsApp no deja adjuntar una imagen desde un enlace, así que la
+     imagen se guarda y se abre el chat justo de la tahona para adjuntarla. */
   const m = mes || panMes || String(DIA).slice(0, 7);
-  const canvas = dibujarDesgloseTahona(m);
-  const blob = await new Promise(ok => canvas.toBlob(ok, "image/png"));
-  if(!blob){ ponerSync("error", "No se pudo dibujar el desglose"); return; }
-  const nombre = "desglose-tahona-" + m + ".png";
-  const archivo = new File([blob], nombre, { type: "image/png" });
-  /* en el móvil, se comparte la imagen directamente (WhatsApp entre ellas) */
-  try{
-    if(navigator.canShare && navigator.canShare({ files: [archivo] })){
-      await navigator.share({ files: [archivo], title: "Desglose tahona " + m });
-      ponerSync("ok", "Desglose compartido");
-      return;
-    }
-  }catch(e){ /* si se cancela, no pasa nada */ }
-  /* si no se puede compartir: se descarga y se abre WhatsApp */
-  descargarArchivo(blob, nombre);
+  const p = m.split("-").map(Number);
+  const nombreMes = (MESES[p[1] - 1] || "");
+  const mesBonito = nombreMes.charAt(0).toUpperCase() + nombreMes.slice(1) + " " + p[0];
   const tel = TELEFONOS_PROVEEDOR["Tahona"];
-  window.open("https://wa.me/" + tel + "?text=" +
-    encodeURIComponent("Te mando el desglose del pan de la tahona en la imagen."), "_blank");
-  ponerSync("ok", "Imagen descargada · mándala por WhatsApp");
+  /* todo síncrono, para que el móvil no bloquee la descarga ni el WhatsApp */
+  const canvas = dibujarDesgloseTahona(m);
+  const data = canvas.toDataURL("image/png");
+  const a = document.createElement("a");
+  a.href = data;
+  a.download = "desglose-tahona-" + m + ".png";
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => a.remove(), 1200);
+  if(!tel){
+    ponerSync("error", "No hay teléfono de la Tahona");
+    return;
+  }
+  const texto = "MALATO - LA TAHONA" + String.fromCharCode(10) +
+    "Desglose " + mesBonito + " (te lo mando en la imagen)";
+  window.open("https://wa.me/" + tel + "?text=" + encodeURIComponent(texto), "_blank");
+  ponerSync("ok", "Imagen guardada · adjúntala en el WhatsApp de la tahona");
 }
 
 function mandarResumenTahona(mes){
