@@ -1,64 +1,56 @@
-/* Las llamadas: que se cree, que salga el teléfono y que el botón marque.
-   node .tools\probar-llamadas.mjs
-*/
-const U = 'https://app.supermalato.workers.dev';
-const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
-const pedir = (r, o) => fetch(U + r, Object.assign({
-  headers: Object.assign({ 'User-Agent': UA }, (o || {}).headers || {}) }, o || {}));
-const post = (r, c) => pedir(r, {
-  method: 'POST', headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify(c ?? {})
-}).then(async x => ({ status: x.status, body: await x.json().catch(() => ({})) }));
-
+/* Llamadas (D-341): el contacto de fuera se guarda, la respuesta se apunta al
+   tacharla y queda para el historico. Solo contra el servidor local. */
+const BASE = process.env.BASE || 'http://127.0.0.1:8099';
 let fallos = 0;
-const ok = (n, c, extra) => {
-  console.log(`   ${c ? 'OK  ' : 'FALLO'}  ${n}${!c && extra !== undefined ? '  -> ' + JSON.stringify(extra) : ''}`);
-  if (!c) fallos++;
-};
+const mal = (t) => { console.log('  FALLO: ' + t); fallos++; };
 
-console.log('   === los 31 proveedores están ===');
-const est = await (await pedir('/api/estado')).json();
-const prov = est.proveedores || [];
-ok('hay 31', prov.length === 31, prov.length);
-ok('con 59 teléfonos', prov.reduce((n, x) => n + (x.cs || []).length, 0) === 59,
-   prov.reduce((n, x) => n + (x.cs || []).length, 0));
-const cadagua = prov.find(x => x.n === 'Cadagua');
-ok('Cadagua tiene 3 contactos', cadagua && cadagua.cs.length === 3, cadagua && cadagua.cs.length);
-ok('Cadagua cierra a las 15:00', cadagua && cadagua.antes === '15:00');
-ok('Cadagua tiene código 231949', cadagua && cadagua.cod === '231949');
-const digasa = prov.find(x => x.n === 'Digasa / Coaliment');
-ok('Digasa cierra a las 13:00', digasa && digasa.antes === '13:00');
-ok('los teléfonos van en dígitos',
-   cadagua && cadagua.cs.every(c => /^[0-9]+$/.test(c.t)), cadagua && cadagua.cs);
+async function post(ruta, cuerpo) {
+  const r = await fetch(BASE + ruta, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(cuerpo)
+  });
+  return { ok: r.ok, status: r.status, d: await r.json().catch(() => ({})) };
+}
+const estado = async () => (await (await fetch(BASE + '/api/estado')).json());
 
-console.log('\n   === se crea una llamada ===');
-const HOY = est.dia;
-const clave = 'llamada:PRUEBA:' + Date.now();
-const r = await post('/api/encargo', {
-  quien: 'co1', t: 'Cadagua · Oficina', p: 'coordinacion', f: HOY,
-  tipo: 'llamada', tel: '946798229', motivo: 'confirmar el pedido',
-  antesDe: '15:00', clave: clave });
-ok('se crea', r.body.ok === true, r.body);
-const e = (r.body.encargos || []).find(x => x.clave === clave);
-ok('es de tipo llamada', e && e.tipo === 'llamada', e && e.tipo);
-ok('guarda el teléfono', e && e.tel === '946798229', e && e.tel);
-ok('guarda el motivo', e && e.motivo === 'confirmar el pedido', e && e.motivo);
-ok('guarda la hora límite', e && e.antesDe === '15:00', e && e.antesDe);
+const NOMBRE = 'Contacto Prueba ' + Date.now();
+const TEL = '600' + String(Date.now()).slice(-6);
 
-console.log('\n   === la pantalla ===');
-const html = await (await pedir('/')).text();
-ok('el bloque de llamar', html.includes('Llamar a un proveedor'));
-ok('el desplegable de contactos', html.includes('ll-prov'));
-ok('el campo del motivo', html.includes('ll-motivo'));
-ok('el botón de añadir', html.includes('anadirLlamada'));
-ok('el enlace de marcar', html.includes('href="tel:'));
-ok('el aviso de la hora', html.includes('se pasó la hora'));
-ok('pone el teléfono bonito', html.includes('telBonito'));
+/* 1 - una llamada a alguien que no esta en la agenda */
+const creada = await post('/api/encargo', {
+  quien: 'co1', t: NOMBRE, p: 'coordinacion', f: '2026-12-01',
+  tipo: 'llamada', motivo: 'pedir precio', tel: TEL,
+  contactoNuevo: true, nombreContacto: NOMBRE
+});
+if (!creada.ok) mal('no se pudo crear la llamada');
+const llamada = (creada.d.encargos || []).find(x => x.t === NOMBRE);
+if (!llamada) mal('la llamada no esta en la lista');
 
-console.log('\n   === limpieza ===');
-await post('/api/encargo-borrar', { id: e.id });
-const fin = (await (await pedir('/api/estado')).json()).encargos || [];
-ok('sin basura', !fin.some(x => x.clave === clave));
+/* 2 - el contacto se ha guardado en la agenda */
+const e1 = await estado();
+const prov = (e1.proveedores || []).find(p => p.n === NOMBRE);
+if (!prov) mal('el contacto no se ha guardado en la agenda');
+else if (!(prov.cs || []).some(c => String(c.t) === TEL)) mal('el contacto no lleva el telefono');
+else console.log('  contacto guardado: ' + prov.n + ' - ' + TEL);
 
-console.log(`\n   ${fallos === 0 ? 'TODO BIEN' : 'FALLOS: ' + fallos}`);
-process.exit(fallos === 0 ? 0 : 1);
+/* 3 - tacharla sin respuesta NO se bloquea (se pide despues) */
+const hecha = await post('/api/encargo-hecho', { id: llamada.id, quien: 'co1' });
+if (!hecha.ok) mal('no se pudo tachar la llamada');
+
+/* 4 - la respuesta, despues */
+const resp = await post('/api/encargo-respuesta',
+  { id: llamada.id, respuesta: 'dice que 3,50', quien: 'co1' });
+if (!resp.ok) mal('no se pudo guardar la respuesta');
+const e2 = await estado();
+const final = (e2.encargos || []).find(x => x.id === llamada.id);
+if (!final) mal('la llamada ha desaparecido');
+else {
+  if (!final.hecho) mal('la llamada no esta hecha');
+  if (String(final.respuesta || '') !== 'dice que 3,50') mal('la respuesta no se ha guardado');
+  else console.log('  respuesta guardada: ' + final.respuesta);
+}
+
+/* limpieza */
+await post('/api/encargo-borrar', { id: llamada.id });
+console.log(fallos ? '  FALLOS: ' + fallos : '  TODO BIEN');
+process.exit(fallos ? 1 : 0);

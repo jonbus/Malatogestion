@@ -371,6 +371,26 @@ function crearManejador(opciones) {
         cascada: Array.isArray(c.cascada) ? c.cascada.slice(0, 10) : null,
         h: hora, hecho: false
       });
+      /* si la llamada es a alguien de fuera de la agenda, se guarda para la próxima (D-341) */
+      if (c.tipo === 'llamada' && c.contactoNuevo === true) {
+        const nombre = String(c.nombreContacto || '').trim().slice(0, 80);
+        const tel = String(c.tel || '').replace(/[^0-9]/g, '').slice(0, 15);
+        if (nombre) {
+          estado.proveedores = Array.isArray(estado.proveedores) ? estado.proveedores : [];
+          let prov = estado.proveedores.find(p =>
+            String(p.n || '').toUpperCase() === nombre.toUpperCase());
+          if (!prov) {
+            prov = { n: nombre, cs: [] };
+            estado.proveedores.push(prov);
+            estado.proveedores.sort((x, y) => String(x.n || '')
+              .localeCompare(String(y.n || ''), 'es'));
+          }
+          prov.cs = Array.isArray(prov.cs) ? prov.cs : [];
+          if (tel && !prov.cs.some(x => String(x.t || '') === tel)) {
+            prov.cs.push({ p: '', t: tel });
+          }
+        }
+      }
       const podado = podar(estado, zona);
       await escribir(podado);
       return { status: 200, body: { ok: true, version: podado.version,

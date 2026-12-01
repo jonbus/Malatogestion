@@ -1096,13 +1096,10 @@ async function mandarEncargo(c){
 }
 
 async function encargoHecho(id, deshacer){
-  /* una llamada no se tacha sin apuntar lo que dijeron */
+  /* al tachar una llamada se abre su casilla de respuesta (D-341) */
   if(!deshacer){
     const e = (encargos || []).find(x => String(x.id) === String(id));
-    if(e && e.tipo === "llamada" && !String(e.respuesta || "").trim()){
-      ponerSync("error", "Apunta primero la respuesta de la llamada");
-      return;
-    }
+    if(e && e.tipo === "llamada" && !String(e.respuesta || "").trim()) respAbierta = String(id);
   }
   ponerSync("trabajando", deshacer ? "Deshaciendo…" : "Marcando…");
   try{
@@ -4586,6 +4583,8 @@ function elegirSugerencia(i){
 let proveedores = [];
 let llamProv = "", llamCont = "", llamMotivo = "", llamTipo = "extra";
 let llamResp = "";      /* la respuesta de la llamada (D-340) */
+let llamHist = false;    /* ¿se está viendo el histórico de llamadas? (D-341) */
+let respAbierta = "";    /* la llamada recién tachada, con su casilla abierta */
 let llamFuera = false;   /* ¿a alguien que no está en la agenda? */
 let llamNombre = "", llamTel = "";
 let llamLetra = "";   /* la letra elegida, para no ver los 31 de golpe */
@@ -4648,6 +4647,7 @@ function quienSeLlama(){
 }
 
 function bloqueLlamada(){
+  if(llamHist) return pintaHistoricoLlamadas();
   const letras = letrasDisponibles();
   const opcLetras = `<option value="">— elige la letra —</option>` +
     letras.map(l => `<option value="${l}"${l === llamLetra ? " selected" : ""}>${l}</option>`).join("");
@@ -4692,12 +4692,8 @@ function bloqueLlamada(){
       `＋ No está en la agenda</button></div>`;
   }
 
-  /* la respuesta de la llamada (D-340) */
+  /* la respuesta NO va aquí: sale al tachar la llamada (D-341) */
   html += `<div class="nueva-nota">` +
-    `<input type="text" id="ll-resp" maxlength="400" placeholder="La respuesta de la llamada…" ` +
-    `oninput="llamResp=this.value" value="${llamResp}">` +
-    `</div>` +
-    `<div class="nueva-nota">` +
     `<select id="ll-tipo" onchange="llamTipo=this.value">` +
     `<option value="extra"${llamTipo === "extra" ? " selected" : ""}>Ordinaria</option>` +
     `<option value="urgente"${llamTipo === "urgente" ? " selected" : ""}>Urgente</option>` +
@@ -4712,7 +4708,81 @@ function bloqueLlamada(){
     `</select>` +
     `<button class="btn-add" type="button" onclick="anadirLlamada()">Añadir la llamada</button>` +
     `</div></div>`;
+
+  /* las llamadas de este día, y el histórico (D-341) */
+  const mias = (encargos || []).filter(e => e.tipo === "llamada" &&
+    (e.f === fechaSel || e.diario));
+  const hechas = mias.filter(e => e.hecho);
+  html += `<div class="nueva-nota fila-tarea">` +
+    `<button class="btn-add-2" type="button" onclick="llamHist=true; pinta()">` +
+    `📁 Histórico${hechas.length ? " (" + hechas.length + ")" : ""}</button>` +
+    `</div>`;
+  if(mias.length){
+    html += `<h2 class="bloque">Llamadas de este día` +
+      `<small>${mias.length} ${mias.length === 1 ? "llamada" : "llamadas"}</small></h2>` +
+      `<div class="lista">`;
+    mias.forEach(e => { html += filaLlamada(e); });
+    html += `</div>`;
+  }
   return html;
+}
+
+/* una llamada: lo que es, el botón de llamar, y —al tacharla— su respuesta */
+function filaLlamada(e){
+  const hecho = !!e.hecho;
+  const resp = String(e.respuesta || "").trim();
+  const abierta = String(respAbierta) === String(e.id);
+  let html = `<div class="item"><div class="cab-item"><span class="txt">` +
+    `<b>${e.tel ? "📞 " : ""}${escapaTexto(e.t)}</b>` +
+    `<span class="n">${e.motivo ? escapaTexto(e.motivo) : ""}` +
+    `${e.antesDe ? " · antes de las " + e.antesDe : ""}` +
+    `${hecho ? " · hecha" : ""}${resp ? " · contestada" : ""}</span></span></div>`;
+  html += `<div class="pasarlo">`;
+  if(e.tel) html += `<a class="btn-llamar" href="tel:${e.tel}" ` +
+    `onclick="marcarLlamada('${e.id}')">📞<small>Llamar</small></a>`;
+  if(!hecho) html += `<button class="btn-add" type="button" ` +
+    `onclick="encargoHecho('${e.id}')">Hecha</button>`;
+  html += `</div>`;
+  if(hecho && !resp || abierta){
+    html += `<div class="extra-pasar"><span class="pista">Respuesta:</span>` +
+      `<input type="text" maxlength="500" id="resp-${e.id}" placeholder="Lo que dijeron…" ` +
+      `value="${(e.respuesta || "").replace(/"/g, "&quot;")}">` +
+      `<button class="btn-add-2" type="button" ` +
+      `onclick="guardarRespuesta('${e.id}')">Guardar</button></div>`;
+  }
+  if(hecho && resp){
+    html += `<div class="extra-pasar"><span class="pista">Dijeron: ` +
+      `${escapaTexto(resp)}</span></div>`;
+  }
+  return html + `</div>`;
+}
+
+/* el histórico: las llamadas hechas, la última arriba */
+function pintaHistoricoLlamadas(){
+  const hechas = (encargos || []).filter(e => e.tipo === "llamada" && e.hecho)
+    .sort((a, b) => (String(b.diaHecho || b.f || "") + (b.hHecho || ""))
+      .localeCompare(String(a.diaHecho || a.f || "") + (a.hHecho || "")));
+  let html = `<h2 class="bloque">Histórico de llamadas` +
+    `<small>la última arriba · ${hechas.length}</small></h2>` +
+    `<div class="nueva-nota fila-tarea">` +
+    `<button class="btn-add-2" type="button" onclick="llamHist=false; pinta()">` +
+    `◀ Volver a llamadas</button></div>`;
+  if(!hechas.length){
+    return html + `<div class="lista"><div class="item"><span class="n">` +
+      `Todavía no hay llamadas hechas.</span></div></div>`;
+  }
+  html += `<div class="lista">`;
+  hechas.forEach(e => {
+    const cuando = [e.diaHecho, e.hHecho].filter(Boolean).join(" ");
+    html += `<div class="item"><div class="cab-item"><span class="txt">` +
+      `<b>${escapaTexto(e.t)}</b>` +
+      `<span class="n">${e.motivo ? escapaTexto(e.motivo) : ""}` +
+      `${cuando ? " · " + escapaTexto(cuando) : ""}` +
+      `${e.qRespuesta ? " · por " + nombreDe(e.qRespuesta) : ""}</span>` +
+      `${e.respuesta ? `<span class="n"><i>“${escapaTexto(e.respuesta)}”</i></span>` : ""}` +
+      `</span></div></div>`;
+  });
+  return html + `</div>`;
 }
 
 function elegirContacto(v){
@@ -4736,7 +4806,9 @@ async function anadirLlamada(){
     tipo: "llamada",          /* SIEMPRE llamada: antes se guardaba como extra */
     urgente: urgente,
     tel: q.c.t, motivo: motivo,
-    respuesta: resp || undefined,
+    /* si es alguien de fuera, se guarda en la agenda para la próxima (D-341) */
+    contactoNuevo: q.fuera === true,
+    nombreContacto: q.fuera ? q.prov.n : undefined,
     antesDe: (q.prov && q.prov.antes) || undefined,
     clave: "llamada:" + nombre + ":" + fechaSel
   });
