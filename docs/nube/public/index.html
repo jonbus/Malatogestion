@@ -2787,7 +2787,7 @@ function abrirEncargoEditar(id){
       }))
     : [{ producto: "", cantidad: "", nota: "" }];
   formEncargo = true;
-  saltarAlCampo(c ? "#enc-prod-0" : "#enc-que");
+  saltarAlCampo(encProveedor ? "#enc-prod-0" : "#enc-que");
   /* el formulario vive en el calendario: se abre ahí */
   tab = "calendario"; calBloque = "encargos";
   pintaTabs();
@@ -5181,6 +5181,38 @@ function bloqueLlamada(){
 }
 
 /* una llamada: lo que es, el botón de llamar, y —al tacharla— su respuesta */
+function elegirContacto(v){
+  const trozos = String(v).split("-");
+  llamProv = trozos[0];
+  llamCont = trozos[1];
+}
+
+/* añadir la llamada como tarea (con su nombre, su motivo y su teléfono) */
+async function anadirLlamada(){
+  const q = quienSeLlama();
+  if(!q){ ponerSync("error", "Elige a quién llamar (o escribe a quién)"); return; }
+  const motivo = String(valorDe("ll-motivo", llamMotivo) || "").trim();
+  if(!motivo){ ponerSync("error", "Escribe para qué es la llamada"); return; }
+  const urgente = (valorDe("ll-tipo", llamTipo) || "extra") === "urgente";
+  const nombre = q.prov.n + (q.c.p ? " · " + q.c.p : "");
+  await mandarEncargo({
+    t: nombre,
+    p: valorDe("ll-para", llamPara) || quien.puesto,
+    f: fechaSel,
+    tipo: "llamada",          /* SIEMPRE llamada */
+    urgente: urgente,
+    tel: q.c.t, motivo: motivo,
+    /* si es alguien de fuera, se guarda en la agenda para la próxima (D-341) */
+    contactoNuevo: q.fuera === true,
+    nombreContacto: q.fuera ? q.prov.n : undefined,
+    antesDe: (q.prov && q.prov.antes) || undefined,
+    clave: "llamada:" + nombre + ":" + fechaSel
+  });
+  llamMotivo = "";
+  ponerSync("ok", "Llamada añadida para el " + bonito(fechaSel));
+  pinta();
+}
+
 function filaLlamada(e){
   const hecho = !!e.hecho;
   const resp = String(e.respuesta || "").trim();
