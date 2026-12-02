@@ -6917,7 +6917,6 @@ function pintaPantalla(){
       html += bloquePasadas();
       html += bloqueSinDia(pre);
       html += bloqueViene(fechaSel);
-      html += bloqueEncargosRecogidos();   /* los ya recogidos, abajo y callados */
       html += bloque("Antes de irse", P.antes, tab[0] + "a");
       sumar(P.rutina, tab[0] + "r"); sumar(P.porDia[W], pre); sumar(P.antes, tab[0] + "a");
       document.getElementById("sub").textContent =
@@ -6949,7 +6948,6 @@ function pintaPantalla(){
       html += bloquePasadas();
       html += bloqueSinDia("dd");
       html += bloqueViene(fechaSel);
-      html += bloqueEncargosRecogidos();   /* los ya recogidos, abajo y callados */
       sumar(DATOS.coordinacion.dia.rutina, "dr");
       sumar(DATOS.coordinacion.dia.porDia[W], "dd");
       document.getElementById("sub").textContent = "El día · " + NOMBRE_DIA + " " + bonito(fechaSel) +
