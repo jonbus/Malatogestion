@@ -1570,6 +1570,43 @@ function plegar(clave){
 
 /* cuántas van hechas de este bloque */
 /* llevar la vista a un bloque, sin volver a pintar (D-373) */
+/* ---------------------------------------------------------------
+   LA MISMA VISTA PARA APERTURA, DÍA Y CIERRE (D-377)
+   Una lista de botones numerados (naranja / verde) y, al entrar en uno,
+   el título arriba y sus tareas. Todo lo que hay que tickear, a la vista.
+   --------------------------------------------------------------- */
+let bloquesAbierto = {};   /* qué bloque está abierto en cada pantalla */
+
+function vistaBloques(lista, idVista){
+  const dentro = lista[Number(bloquesAbierto[idVista] || 0)];
+  const abierto = bloquesAbierto[idVista] !== undefined && bloquesAbierto[idVista] !== ""
+                && dentro;
+  if(abierto){
+    const pre = dentro.pre;
+    let html = `<div class="nueva-nota fila-tarea">` +
+      `<button class="btn-add-2" type="button" ` +
+      `onclick="bloquesAbierto['${idVista}']=''; pinta()">◀ Los bloques</button></div>`;
+    const titulo = String(dentro.sec || "").replace(/^BLOQUE [0-9]+ · /, "");
+    html += bloque((Number(bloquesAbierto[idVista]) + 1) + " · " + titulo,
+                   dentro.tareas, pre, "", true);
+    return { html: html, abierto: true };
+  }
+  let html = `<div class="ap-lista">`;
+  lista.forEach((b, bi)=>{
+    const cuenta = cuentaBloque(b.tareas, b.pre);
+    const completo = cuenta.tot > 0 && cuenta.hec === cuenta.tot;
+    const titulo = String(b.sec || "").replace(/^BLOQUE [0-9]+ · /, "");
+    html += `<button class="ap-fila${completo ? " hecho" : ""}" type="button" ` +
+      `onclick="bloquesAbierto['${idVista}']='${bi}'; pinta()">` +
+      `<span class="ap-num">${bi + 1}</span>` +
+      `<span class="ap-texto">` +
+      `<span class="ap-nombre">${titulo}</span>` +
+      `<span class="ap-cuenta">${completo ? "✓ completo" : cuenta.hec + " de " + cuenta.tot}</span>` +
+      `</span></button>`;
+  });
+  return { html: html + `</div>`, abierto: false };
+}
+
 function irABloque(id){
   const d = document.getElementById(id);
   if(!d) return;
@@ -6891,45 +6928,24 @@ function pintaPantalla(){
     if(tab === "apertura"){
       const P = DATOS.coordinacion.apertura[patron];
       const bloques = P.bloques || [];
-      /* los recuadros numerados y, dentro, su bloque con el título arriba (D-374) */
-      const dentro = bloques[Number(apBloque)];
-      if(apBloque !== "" && dentro){
-        const pre = patron + apBloque + "_";
-        html += `<div class="nueva-nota fila-tarea">` +
-          `<button class="btn-add-2" type="button" onclick="apBloque=''; pinta()">` +
-          `◀ Los bloques</button></div>`;
-        html += bloque((Number(apBloque) + 1) + " · " + String(dentro.sec).replace(/^BLOQUE [0-9]+ · /, ""),
-                       dentro.tareas, pre, "", true);
-        sumar(dentro.tareas, pre);
-        document.getElementById("sub").textContent =
-          "Apertura · " + P.nombre + " · bloque " + (Number(apBloque) + 1);
-      } else {
-        apBloque = "";
-        if(P.nota) html += `<div class="nota-patron"><b>${P.nombre}.</b> ${P.nota}</div>`;
-        html += `<div class="ap-lista">`;
-        bloques.forEach((b, bi)=>{
-          const pre = patron + bi + "_";
-          const cuenta = cuentaBloque(b.tareas, pre);
-          const completo = cuenta.tot > 0 && cuenta.hec === cuenta.tot;
-          html += `<button class="ap-fila${completo ? " hecho" : ""}" type="button" ` +
-            `onclick="apBloque='${bi}'; pinta()">` +
-            `<span class="ap-num">${bi + 1}</span>` +
-            `<span class="ap-texto">` +
-            `<span class="ap-nombre">${String(b.sec).replace(/^BLOQUE [0-9]+ · /, "")}</span>` +
-            `<span class="ap-cuenta">${completo ? "✓ completo" : cuenta.hec + " de " + cuenta.tot}</span>` +
-            `</span>` +
-            `</button>`;
-          sumar(b.tareas, pre);
-        });
-        html += `</div>`;
-        document.getElementById("sub").textContent = "Apertura · " + P.nombre;
+      /* los botones numerados y, dentro, su bloque (D-377) */
+      const listaAp = bloques.map((b, bi)=>({ sec: b.sec, tareas: b.tareas, pre: patron + bi + "_" }));
+      if(P.nota && !bloquesAbierto.apertura){
+        html += `<div class="nota-patron"><b>${P.nombre}.</b> ${P.nota}</div>`;
       }
+      const vAp = vistaBloques(listaAp, "apertura");
+      html += vAp.html;
+      listaAp.forEach(b => sumar(b.tareas, b.pre));
+      document.getElementById("sub").textContent = "Apertura · " + P.nombre +
+        (vAp.abierto ? " · bloque " + (Number(bloquesAbierto.apertura) + 1) : "");
     } else if(tab === "dia"){
       html += bloqueArreglar();
-      html += bloque("Rutina · todos los días", DATOS.coordinacion.dia.rutina, "dr");
-      html += bloque("Lo de hoy · " + NOMBRE_DIA,
-                     DATOS.coordinacion.dia.porDia[W] || [], "dd",
-                     "");
+      const listaDia = [
+        { sec: "Rutina · todos los días", tareas: DATOS.coordinacion.dia.rutina, pre: "dr" },
+        { sec: "Lo de hoy · " + NOMBRE_DIA, tareas: DATOS.coordinacion.dia.porDia[W] || [], pre: "dd" }
+      ];
+      const vDia = vistaBloques(listaDia, "dia");
+      html += vDia.html;
       html += bloquePasadas();
       html += bloqueSinDia("dd");
       html += bloqueViene(fechaSel);
@@ -6939,9 +6955,13 @@ function pintaPantalla(){
       document.getElementById("sub").textContent = "El día · " + NOMBRE_DIA + " " + bonito(fechaSel) +
         (ES_HOY ? "" : "  (no es hoy)");
     } else {
-      DATOS.coordinacion.cierre.forEach((s, si)=>{
-        html += bloque(s.sec, s.tareas, "c" + si + "_"); sumar(s.tareas, "c" + si + "_"); });
-      document.getElementById("sub").textContent = "Cierre de coordinación";
+      const listaCierre = DATOS.coordinacion.cierre.map((s, si)=>
+        ({ sec: s.sec, tareas: s.tareas, pre: "c" + si + "_" }));
+      const vCierre = vistaBloques(listaCierre, "cierre");
+      html += vCierre.html;
+      listaCierre.forEach(b => sumar(b.tareas, b.pre));
+      document.getElementById("sub").textContent = "Cierre de coordinación" +
+        (vCierre.abierto ? " · bloque " + (Number(bloquesAbierto.cierre) + 1) : "");
     }
   }
 

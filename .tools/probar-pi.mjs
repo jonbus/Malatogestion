@@ -381,16 +381,13 @@ try {
     tab = 'dia'; fechaSel = M; pinta();
     await espera(250);
     r.dia = M;
-    const h2 = [...document.querySelectorAll('#cuerpo h2')]
+    /* el día va por bloques: el botón «Lo de hoy · Lunes» y se entra (D-377) */
+    const boton = [...document.querySelectorAll('#cuerpo .ap-fila')]
       .find(x => /Lo de hoy · Lunes/.test(x.textContent || ''));
-    r.cabecera = !!h2;
-    r.cuantas = h2 ? ((h2.textContent || '').match(/\\d+ de \\d+/) || [''])[0] : '';
-    r.cuantas = h2 ? ((h2.textContent || '').match(/\\d+ de \\d+/) || [''])[0] : '';
-    /* un bloque terminado pone «✓ completo» en vez de «2 de 2» */
-    r.completo = h2 ? /completo/.test(h2.textContent || '') : false;
-    /* si está plegado, se abre con su título, como se hace en la app */
-    const flecha = h2 ? h2.querySelector('.flecha') : null;
-    if (flecha && flecha.textContent !== '▾') { h2.click(); await espera(300); }
+    r.cabecera = !!boton;
+    r.cuantas = boton ? ((boton.textContent || '').match(/\\d+ de \\d+/) || [''])[0] : '';
+    r.completo = boton ? /completo/.test(boton.textContent || '') : false;
+    if (boton) { boton.click(); await espera(350); }
     /* la fila de verdad, no el texto suelto por cualquier sitio */
     const fila = [...document.querySelectorAll('#cuerpo .item')].find(x =>
       /Guardar los encargos de la semana/.test(
