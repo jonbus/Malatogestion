@@ -257,6 +257,17 @@ const servidor = http.createServer(async (req, res) => {
       numero: tr.numero, ini: tr.ini, jefa: esJefa });
   }
 
+  /* las iniciales de cada uno, para los botones (sin contraseñas) (D-367) */
+  if (url.pathname === '/api/trabajadores' && req.method === 'GET') {
+    const claves = leerClaves();
+    const salida = {};
+    for (const id of Object.keys(claves)) {
+      const x = claves[id] || {};
+      salida[id] = { ini: x.ini || '', puesto: x.puesto, numero: x.numero };
+    }
+    return responderJson(res, 200, { ok: true, trabajadores: salida });
+  }
+
   /* ¿quién está dentro en este dispositivo? (la sesión de la semana) */
   if (url.pathname === '/api/sesion' && req.method === 'GET') {
     const s = sesionValida(req);

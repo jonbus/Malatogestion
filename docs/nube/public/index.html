@@ -800,6 +800,7 @@ function verPanVista(k){
 let encargosFecha = [];   // los encargos: series con fecha
 let borradosEnc = [];     // la papelera: los encargos borrados (D-333)
 let ventanas = {};        // las cuatro ventanas del mes, con su día (D-359)
+let INICIALES = {};       // cómo se llama cada uno: op2 -> S.A. (D-367)
 let borradosVista = false;
 let encHoyMenu = "";       /* «Para hoy» en el menú: elegir, resumen o detalle (D-363) */
 let encHoyAbierto = "";   /* qué línea del resumen está abierta */
@@ -867,9 +868,11 @@ function pintarLogin(){
   if(!cuantos){
     c2.innerHTML = '<span class="aviso-mini" style="margin:0">Elige primero el puesto.</span>';
   }
+  const prefijo = selPuesto === "tienda" ? "op" : "co";
   for(let i = 1; i <= cuantos; i++){
     const b = document.createElement("button");
-    b.className = "op"; b.type = "button"; b.textContent = i;
+    b.className = "op"; b.type = "button";
+    b.textContent = (INICIALES[prefijo + i] || {}).ini || i;
     b.setAttribute("aria-pressed", i === selNumero);
     b.addEventListener("click", ()=>{ selNumero = i; pintarLogin(); });
     c2.appendChild(b);
@@ -6851,6 +6854,18 @@ const VERSION = "v-2026-10-27-101";
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();
+/* cómo se llama cada uno, para los botones (D-367) */
+(async () => {
+  try{
+    const r = await fetch("api/trabajadores", { cache: "no-store" });
+    if(!r.ok) return;
+    const d = await r.json();
+    if(d && d.trabajadores){
+      INICIALES = d.trabajadores;
+      pintarLogin();
+    }
+  }catch(e){}
+})();
 /* si este dispositivo ya entró esta semana, no se pide la contraseña (D-365) */
 (async () => {
   try{
