@@ -6057,7 +6057,7 @@ function etiquetaCuando(e){
     (d > 0 ? " · hace " + d + (d === 1 ? " día" : " días") : " · hoy");
 }
 
-function avisoExtras(){
+function avisoExtras(sinTerminadas){
   /* las hechas NO se esconden: se quedan tachadas, para poder ver qué se hizo */
   const mias = (encargos || []).filter(e =>
     (e.diario || e.f === DIA) && (e.p === "todos" ||
@@ -6125,7 +6125,7 @@ function avisoExtras(){
   if(pendientesLista.length) html += `</div>`;
 
   /* las terminadas, en su propio bloque cerrado: la pantalla se va limpiando */
-  if(hechasLista.length){
+  if(hechasLista.length && !sinTerminadas){
     const claveH = "extras-hechas";
     const abierto = PLEGADOS[claveH] === false;
     html += `<h2 class="bloque plega hecho" onclick="plegar('${claveH}')">` +
@@ -6566,7 +6566,7 @@ function pintaMenu(){
   let html = bloqueParaHoyMenu();
   /* los avisos, siempre arriba (D-284) */
   html += panelPlantilla() + panelCascada() + panelEdicion() +
-    bloqueEncargosAviso(true) + avisoExtras();
+    bloqueEncargosAviso(true) + avisoExtras(true);
   const lista = MENU_POR_PUESTO[quien.puesto] || [];
   const fila = FILA_DIA[quien.puesto] || [];
   const boton = ([k, n, dibujo])=>{
