@@ -1022,6 +1022,7 @@ let ventanas = {};        // las cuatro ventanas del mes, con su día (D-359)
 let INICIALES = {};       // cómo se llama cada uno: op2 -> S.A. (D-367)
 let borradosVista = false;
 let encHoyMenu = "";       /* «Para hoy» en el menú: elegir, resumen o detalle (D-363) */
+let encHoyFecha = "";      /* el día que se mira en «Para hoy» ("" = hoy) (D-381) */
 let apBloque = "";        /* qué bloque de la apertura está abierto (D-372) */
 let encHoyAbierto = "";   /* qué línea del resumen está abierta */
 let agenda = [];          // los proveedores, con sus teléfonos
@@ -3050,28 +3051,39 @@ function htmlDetalleHoy(f){
 
 /* el bloque de «Para hoy» en el menú: dos botones y lo que se elija (D-363) */
 function bloqueParaHoyMenu(){
-  const st = estadoParaHoy(DIA);
-  if(!st.cuantos) return "";
-  const texto = st.sin === 0
-    ? "✓ Todo entregado"
-    : `🔴 Para hoy · ${st.sin} ${st.sin === 1 ? "pendiente" : "pendientes"}`;
-  const clase = st.sin === 0 ? "btn-para-hoy todo" : "btn-para-hoy";
+  /* el día que se mira: hoy por defecto, y se puede cambiar (D-381) */
+  const f = (encHoyFecha && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(encHoyFecha)) ? encHoyFecha : DIA;
+  const esHoy = f === DIA;
+  const st = estadoParaHoy(f);
+  const cuando = esHoy ? "Para hoy" : "Para el " + ddmm(f);
+  const texto = !st.cuantos ? `📅 ${cuando} · no hay nada`
+    : st.sin === 0 ? `✓ Todo entregado`
+    : `🔴 ${cuando} · ${st.sin} ${st.sin === 1 ? "pendiente" : "pendientes"}`;
+  const clase = (!st.cuantos || st.sin > 0) ? "btn-para-hoy" : "btn-para-hoy todo";
   let html = `<div class="nueva-nota fila-tarea">` +
     `<button class="${clase}" type="button" onclick="encHoyMenu = encHoyMenu ? '' : 'elegir'; pinta()">` +
-    `${texto}</button></div>`;
+    `${texto}</button></div>` +
+    `<div class="nueva-nota fila-tarea ap-fecha">` +
+    `<span class="pista">📅 ver otro día</span>` +
+    `<input type="date" id="enc-hoy-fecha" value="${f}" ` +
+    `onchange="encHoyFecha=this.value; encHoyMenu='resumen'; pinta()">` +
+    (esHoy ? "" : `<button class="btn-add-2" type="button" ` +
+      `onclick="encHoyFecha=''; pinta()">hoy</button>`) +
+    `</div>`;
   if(!encHoyMenu) return html;
   html += `<div class="nueva-nota fila-tarea">` +
     `<button class="btn-add-2${encHoyMenu === "resumen" ? " activo" : ""}" type="button" ` +
     `onclick="encHoyMenu='resumen'; pinta()">📋 Resumen</button>` +
     `<button class="btn-add-2${encHoyMenu === "detalle" ? " activo" : ""}" type="button" ` +
     `onclick="encHoyMenu='detalle'; pinta()">📄 Detalle</button></div>`;
+  const tirulo = esHoy ? "de hoy" : "del " + ddmm(f);
   if(encHoyMenu === "resumen"){
-    html += `<h2 class="bloque">El resumen de hoy` +
-      `<small>por proveedor y producto</small></h2>` + htmlResumenHoy(DIA);
+    html += `<h2 class="bloque">El resumen ${tirulo}` +
+      `<small>por proveedor y producto</small></h2>` + htmlResumenHoy(f);
   }
   if(encHoyMenu === "detalle"){
-    html += `<h2 class="bloque">El detalle de hoy` +
-      `<small>encargo a encargo</small></h2>` + htmlDetalleHoy(DIA);
+    html += `<h2 class="bloque">El detalle ${tirulo}` +
+      `<small>encargo a encargo</small></h2>` + htmlDetalleHoy(f);
   }
   return html;
 }
