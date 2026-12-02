@@ -6398,7 +6398,6 @@ function pintaGerencia(){
 
   /* en el mismo bloque de las ofertas van las ya dadas de alta, con su
      título y su fecha, en orden. Pueden convivir varias en las mismas fechas. */
-  html += bloqueEncargosAviso();
   html += bloqueRecuento(false, true);   /* la Jefa lo mira, no lo apunta */
   html += bloque("Las ofertas", DATOS.gerencia.ofertas, "go", listaOfertas());
 
@@ -6850,7 +6849,6 @@ function pintaPantalla(){
       document.getElementById("sub").textContent = "Cierre · " + NOMBRE_DIA + " " + bonito(fechaSel);
     } else {
       const pre = tab[0] + "d";
-      html += bloqueEncargosAviso();                /* lo más gordo, arriba */
       html += bloqueArreglar();
       html += bloque("Lo de siempre · en este orden", P.rutina, tab[0] + "r");
       html += bloque("Lo de hoy · " + NOMBRE_DIA, P.porDia[W] || [], pre,
@@ -6873,7 +6871,6 @@ function pintaPantalla(){
                                     sumar(b.tareas, patron + bi + "_"); });
       document.getElementById("sub").textContent = "Apertura · " + P.nombre;
     } else if(tab === "dia"){
-      html += bloqueEncargosAviso();                /* lo más gordo, arriba */
       html += bloqueArreglar();
       html += bloque("Rutina · todos los días", DATOS.coordinacion.dia.rutina, "dr");
       html += bloque("Lo de hoy · " + NOMBRE_DIA,

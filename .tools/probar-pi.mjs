@@ -91,7 +91,8 @@ try {
   /* lo que TIENE que salir, sacado de los datos de verdad (no de notas fijas) */
   const est = await fetch(PAGINA + 'api/estado').then(r => r.json());
   versionAntes = est.version;
-  const visibles = (est.notas || []).filter(n => n.tipo !== 'personal' || n.para === 'coordinacion');
+  /* las personales las ve su puesto O ella misma (para: 'co2'), como hace la app */
+  const visibles = (est.notas || []).filter(n => n.tipo !== 'personal' || n.para === 'coordinacion' || n.para === 'co2');
   const esDe = (n, tipo) => (tipo === 'personal' ? n.tipo === 'personal' : n.tipo !== 'personal');
   salida.esperadoPendGeneral = visibles.filter(n => !n.hecha && esDe(n, 'general')).length;
   salida.esperadoPendPersonal = visibles.filter(n => !n.hecha && esDe(n, 'personal')).length;
