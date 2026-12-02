@@ -84,7 +84,7 @@ const store = {
 };
 
 /* la clave de la jefa: del entorno, o de un fichero al lado */
-let pinGerencia = process.env.GERENCIA_PIN || '';
+let pinGerencia = String(process.env.GERENCIA_PIN || '').trim();
 const F_PIN = path.join(AQUI, '.pin');
 if (!pinGerencia && fs.existsSync(F_PIN)) {
   pinGerencia = fs.readFileSync(F_PIN, 'utf8').trim();
@@ -240,13 +240,24 @@ const servidor = http.createServer(async (req, res) => {
   if (url.pathname === '/api/entrar' && req.method === 'POST') {
     let c = {};
     try { c = JSON.parse((await cuerpoDe(req)) || '{}'); } catch (e) { c = {}; }
+
+    /* la Jefa por el logo: su clave, como siempre (D-371) */
+    const pin = String(c.pin || '').trim();
+    if (pin && !String(c.id || '').trim() && !String(c.iniciales || '').trim()) {
+      if (!pinGerencia || pin !== String(pinGerencia).trim()) {
+        return responderJson(res, 401, { ok: false, error: 'clave incorrecta' });
+      }
+      res.setHeader('Set-Cookie', cookieGerencia(req));
+      return responderJson(res, 200, { ok: true, puesto: 'gerencia' });
+    }
+
     const clave = String(c.clave || '').trim();
     const tr = porIniciales(c.iniciales) || porId(String(c.id || '').trim());
     if (!tr) {
       return responderJson(res, 401, { ok: false, error: 'no existe ese trabajador' });
     }
     const pw = String(tr.pw || '');
-    const esJefa = !!pinGerencia && clave === String(pinGerencia);
+    const esJefa = !!pinGerencia && clave === String(pinGerencia).trim();
     /* sin contraseña puesta todavía: se entra sin pedirla (D-368) */
     const sinClave = !pw;
     if (!sinClave && (clave !== pw && !esJefa)) {
