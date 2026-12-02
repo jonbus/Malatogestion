@@ -578,13 +578,14 @@ HTML = """<!DOCTYPE html>
                 font-weight:800; box-shadow:0 4px 12px rgba(198,40,40,.25)}
   /* los bloques de la apertura, en botones (D-372) */
   .ap-botones{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:8px 0 4px}
-  .ap-boton{display:flex; flex-direction:column; align-items:flex-start; gap:4px;
-            text-align:left; padding:14px 12px; border-radius:14px; border:none;
+  .ap-boton{display:flex; flex-direction:column; align-items:flex-start; gap:2px;
+            text-align:left; padding:10px 11px; border-radius:12px; border:none;
             cursor:pointer; font-family:inherit; background:#F57C00; color:#fff;
-            box-shadow:0 4px 10px rgba(245,124,0,.22)}
+            box-shadow:0 3px 8px rgba(245,124,0,.20)}
+  .ap-nombre{font-size:12.5px; font-weight:800; line-height:1.2}
+  .ap-cuenta{font-size:11px; opacity:.92}
   .ap-boton.hecho{background:#1E7A3C; box-shadow:0 4px 10px rgba(30,122,60,.22)}
-  .ap-nombre{font-size:14px; font-weight:800; line-height:1.25}
-  .ap-cuenta{font-size:11.5px; opacity:.9}
+
   .btn-para-hoy.todo{background:#1E7A3C; box-shadow:0 4px 12px rgba(30,122,60,.25)}
   .enc-lista-hechos{opacity:.75}
   .res-hoy-prov{margin-top:12px; font-size:12px; font-weight:800; color:#1F4A2E;
@@ -1562,6 +1563,13 @@ function plegar(clave){
 }
 
 /* cuántas van hechas de este bloque */
+/* llevar la vista a un bloque, sin volver a pintar (D-373) */
+function irABloque(id){
+  const d = document.getElementById(id);
+  if(!d) return;
+  window.scrollTo({ top: d.getBoundingClientRect().top + window.scrollY - 8, behavior: "smooth" });
+}
+
 function cuentaBloque(tareas, pre){
   let tot = 0, hec = 0;
   (tareas || []).forEach((t, i)=>{
@@ -1578,14 +1586,14 @@ function cuentaBloque(tareas, pre){
   return { tot: tot, hec: hec };
 }
 
-function bloque(titulo, tareas, pre, extra){
+function bloque(titulo, tareas, pre, extra, abierto){
   if(!tareas || !tareas.length) return extra || "";
   const cuenta = cuentaBloque(tareas, pre);
   const completo = cuenta.tot > 0 && cuenta.hec === cuenta.tot;
   const claveB = claveBloque(pre, titulo);
-  /* por defecto, cerrados. Los completos, siempre cerrados. */
-  /* aunque esté terminado se puede abrir: para mirar y para corregir */
-  const cerrado = (PLEGADOS[claveB] === undefined) ? true : PLEGADOS[claveB];
+  /* por defecto, cerrados; pero si se pide abierto (la apertura), a la vista */
+  const cerrado = abierto ? false
+    : ((PLEGADOS[claveB] === undefined) ? true : PLEGADOS[claveB]);
   const comoVa = completo
     ? `<small class="bloque-ok">✓ completo</small>`
     : `<small>${cuenta.hec} de ${cuenta.tot}</small>`;
@@ -6877,39 +6885,29 @@ function pintaPantalla(){
     if(tab === "apertura"){
       const P = DATOS.coordinacion.apertura[patron];
       const bloques = P.bloques || [];
-      /* ¿está abierto un bloque? entonces sus tareas; si no, los botones (D-372) */
-      const abierto = bloques[Number(apBloque)];
-      if(abierto && apBloque !== ""){
-        const pre = patron + apBloque + "_";
-        const cuenta = cuentaBloque(abierto.tareas, pre);
+      /* TODO a la vista, para tickear sin abrir nada (D-373).
+         Arriba, unos botones de color que solo LLEVAN a su bloque. */
+      apBloque = "";
+      if(P.nota) html += `<div class="nota-patron"><b>${P.nombre}.</b> ${P.nota}</div>`;
+      html += `<div class="ap-botones">`;
+      bloques.forEach((b, bi)=>{
+        const pre = patron + bi + "_";
+        const cuenta = cuentaBloque(b.tareas, pre);
         const completo = cuenta.tot > 0 && cuenta.hec === cuenta.tot;
-        html += `<div class="nueva-nota fila-tarea">` +
-          `<button class="btn-add-2" type="button" onclick="apBloque=''; pinta()">` +
-          `◀ Volver a los bloques</button></div>`;
-        html += bloque(abierto.sec, abierto.tareas, pre, "");
-        sumar(abierto.tareas, pre);
-        document.getElementById("sub").textContent =
-          "Apertura · " + P.nombre + " · " + abierto.sec;
-      } else {
-        apBloque = "";
-        if(P.nota) html += `<div class="nota-patron"><b>${P.nombre}.</b> ${P.nota}</div>`;
-        html += `<h2 class="bloque">Los bloques de la apertura` +
-          `<small>toca uno para abrirlo</small></h2>` +
-          `<div class="ap-botones">`;
-        bloques.forEach((b, bi)=>{
-          const pre = patron + bi + "_";
-          const cuenta = cuentaBloque(b.tareas, pre);
-          const completo = cuenta.tot > 0 && cuenta.hec === cuenta.tot;
-          html += `<button class="ap-boton${completo ? " hecho" : ""}" type="button" ` +
-            `onclick="apBloque='${bi}'; pinta()">` +
-            `<span class="ap-nombre">${completo ? "✓ " : ""}${b.sec}</span>` +
-            `<span class="ap-cuenta">${completo ? "completo" : cuenta.hec + " de " + cuenta.tot}</span>` +
-            `</button>`;
-          sumar(b.tareas, pre);
-        });
-        html += `</div>`;
-        document.getElementById("sub").textContent = "Apertura · " + P.nombre;
-      }
+        html += `<button class="ap-boton${completo ? " hecho" : ""}" type="button" ` +
+          `onclick="irABloque('ap-b${bi}')">` +
+          `<span class="ap-nombre">${completo ? "✓ " : ""}${String(b.sec).replace(/^BLOQUE [0-9]+ · /, "")}</span>` +
+          `<span class="ap-cuenta">${completo ? "completo" : cuenta.hec + " de " + cuenta.tot}</span>` +
+          `</button>`;
+      });
+      html += `</div>`;
+      bloques.forEach((b, bi)=>{
+        const pre = patron + bi + "_";
+        html += `<div id="ap-b${bi}"></div>` +
+          bloque(b.sec, b.tareas, pre, "", true);
+        sumar(b.tareas, pre);
+      });
+      document.getElementById("sub").textContent = "Apertura · " + P.nombre;
     } else if(tab === "dia"){
       html += bloqueArreglar();
       html += bloque("Rutina · todos los días", DATOS.coordinacion.dia.rutina, "dr");
