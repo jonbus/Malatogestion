@@ -17,8 +17,11 @@ estado-antes-de-limpiar-*.json
 # --- copias de seguridad y ficheros temporales ---
 *.zip
 COPIA-APP-MALATO-*
-.tmp-*/
-*.tmp
+.tmp-*
+*`.tmp
+tmp-*
+docs/nube/public/_prueba*
+docs/nube/public/_captura*
 *.log
 
 # --- cosas que se descargan solas: no son del proyecto ---
