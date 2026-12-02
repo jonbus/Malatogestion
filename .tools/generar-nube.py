@@ -6769,7 +6769,7 @@ function pintaMenu(){
   let html = bloqueParaHoyMenu();
   /* los avisos, siempre arriba (D-284) */
   html += panelPlantilla() + panelCascada() + panelEdicion() +
-    bloqueEncargosAviso(true) + avisoExtras() + bloqueArreglar();
+    bloqueEncargosAviso(true) + avisoExtras();
   const lista = MENU_POR_PUESTO[quien.puesto] || [];
   const fila = FILA_DIA[quien.puesto] || [];
   const boton = ([k, n, dibujo])=>{

@@ -322,8 +322,8 @@ try {
     r.causasMayores = avisos.some(t => /causas mayores/.test(t));
     r.vacaciones = avisos.some(t => /junio, julio, agosto/.test(t) &&
       /primera quincena de septiembre/.test(t));
-    tab = 'menu'; pinta(); await espera(250);
-    /* el cuadro de «Para arreglar» tiene que estar enganchado (D-346) */
+    /* el cuadro de «Para arreglar» vive en El día y tiene que estar enganchado (D-346, D-379) */
+    quien = { puesto: 'coordinacion', numero: 2, id: 'co2' }; tab = 'dia'; pinta(); await espera(300);
     const caja = document.getElementById('arr-txt');
     r.arreglarEnganchado = caja ? /textoArreglo/.test(caja.getAttribute('oninput') || '') : false;
     r.panHora = HORA_PEDIDO_PAN;
