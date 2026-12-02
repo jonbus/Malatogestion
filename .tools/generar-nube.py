@@ -4411,6 +4411,14 @@ const PANES_TAHONA_DOS = [
   ["txoripan", "Txoripan Tahona", "1,80"]
 ];
 
+/* LOS PRECIOS DE COMPRA DE LA TAHONA, sin IVA (D-369).
+   Todos los artículos llevan IVA del 4 % y recargo de equivalencia del 0,5 %. */
+const PRECIOS_TAHONA = {
+  txapata: 1.12, txapatita: 0.74, barra: 0.98, cuarto: 0.74, txoripan: 0.98
+};
+const IVA_TAHONA = 0.04;
+const RE_TAHONA = 0.005;
+
 /* EL RESUMEN MENSUAL DEL PAN DE LA TAHONA (D-352)
    Como la hoja de siempre: por cada pan, tres filas (Entr. · Dev. · Total)
    y una columna por día del mes, con el total del mes a la derecha. */
@@ -4435,6 +4443,8 @@ function pintaResumenTahona(){
     `<button class="btn-add-2" type="button" onclick="panMes=''; pinta()">este mes</button>` +
     `<button class="btn-add-2" type="button" onclick="moverMesPan(1)">mes ▶</button>` +
     `</div>` +
+    /* la estimación de la factura del mes (D-369) */
+    bloqueFacturaTahona(mes) +
     /* el resumen, como una tabla de Excel (D-358) */
     `<h2 class="bloque">El resumen del mes` +
     `<small>pan · entradas · devoluciones · total</small></h2>` +
@@ -4703,6 +4713,56 @@ function mandarDesgloseTahona(mes){
 
 /* el texto del resumen, listo para verlo en la pantalla */
 /* la tabla del resumen: pan · entradas · devoluciones · total (D-358) */
+/* LA ESTIMACIÓN DE LA FACTURA DE LA TAHONA (D-369)
+   unidades netas del mes × precio de compra (sin IVA) + IVA 4 % + RE 0,5 % */
+function bloqueFacturaTahona(mes){
+  const p = mes.split("-").map(Number);
+  const dias = new Date(p[0], p[1], 0).getDate();
+  let filas = "", base = 0, hayDatos = false;
+  PANES_TAHONA_DOS.forEach(([k, nombre]) => {
+    let ent = 0, dev = 0;
+    for(let d = 1; d <= dias; d++){
+      const fecha = mes + "-" + String(d).padStart(2, "0");
+      const dia = (tahona || {})[fecha] || {};
+      const e = (dia.entrada || {})[k], v = (dia.devolucion || {})[k];
+      if(Number.isFinite(Number(e))) ent += Number(e);
+      if(Number.isFinite(Number(v))) dev += Number(v);
+    }
+    const ud = ent - dev;
+    const precio = PRECIOS_TAHONA[k] || 0;
+    const importe = ud * precio;
+    if(ud) hayDatos = true;
+    base += importe;
+    const corto = nombre.replace(" de Pan", "").replace(" Tahona", "");
+    filas += `<div class="res-cuatro-fila"><span>${corto}</span>` +
+      `<span>${ud}</span><span>${euros(precio)}</span>` +
+      `<span><b>${euros(importe)}</b></span></div>`;
+  });
+  const iva = base * IVA_TAHONA;
+  const re = base * RE_TAHONA;
+  const total = base + iva + re;
+  let html = `<h2 class="bloque">Estimación de la factura` +
+    `<small>precios de compra · IVA 4 % y recargo 0,5 %</small></h2>` +
+    `<div class="res-cuatro">` +
+    `<div class="res-cuatro-fila res-cuatro-cab"><span>Pan</span>` +
+    `<span>Unidades</span><span>Precio</span><span>Importe</span></div>` +
+    filas +
+    `<div class="res-cuatro-fila"><span>Base</span><span></span><span></span>` +
+    `<span><b>${euros(base)}</b></span></div>` +
+    `<div class="res-cuatro-fila"><span>IVA 4 %</span><span></span><span></span>` +
+    `<span>${euros(iva)}</span></div>` +
+    `<div class="res-cuatro-fila"><span>Recargo 0,5 %</span><span></span><span></span>` +
+    `<span>${euros(re)}</span></div>` +
+    `<div class="res-cuatro-fila res-cuatro-total"><span>Total factura</span>` +
+    `<span></span><span></span><span><b>${euros(total)}</b></span></div>` +
+    `</div>`;
+  if(!hayDatos){
+    html += `<div class="aviso-item">Este mes todavía no tiene pan apuntado: ` +
+      `la estimación saldría a cero.</div>`;
+  }
+  return html;
+}
+
 function tablaResumenTahona(mes){
   const p = mes.split("-").map(Number);
   const dias = new Date(p[0], p[1], 0).getDate();
