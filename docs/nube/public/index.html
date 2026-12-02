@@ -369,6 +369,18 @@
   .ventana .ventana-hasta{font-size:11px}
   .ventana.hecha{background:#EAF7EE; border-color:#BFE3CB}
   .ventana.hecha .v-nombre{color:#14532D; font-weight:800}
+  /* el botón y el resumen de «Para hoy» (D-361) */
+  .btn-para-hoy{width:100%; padding:12px; border-radius:12px; border:none; cursor:pointer;
+                background:#C62828; color:#fff; font-family:inherit; font-size:14.5px;
+                font-weight:800; box-shadow:0 4px 12px rgba(198,40,40,.25)}
+  .res-hoy-prov{margin-top:12px; font-size:12px; font-weight:800; color:#1F4A2E;
+                text-transform:uppercase; letter-spacing:.03em}
+  .res-hoy-fila{display:flex; align-items:center; justify-content:space-between;
+                padding:10px 4px; border-bottom:1px solid #F0EDE5; cursor:pointer}
+  .res-hoy-nom{font-size:14px}
+  .res-hoy-cant{font-size:16px; font-weight:800}
+  .res-hoy-cli{display:flex; justify-content:space-between; padding:6px 4px 6px 22px;
+               font-size:12.5px; color:#5A645E; border-bottom:1px dashed #F0EDE5}
   .res-cuatro{border:1px solid var(--borde); border-radius:12px; background:#fff;
               padding:6px 12px; margin:8px 0; font-size:13px}
   .res-cuatro-fila{display:grid; grid-template-columns:1.5fr 1fr 1fr 1fr; gap:6px;
@@ -783,6 +795,8 @@ let encargosFecha = [];   // los encargos: series con fecha
 let borradosEnc = [];     // la papelera: los encargos borrados (D-333)
 let ventanas = {};        // las cuatro ventanas del mes, con su día (D-359)
 let borradosVista = false;
+let encHoyVista = false;   /* el resumen de los encargos de hoy (D-361) */
+let encHoyAbierto = "";   /* qué línea del resumen está abierta */
 let agenda = [];          // los proveedores, con sus teléfonos
 let turnoTarea = "", tipoTarea = "extra";
 let copias = null, copiasCargando = false, copiasError = "";
@@ -2645,14 +2659,112 @@ async function recuperarEncargo(id){
   pinta();
 }
 
+/* LOS ENCARGOS DEL DÍA: los que llegan hoy y los que hay que pedir hoy (D-361) */
+function encargosDelDia(f){
+  f = fechaBuena(f);
+  const llegan = encargosParaRecibir(f);
+  const pedir = encargosParaPedir(f).filter(x => x.para === f);
+  return { llegan, pedir };
+}
+
+/* el resumen por proveedor y producto: «2 caseros» (D-361) */
+function resumenPanHoy(f){
+  const { llegan, pedir } = encargosDelDia(f);
+  const salida = {};
+  const meter = (e, fecha) => {
+    const prov = e.que || "Varios";
+    if(!salida[prov]) salida[prov] = {};
+    const prods = productosDeE(e);
+    const lista = prods.length ? prods : [{ nombre: e.t || "(sin nombre)", cantidad: 1 }];
+    for(const p of lista){
+      const n = String(p.nombre || "").trim();
+      if(!n) continue;
+      if(!salida[prov][n]) salida[prov][n] = { cantidad: 0, clientes: [] };
+      const c = Number(p.cantidad);
+      salida[prov][n].cantidad += Number.isFinite(c) ? c : 1;
+      salida[prov][n].clientes.push({
+        cliente: e.cliente || "—",
+        cantidad: Number.isFinite(c) ? c : 1,
+        estado: estadoEncargo(e, fecha).entregado ? "recogido"
+               : estadoEncargo(e, fecha).recibido ? "recibido" : "sin llegar",
+        id: e.id
+      });
+    }
+  };
+  llegan.forEach(e => meter(e, fechaBuena(f)));
+  pedir.forEach(x => meter(x.e, x.para));
+  return salida;
+}
+
+function pintaEncargosHoy(){
+  const f = fechaSel;
+  const r = resumenPanHoy(f);
+  const proveedores = Object.keys(r).sort();
+  let total = 0, lineas = 0;
+  proveedores.forEach(p => Object.keys(r[p]).forEach(n => {
+    total += r[p][n].cantidad; lineas++;
+  }));
+
+  let html = `<h2 class="bloque" id="enc-bloque">Para hoy · ${bonito(f)}` +
+    `<small>${lineas === 1 ? "1 producto" : lineas + " productos"} · ` +
+    `${total} ${total === 1 ? "unidad" : "unidades"}</small></h2>` +
+    `<div class="nueva-nota fila-tarea">` +
+    `<button class="btn-add-2" type="button" onclick="encHoyVista=false; pinta()">` +
+    `◀ Volver a encargos</button></div>`;
+
+  if(!proveedores.length){
+    return html + `<div class="lista"><div class="aviso-item">` +
+      `No hay nada encargado para hoy.</div></div>`;
+  }
+
+  html += `<div class="lista">`;
+  proveedores.forEach(prov => {
+    html += `<div class="res-hoy-prov">${escapaTexto(prov)}</div>`;
+    Object.keys(r[prov]).sort().forEach(nombre => {
+      const x = r[prov][nombre];
+      const clave = prov + "|" + nombre;
+      const abierto = encHoyAbierto === clave;
+      html += `<div class="res-hoy-fila" onclick="encHoyAbierto='${abierto ? "" : escapaTexto(clave)}'; pinta()">` +
+        `<span class="res-hoy-nom">${abierto ? "▾" : "▸"} ${escapaTexto(nombre)}</span>` +
+        `<span class="res-hoy-cant">${x.cantidad}</span></div>`;
+      if(abierto){
+        x.clientes.forEach(c => {
+          html += `<div class="res-hoy-cli"><span>${escapaTexto(c.cliente)}</span>` +
+            `<span>${c.cantidad} · ${c.estado}</span></div>`;
+        });
+      }
+    });
+  });
+  html += `</div>`;
+
+  /* el detalle, encargo a encargo */
+  const { llegan, pedir } = encargosDelDia(f);
+  if(llegan.length || pedir.length){
+    html += `<h2 class="bloque">El detalle<small>encargo a encargo</small></h2>` +
+      `<div class="enc-lista-cal">`;
+    llegan.forEach(e => { html += filaEncargoCal(e, f, "llega"); });
+    pedir.forEach(({ e, para }) => { html += filaEncargoCal(e, para, "pedir"); });
+    html += `</div>`;
+  }
+  return html;
+}
+
 function bloqueFormEncargo(){
   if(resumenEncargos) return pintaResumenEncargos() || "";
   if(borradosVista) return pintaBorradosEncargos();
+  if(encHoyVista) return pintaEncargosHoy();
   const lunes = proximoLunes();
   const d = encDesde || fechaSel || lunes;
   let html = `<h2 class="bloque" id="enc-bloque">Encargos<small>lo que hay que tener un día</small></h2>`;
   if(!formEncargo){
-    return html + `<div class="lista">
+    const hoyEnc = encargosDelDia(fechaSel);
+    const cuantosHoy = hoyEnc.llegan.length + hoyEnc.pedir.length;
+    const botonHoy = cuantosHoy
+      ? `<div class="nueva-nota fila-tarea">` +
+        `<button class="btn-para-hoy" type="button" onclick="encHoyVista=true; encHoyAbierto=''; pinta()">` +
+        `🔴 Para hoy · ${cuantosHoy} ${cuantosHoy === 1 ? "encargo" : "encargos"}</button></div>`
+      : "";
+    return html + `<div class="lista">` + botonHoy + `
       <div class="nueva-nota fila-tarea">
         <button class="btn-add-2" type="button" onclick="abrirEncargoProveedor('zuaza')">Zuaza</button>
         <button class="btn-add-2" type="button" onclick="abrirEncargoProveedor('tahona')">Tahona</button>
