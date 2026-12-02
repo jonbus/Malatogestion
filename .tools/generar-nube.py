@@ -576,6 +576,8 @@ HTML = """<!DOCTYPE html>
   .btn-para-hoy{width:100%; padding:12px; border-radius:12px; border:none; cursor:pointer;
                 background:#C62828; color:#fff; font-family:inherit; font-size:14.5px;
                 font-weight:800; box-shadow:0 4px 12px rgba(198,40,40,.25)}
+  .btn-para-hoy.todo{background:#1E7A3C; box-shadow:0 4px 12px rgba(30,122,60,.25)}
+  .enc-lista-hechos{opacity:.75}
   .res-hoy-prov{margin-top:12px; font-size:12px; font-weight:800; color:#1F4A2E;
                 text-transform:uppercase; letter-spacing:.03em}
   .res-hoy-fila{display:flex; align-items:center; justify-content:space-between;
@@ -2926,24 +2928,55 @@ function htmlResumenHoy(f){
   return html + `</div>`;
 }
 
-/* EL DETALLE de hoy: encargo a encargo, con sus botones */
+/* ¿está entregado este encargo en su fecha? */
+function encargoEntregado(e, fecha){
+  return !!estadoEncargo(e, fecha).entregado;
+}
+
+/* el estado de los encargos de hoy: cuántos hay y cuántos faltan por entregar */
+function estadoParaHoy(f){
+  const { llegan, pedir } = encargosDelDia(f);
+  const todos = llegan.map(e => ({ e: e, fecha: f }))
+    .concat(pedir.map(x => ({ e: x.e, fecha: x.para })));
+  const sin = todos.filter(x => !encargoEntregado(x.e, x.fecha));
+  return { todos: todos, sin: sin.length, cuantos: todos.length };
+}
+
+/* EL DETALLE de hoy: primero lo que falta, y lo ya entregado abajo (D-364) */
 function htmlDetalleHoy(f){
   const { llegan, pedir } = encargosDelDia(f);
   if(!llegan.length && !pedir.length) return "";
-  let html = `<div class="enc-lista-cal">`;
-  llegan.forEach(e => { html += filaEncargoCal(e, f, "llega"); });
-  pedir.forEach(({ e, para }) => { html += filaEncargoCal(e, para, "pedir"); });
-  return html + `</div>`;
+  const lista = llegan.map(e => ({ e: e, fecha: f, tipo: "llega" }))
+    .concat(pedir.map(x => ({ e: x.e, fecha: x.para, tipo: "pedir" })));
+  const faltan = lista.filter(x => !encargoEntregado(x.e, x.fecha));
+  const hechos = lista.filter(x => encargoEntregado(x.e, x.fecha));
+  let html = "";
+  if(faltan.length){
+    html += `<div class="enc-lista-cal">`;
+    faltan.forEach(x => { html += filaEncargoCal(x.e, x.fecha, x.tipo); });
+    html += `</div>`;
+  }
+  if(hechos.length){
+    html += `<h2 class="bloque">Entregados` +
+      `<small>${hechos.length} · abajo, para que no molesten</small></h2>` +
+      `<div class="enc-lista-cal enc-lista-hechos">`;
+    hechos.forEach(x => { html += filaEncargoCal(x.e, x.fecha, x.tipo); });
+    html += `</div>`;
+  }
+  return html;
 }
 
 /* el bloque de «Para hoy» en el menú: dos botones y lo que se elija (D-363) */
 function bloqueParaHoyMenu(){
-  const hoy = encargosDelDia(DIA);
-  const cuantos = hoy.llegan.length + hoy.pedir.length;
-  if(!cuantos) return "";
+  const st = estadoParaHoy(DIA);
+  if(!st.cuantos) return "";
+  const texto = st.sin === 0
+    ? "✓ Todo entregado"
+    : `🔴 Para hoy · ${st.sin} ${st.sin === 1 ? "pendiente" : "pendientes"}`;
+  const clase = st.sin === 0 ? "btn-para-hoy todo" : "btn-para-hoy";
   let html = `<div class="nueva-nota fila-tarea">` +
-    `<button class="btn-para-hoy" type="button" onclick="encHoyMenu = encHoyMenu ? '' : 'elegir'; pinta()">` +
-    `🔴 Para hoy · ${cuantos} ${cuantos === 1 ? "encargo" : "encargos"}</button></div>`;
+    `<button class="${clase}" type="button" onclick="encHoyMenu = encHoyMenu ? '' : 'elegir'; pinta()">` +
+    `${texto}</button></div>`;
   if(!encHoyMenu) return html;
   html += `<div class="nueva-nota fila-tarea">` +
     `<button class="btn-add-2${encHoyMenu === "resumen" ? " activo" : ""}" type="button" ` +
