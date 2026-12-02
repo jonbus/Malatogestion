@@ -1,0 +1,38 @@
+{
+  "co2": {
+    "pw": "42",
+    "numero": 2,
+    "puesto": "coordinacion",
+    "ini": "C.2"
+  },
+  "op2": {
+    "pw": "72",
+    "numero": 2,
+    "puesto": "tienda",
+    "ini": "S.A."
+  },
+  "op3": {
+    "pw": "33",
+    "numero": 3,
+    "puesto": "tienda",
+    "ini": "T.3"
+  },
+  "ge1": {
+    "pw": "",
+    "numero": 1,
+    "puesto": "gerencia",
+    "ini": "J"
+  },
+  "op1": {
+    "pw": "11",
+    "numero": 1,
+    "puesto": "tienda",
+    "ini": "T.1"
+  },
+  "co1": {
+    "pw": "41",
+    "numero": 1,
+    "puesto": "coordinacion",
+    "ini": "C.1"
+  }
+}

@@ -16,6 +16,7 @@ const nucleo = require('./netlify/functions/nucleo.js');
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const PUBLICO = path.join(AQUI, 'public');
+const EXTRAS = path.join(AQUI, 'extras'); /* EXTRA ASADOR */
 const DATOS = path.join(AQUI, '.datos');
 const FICHERO = path.join(DATOS, 'estado.json');
 const PUERTO = Number(process.argv[2] || 8099);
@@ -25,7 +26,39 @@ const COPIAS = path.resolve(process.env.COPIAS_DIR || path.join(os.homedir(), 'c
 const COOKIE_GERENCIA = 'malato_gerencia';
 /* la Jefa no vuelve a meter su clave en ese dispositivo en una semana (D-310) */
 const HORAS_GERENCIA = 168;
+const COOKIE_SESION = 'malato_sesion';
 const ID_COPIA = /^\d{4}-\d{2}-\d{2}_\d{6}$/;
+/* las claves de cada trabajador: .datos/claves.json (D-365) */
+const F_CLAVES = path.join(DATOS, 'claves.json');
+function leerClaves() {
+  try {
+    if (!fs.existsSync(F_CLAVES)) return {};
+    const d = JSON.parse(fs.readFileSync(F_CLAVES, 'utf8') || '{}');
+    return (d && typeof d === 'object') ? d : {};
+  } catch (e) { return {}; }
+}
+/* «s.a.» -> «SA» */
+function normIni(x) {
+  return String(x || '').toUpperCase().normalize('NFD').replace(/[^A-Z0-9]/g, '');
+}
+/* busca al trabajador por sus iniciales */
+function porIniciales(ini) {
+  const claves = leerClaves();
+  const buscado = normIni(ini);
+  if (!buscado) return null;
+  for (const id of Object.keys(claves)) {
+    const x = claves[id] || {};
+    if (normIni(x.ini) === buscado) return { id: id, ini: x.ini || '', pw: x.pw || '',
+                                              puesto: x.puesto, numero: x.numero };
+  }
+  return null;
+}
+function porId(id) {
+  const claves = leerClaves();
+  const x = claves[id];
+  if (!x) return null;
+  return { id: id, ini: x.ini || '', pw: x.pw || '', puesto: x.puesto, numero: x.numero };
+}
 
 if (!fs.existsSync(DATOS)) fs.mkdirSync(DATOS, { recursive: true });
 
@@ -76,6 +109,42 @@ function firmaGerencia(expira) {
 function crearTokenGerencia() {
   const expira = Date.now() + HORAS_GERENCIA * 60 * 60 * 1000;
   return `v1.${expira}.${firmaGerencia(expira)}`;
+}
+
+/* la sesión de un trabajador: id.expira.firma (vale una semana) */
+function firmaSesion(id, expira) {
+  return crypto.createHmac('sha256', pinGerencia || 'malato')
+    .update('malato-sesion-v1.' + id + '.' + expira)
+    .digest('base64url');
+}
+function tokenSesion(id) {
+  const expira = Date.now() + HORAS_GERENCIA * 60 * 60 * 1000;
+  return `${encodeURIComponent(id)}.${expira}.${firmaSesion(id, expira)}`;
+}
+function sesionValida(req) {
+  const token = leerCookie(req, COOKIE_SESION);
+  if (!token) return null;
+  const trozos = String(token).split('.');
+  if (trozos.length !== 3) return null;
+  const id = decodeURIComponent(trozos[0]);
+  const expira = Number(trozos[1]);
+  if (!id || !expira || expira <= Date.now()) return null;
+  const esperada = Buffer.from(firmaSesion(id, expira));
+  const dada = Buffer.from(trozos[2]);
+  if (esperada.length !== dada.length) return null;
+  if (!crypto.timingSafeEqual(esperada, dada)) return null;
+  const tr = porId(id);
+  if (!tr) return null;
+  return { id: tr.id, puesto: tr.puesto, numero: tr.numero, ini: tr.ini };
+}
+
+/* el cuerpo de un POST, leído aquí mismo (antes de pasar al núcleo) */
+function cuerpoDe(req) {
+  return new Promise((ok) => {
+    let t = '';
+    req.on('data', c => { t += c; });
+    req.on('end', () => ok(t));
+  });
 }
 
 function leerCookie(req, nombre) {
@@ -167,9 +236,40 @@ const TIPOS = {
 const servidor = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
 
-  /* Salir de la sesión de la Jefa: borra su cookie. */
+  /* Entrar con iniciales y contraseña (D-365). La Jefa, con su clave, en cualquiera. */
+  if (url.pathname === '/api/entrar' && req.method === 'POST') {
+    let c = {};
+    try { c = JSON.parse((await cuerpoDe(req)) || '{}'); } catch (e) { c = {}; }
+    const clave = String(c.clave || '').trim();
+    const tr = porIniciales(c.iniciales) || porId(String(c.id || '').trim());
+    if (!tr) {
+      return responderJson(res, 401, { ok: false, error: 'no existe ese trabajador' });
+    }
+    const pw = String(tr.pw || '');
+    const esJefa = !!pinGerencia && clave === String(pinGerencia);
+    if (!clave || (clave !== pw && !esJefa)) {
+      return responderJson(res, 401, { ok: false, error: 'contraseña incorrecta' });
+    }
+    res.setHeader('Set-Cookie',
+      `${COOKIE_SESION}=${encodeURIComponent(tokenSesion(tr.id))}; Path=/; ` +
+      `HttpOnly; SameSite=Lax; Max-Age=${HORAS_GERENCIA * 60 * 60}`);
+    return responderJson(res, 200, { ok: true, id: tr.id, puesto: tr.puesto,
+      numero: tr.numero, ini: tr.ini, jefa: esJefa });
+  }
+
+  /* ¿quién está dentro en este dispositivo? (la sesión de la semana) */
+  if (url.pathname === '/api/sesion' && req.method === 'GET') {
+    const s = sesionValida(req);
+    if (!s) return responderJson(res, 401, { ok: false });
+    return responderJson(res, 200, { ok: true, ...s });
+  }
+
+  /* Salir: se borra la sesión y, si la hay, la de la Jefa. */
   if (url.pathname === '/api/salir' && req.method === 'POST') {
-    res.setHeader('Set-Cookie', cookieGerencia(req, true));
+    res.setHeader('Set-Cookie', [
+      `${COOKIE_SESION}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`,
+      cookieGerencia(req, true)
+    ]);
     return responderJson(res, 200, { ok: true });
   }
 
@@ -209,39 +309,26 @@ const servidor = http.createServer(async (req, res) => {
   }
 
   /* Estadísticas del asador para la Jefa: proxy de solo lectura (clave de API). */
-  if (url.pathname === '/api/jefa/estadisticas' && req.method === 'GET') {
-    if (!gerenciaValida(req)) {
-      return responderJson(res, 401, { ok: false, error: 'no autorizado' });
-    }
+  /* EXTRA ASADOR PROXIES v2: solo lectura hacia el asador.
+     Autoriza la sesión de la Jefa o, para mantenimiento, ?clave=<MALATO_API_KEY>. */
+  if ((url.pathname === '/api/jefa/estadisticas' || url.pathname === '/api/jefa/compra') && req.method === 'GET') {
     const clave = String(process.env.MALATO_API_KEY || '').trim();
     if (!clave) return responderJson(res, 500, { ok: false, error: 'falta MALATO_API_KEY' });
+    const porClave = url.searchParams.get('clave') === clave;
+    if (!gerenciaValida(req) && !porClave) return responderJson(res, 401, { ok: false, error: 'no autorizado' });
+    const esCompra = url.pathname === '/api/jefa/compra';
+    const cabeceras = { headers: { 'X-Api-Key': clave } };
+    const destino = esCompra
+      ? 'http://localhost:8080/api/compra?date=' + encodeURIComponent(url.searchParams.get('date') || '')
+      : 'http://localhost:8080/api/comparativa/mensual';
     try {
-      const pide = (u) => fetch(u, { headers: { 'X-Api-Key': clave } });
-      const [rm, rh] = await Promise.all([
-        pide('http://localhost:8080/api/comparativa/mensual'),
-        pide('http://localhost:8080/api/comparativa/historica')
-      ]);
-      if (!rm.ok || !rh.ok) return responderJson(res, 502, { ok: false, error: 'el asador no respondió' });
-      const mensual = await rm.json();
-      const historica = await rh.json();
-      return responderJson(res, 200, { ok: true, datos: { mensual, historica } });
-    } catch (e) {
-      return responderJson(res, 502, { ok: false, error: 'no se pudo contactar con el asador' });
-    }
-  }
-
-  /* Propuesta de compra del asador para la Jefa: proxy de solo lectura. */
-  if (url.pathname === '/api/jefa/compra' && req.method === 'GET') {
-    if (!gerenciaValida(req)) return responderJson(res, 401, { ok: false, error: 'no autorizado' });
-    const clave = String(process.env.MALATO_API_KEY || '').trim();
-    if (!clave) return responderJson(res, 500, { ok: false, error: 'falta MALATO_API_KEY' });
-    const fecha = url.searchParams.get('date') || '';
-    try {
-      const r = await fetch('http://localhost:8080/api/compra?date=' + encodeURIComponent(fecha), {
-        headers: { 'X-Api-Key': clave }
-      });
+      const r = await fetch(destino, cabeceras);
       if (!r.ok) return responderJson(res, 502, { ok: false, error: 'el asador no respondió' });
-      return responderJson(res, 200, { ok: true, datos: await r.json() });
+      const datos = await r.json();
+      if (esCompra) return responderJson(res, 200, { ok: true, datos });
+      const rh = await fetch('http://localhost:8080/api/comparativa/historica', cabeceras);
+      const historica = rh.ok ? await rh.json() : null;
+      return responderJson(res, 200, { ok: true, datos: { mensual: datos, historica } });
     } catch (e) {
       return responderJson(res, 502, { ok: false, error: 'no se pudo contactar con el asador' });
     }
@@ -268,6 +355,14 @@ const servidor = http.createServer(async (req, res) => {
     return;
   }
 
+  /* EXTRA ASADOR: el panel vive en extras/, fuera de public/ */
+  if (url.pathname === '/extras/jefa-asador.js') {
+    const f = path.join(EXTRAS, 'jefa-asador.js');
+    if (!fs.existsSync(f)) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('no encontrado'); }
+    res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
+    return res.end(fs.readFileSync(f));
+  }
+
   let rel = url.pathname === '/' ? '/index.html' : url.pathname;
   const fich = path.join(PUBLICO, rel);
   if (!fich.startsWith(PUBLICO) || !fs.existsSync(fich) || fs.statSync(fich).isDirectory()) {
@@ -275,9 +370,17 @@ const servidor = http.createServer(async (req, res) => {
     res.end('no encontrado');
     return;
   }
-  res.writeHead(200, { 'Content-Type': TIPOS[path.extname(fich)] || 'application/octet-stream',
-                       'Cache-Control': 'no-store' });
-  res.end(fs.readFileSync(fich));
+  const tipo = TIPOS[path.extname(fich)] || 'application/octet-stream';
+  let salida = fs.readFileSync(fich);
+  /* EXTRA ASADOR: se inyecta el panel en el HTML servido (sin tocar index.html) */
+  if (path.extname(fich) === '.html') {
+    const html = salida.toString('utf8');
+    if (!html.includes('/extras/jefa-asador.js')) {
+      salida = Buffer.from(html.replace('</body>', '<script src="/extras/jefa-asador.js"></script></body>'), 'utf8');
+    }
+  }
+  res.writeHead(200, { 'Content-Type': tipo, 'Cache-Control': 'no-store' });
+  res.end(salida);
 });
 
 /* Escucha en TODAS las direcciones, no solo en 127.0.0.1.

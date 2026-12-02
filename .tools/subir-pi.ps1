@@ -69,6 +69,8 @@ mkdir -p "$B"
 cp -a "$D/netlify/functions/nucleo.js" "$B/nucleo.js"
 cp -a "$D/public/index.html" "$B/index.html"
 cp -a "$D/.datos/estado.json" "$D/.datos/estado-antes-$TS.json"
+# las contraseñas de los trabajadores también se guardan (D-365)
+cp -a "$D/.datos/claves.json" "$D/.datos/claves-antes-$TS.json" 2>/dev/null || true
 
 volver() {
   set +eu

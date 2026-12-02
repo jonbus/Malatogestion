@@ -1,3 +1,6 @@
+### Las contraseñas de los trabajadores (`claves.json`)
+
+En la Pi, **`/opt/malato-gestion/.datos/claves.json`**: una línea por trabajador con sus **iniciales**, su **contraseña**, su puesto y su número. **No está en git** (es un secreto). Si se pierde, se vuelve a escribir a mano y se reinicia `malato-gestion`. El despliegue guarda una copia en `.datos/claves-antes-<fecha>.json`.
 # Cómo rehacerlo todo desde cero
 
 ## Copia completa del 30 de noviembre de 2026 (la buena ahora)
