@@ -1088,7 +1088,6 @@ document.getElementById("btn-entrar").addEventListener("click", async ()=>{
   const aviso = document.getElementById("aviso-pin");
   const id = (selPuesto === "tienda" ? "op" : selPuesto === "gerencia" ? "ge" : "co") + selNumero;
   const clave = String((document.getElementById("clave-login") || {}).value || "").trim();
-  if(!clave){ aviso.textContent = "Escribe tu contraseña"; return; }
   aviso.textContent = "";
   try{
     const r = await fetch("api/entrar", {

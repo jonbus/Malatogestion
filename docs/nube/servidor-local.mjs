@@ -247,8 +247,11 @@ const servidor = http.createServer(async (req, res) => {
     }
     const pw = String(tr.pw || '');
     const esJefa = !!pinGerencia && clave === String(pinGerencia);
-    if (!clave || (clave !== pw && !esJefa)) {
-      return responderJson(res, 401, { ok: false, error: 'contraseña incorrecta' });
+    /* sin contraseña puesta todavía: se entra sin pedirla (D-368) */
+    const sinClave = !pw;
+    if (!sinClave && (clave !== pw && !esJefa)) {
+      return responderJson(res, 401, { ok: false,
+        error: clave ? 'contraseña incorrecta' : 'falta la contraseña' });
     }
     res.setHeader('Set-Cookie',
       `${COOKIE_SESION}=${encodeURIComponent(tokenSesion(tr.id))}; Path=/; ` +
