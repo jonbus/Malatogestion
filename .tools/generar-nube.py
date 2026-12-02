@@ -998,7 +998,7 @@ let encargosFecha = [];   // los encargos: series con fecha
 let borradosEnc = [];     // la papelera: los encargos borrados (D-333)
 let ventanas = {};        // las cuatro ventanas del mes, con su día (D-359)
 let borradosVista = false;
-let encHoyVista = false;   /* el resumen de los encargos de hoy (D-361) */
+let encHoyMenu = "";       /* «Para hoy» en el menú: elegir, resumen o detalle (D-363) */
 let encHoyAbierto = "";   /* qué línea del resumen está abierta */
 let agenda = [];          // los proveedores, con sus teléfonos
 let turnoTarea = "", tipoTarea = "extra";
@@ -2900,28 +2900,12 @@ function resumenPanHoy(f){
   return salida;
 }
 
-function pintaEncargosHoy(){
-  const f = fechaSel;
+/* EL RESUMEN del pan de hoy: por proveedor y producto, y al abrir, quién (D-361) */
+function htmlResumenHoy(f){
   const r = resumenPanHoy(f);
   const proveedores = Object.keys(r).sort();
-  let total = 0, lineas = 0;
-  proveedores.forEach(p => Object.keys(r[p]).forEach(n => {
-    total += r[p][n].cantidad; lineas++;
-  }));
-
-  let html = `<h2 class="bloque" id="enc-bloque">Para hoy · ${bonito(f)}` +
-    `<small>${lineas === 1 ? "1 producto" : lineas + " productos"} · ` +
-    `${total} ${total === 1 ? "unidad" : "unidades"}</small></h2>` +
-    `<div class="nueva-nota fila-tarea">` +
-    `<button class="btn-add-2" type="button" onclick="encHoyVista=false; pinta()">` +
-    `◀ Volver a encargos</button></div>`;
-
-  if(!proveedores.length){
-    return html + `<div class="lista"><div class="aviso-item">` +
-      `No hay nada encargado para hoy.</div></div>`;
-  }
-
-  html += `<div class="lista">`;
+  if(!proveedores.length) return "";
+  let html = `<div class="lista">`;
   proveedores.forEach(prov => {
     html += `<div class="res-hoy-prov">${escapaTexto(prov)}</div>`;
     Object.keys(r[prov]).sort().forEach(nombre => {
@@ -2939,16 +2923,40 @@ function pintaEncargosHoy(){
       }
     });
   });
-  html += `</div>`;
+  return html + `</div>`;
+}
 
-  /* el detalle, encargo a encargo */
+/* EL DETALLE de hoy: encargo a encargo, con sus botones */
+function htmlDetalleHoy(f){
   const { llegan, pedir } = encargosDelDia(f);
-  if(llegan.length || pedir.length){
-    html += `<h2 class="bloque">El detalle<small>encargo a encargo</small></h2>` +
-      `<div class="enc-lista-cal">`;
-    llegan.forEach(e => { html += filaEncargoCal(e, f, "llega"); });
-    pedir.forEach(({ e, para }) => { html += filaEncargoCal(e, para, "pedir"); });
-    html += `</div>`;
+  if(!llegan.length && !pedir.length) return "";
+  let html = `<div class="enc-lista-cal">`;
+  llegan.forEach(e => { html += filaEncargoCal(e, f, "llega"); });
+  pedir.forEach(({ e, para }) => { html += filaEncargoCal(e, para, "pedir"); });
+  return html + `</div>`;
+}
+
+/* el bloque de «Para hoy» en el menú: dos botones y lo que se elija (D-363) */
+function bloqueParaHoyMenu(){
+  const hoy = encargosDelDia(DIA);
+  const cuantos = hoy.llegan.length + hoy.pedir.length;
+  if(!cuantos) return "";
+  let html = `<div class="nueva-nota fila-tarea">` +
+    `<button class="btn-para-hoy" type="button" onclick="encHoyMenu = encHoyMenu ? '' : 'elegir'; pinta()">` +
+    `🔴 Para hoy · ${cuantos} ${cuantos === 1 ? "encargo" : "encargos"}</button></div>`;
+  if(!encHoyMenu) return html;
+  html += `<div class="nueva-nota fila-tarea">` +
+    `<button class="btn-add-2${encHoyMenu === "resumen" ? " activo" : ""}" type="button" ` +
+    `onclick="encHoyMenu='resumen'; pinta()">📋 Resumen</button>` +
+    `<button class="btn-add-2${encHoyMenu === "detalle" ? " activo" : ""}" type="button" ` +
+    `onclick="encHoyMenu='detalle'; pinta()">📄 Detalle</button></div>`;
+  if(encHoyMenu === "resumen"){
+    html += `<h2 class="bloque">El resumen de hoy` +
+      `<small>por proveedor y producto</small></h2>` + htmlResumenHoy(DIA);
+  }
+  if(encHoyMenu === "detalle"){
+    html += `<h2 class="bloque">El detalle de hoy` +
+      `<small>encargo a encargo</small></h2>` + htmlDetalleHoy(DIA);
   }
   return html;
 }
@@ -2956,7 +2964,6 @@ function pintaEncargosHoy(){
 function bloqueFormEncargo(){
   if(resumenEncargos) return pintaResumenEncargos() || "";
   if(borradosVista) return pintaBorradosEncargos();
-  if(encHoyVista) return pintaEncargosHoy();
   const lunes = proximoLunes();
   const d = encDesde || fechaSel || lunes;
   let html = `<h2 class="bloque" id="enc-bloque">Encargos<small>lo que hay que tener un día</small></h2>`;
@@ -6582,26 +6589,10 @@ function bandaPrestado(){
     </div>` + botonesDia();
 }
 
-/* del menú al resumen del pan de hoy (D-362) */
-function verParaHoy(){
-  encHoyAbierto = "";
-  encHoyVista = true;
-  abrirSeccion("calendario");
-  calBloque = "encargos";
-  pinta();
-  guardaVista();
-}
-
 function pintaMenu(){
   const c = document.getElementById("cuerpo");
-  /* lo primero del menú: si hay algo para hoy, el botón rojo (D-362) */
-  const hoyEnc = encargosDelDia(DIA);
-  const cuantosHoy = hoyEnc.llegan.length + hoyEnc.pedir.length;
-  let html = cuantosHoy
-    ? `<div class="nueva-nota fila-tarea">` +
-      `<button class="btn-para-hoy" type="button" onclick="verParaHoy()">` +
-      `🔴 Para hoy · ${cuantosHoy} ${cuantosHoy === 1 ? "encargo" : "encargos"}</button></div>`
-    : "";
+  /* lo primero del menú: «Para hoy», con resumen y detalle (D-363) */
+  let html = bloqueParaHoyMenu();
   /* los avisos, siempre arriba (D-284) */
   html += panelPlantilla() + panelCascada() + panelEdicion() +
     bloqueEncargosAviso(true) + avisoExtras() + bloqueArreglar();
