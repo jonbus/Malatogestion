@@ -2320,9 +2320,23 @@ async function anadirArreglo(){
 /* ---------------------------------------------------------- ENCARGOS
    Algo que hay que TENER un día. Si hay que pedirlo antes, aparece un aviso
    el día que toca pedirlo. Se guarda la serie; las fechas se deducen. */
+/* el domingo de la semana de una fecha (lunes = 0) */
+function finDeLaSemana(f){
+  const p = String(f).split("-").map(Number);
+  const d = new Date(p[0], p[1] - 1, p[2]);
+  const w = (d.getDay() + 6) % 7;
+  d.setDate(d.getDate() + (6 - w));
+  return d.toLocaleDateString("en-CA");
+}
+
 function esDiaDeEntrega(e, f){
   f = fechaBuena(f);
-  if(f < e.desde || f > (e.hasta || e.desde)) return false;
+  /* un encargo SEMANAL dura hasta el domingo de esa semana, aunque el fin
+     se guardara igual que el principio (D-382) */
+  const finSemana = (e.tipo === "semana" && !(e.hasta && String(e.hasta) > String(e.desde)))
+    ? finDeLaSemana(e.desde) : null;
+  const fin = finSemana || e.hasta || e.desde;
+  if(f < e.desde || f > fin) return false;
   if(e.tipo === "dia") return f === e.desde;
   if(e.tipo === "semana"){
     const p = f.split("-").map(Number);
@@ -3266,7 +3280,10 @@ function quitarLineaEnc(i){
 async function guardarEncargo(){
   const tipo = valorDe("enc-tipo", encTipo) || "dia";
   const d = valorDe("enc-desde", encDesde) || fechaSel;
-  const hasta = valorDe("enc-hasta", encHasta) || d;
+  const hastaPedida = valorDe("enc-hasta", encHasta) || "";
+  /* si es semanal y no se pone fin, llega hasta el domingo (D-382) */
+  const hasta = (tipo === "semana" && (!hastaPedida || hastaPedida <= d))
+    ? finDeLaSemana(d) : (hastaPedida || d);
   /* si es de un proveedor, «qué es» guarda el nombre del proveedor y los
      productos van en su lista: uno o varios, cada uno con su cantidad.
      Un encargo con tres productos es UN encargo, no tres. */
