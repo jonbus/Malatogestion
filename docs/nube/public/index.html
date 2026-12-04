@@ -2227,9 +2227,15 @@ function filaEncargoCal(e, f, tipo){
   if(porQuien) chip += " · " + porQuien;
 
   let botones = "";
-  if(tipo === "pedir" && !est.pedido){
-    botones += `<button class="btn-add-2" type="button" ` +
-      `onclick="marcarEncargo('${e.id}','pedido','${f}')">Pedido hecho</button>`;
+  /* cada marca se puede quitar: se da sin querer y hay que poder volver (D-383) */
+  if(tipo === "pedir"){
+    if(!est.pedido){
+      botones += `<button class="btn-add-2" type="button" ` +
+        `onclick="marcarEncargo('${e.id}','pedido','${f}')">Pedido hecho</button>`;
+    } else {
+      botones += `<button class="btn-add-2" type="button" ` +
+        `onclick="marcarEncargo('${e.id}','pedido','${f}', false)">↩ Sin pedir</button>`;
+    }
   }
   if(tipo === "llega"){
     if(!est.recibido){
@@ -2237,7 +2243,12 @@ function filaEncargoCal(e, f, tipo){
         `onclick="marcarEncargo('${e.id}','recibido','${f}')">Recibido</button>`;
     } else if(!est.entregado){
       botones += `<button class="btn-add" type="button" ` +
-        `onclick="marcarEncargo('${e.id}','entregado','${f}')">Entregado</button>`;
+        `onclick="marcarEncargo('${e.id}','entregado','${f}')">Entregado</button>` +
+        `<button class="btn-add-2" type="button" ` +
+        `onclick="marcarEncargo('${e.id}','recibido','${f}', false)">↩ Sin recibir</button>`;
+    } else {
+      botones += `<button class="btn-add-2" type="button" ` +
+        `onclick="marcarEncargo('${e.id}','entregado','${f}', false)">↩ Sin entregar</button>`;
     }
   }
   botones += `<button class="btn-add-2" type="button" ` +
