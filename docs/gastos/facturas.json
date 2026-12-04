@@ -1,0 +1,44 @@
+{
+ "facturas": [
+  {
+   "id": "2026-11-17-gas",
+   "clase": "gas",
+   "proveedor": "Eni Plenitude Iberia, SL",
+   "factura": "G26ES-00490984",
+   "fechaFactura": "2026-11-20",
+   "fechaCargo": "2026-11-27",
+   "periodo": { "desde": "2026-09-19", "hasta": "2026-11-17", "dias": 60 },
+   "peaje": "RL02",
+   "lecturas": {
+    "anterior": { "fecha": "2026-09-18", "valor": 10990, "unidad": "m3" },
+    "actual": { "fecha": "2026-11-17", "valor": 11131, "unidad": "m3" }
+   },
+   "consumo": { "m3": 141, "kwh": 1663.94, "factor": 11.8009929 },
+   "importes": {
+    "terminoFijo": 23.58,
+    "energia": 205.24,
+    "costeEnergia": 183.32,
+    "peajeAcceso": 21.92,
+    "impuestoHidrocarburos": 3.89,
+    "alquilerEquipo": 1.14,
+    "cuotaGts": 0.44,
+    "tasaCnmc": 0.05,
+    "gestion": 7.89,
+    "baseImponible": 242.23,
+    "total": 293.10
+   },
+   "iva": { "tipo": 0.21, "importe": 50.87 },
+   "tramos": [
+    { "desde": "2026-09-19", "hasta": "2026-09-30", "kwh": 330.0, "precioEnergia": 0.099734, "importeEnergia": 32.91, "precioPeaje": 0.013172, "importePeaje": 4.35 },
+    { "desde": "2026-10-01", "hasta": "2026-11-17", "kwh": 1334.0, "precioEnergia": 0.112751, "importeEnergia": 150.41, "precioPeaje": 0.013172, "importePeaje": 17.57 }
+   ],
+   "terminoFijoDia": 0.393022,
+   "alquilerDia": 0.019,
+   "medioDiario": 0.37,
+   "medioDiario14Meses": 0.39,
+   "consumoAnualKwh": 10764.38,
+   "fichero": "Plenitude.pdf",
+   "apuntada": "2026-12-04"
+  }
+ ]
+}
