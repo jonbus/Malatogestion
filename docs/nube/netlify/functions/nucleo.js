@@ -723,6 +723,36 @@ function crearManejador(opciones) {
                                     borrados: podado.borrados } };
     }
 
+    /* -------- añadir un contacto a la agenda de llamadas (D-385) */
+    if (ruta.endsWith('/contacto') && metodo === 'POST') {
+      const c = cuerpo || {};
+      const nombre = String(c.nombre || '').trim().slice(0, 80);
+      const persona = String(c.persona || '').trim().slice(0, 60);
+      const tel = String(c.telefono || '').replace(/[^0-9]/g, '').slice(0, 15);
+      if (!nombre) {
+        return { status: 400, body: { ok: false, error: 'falta el nombre' } };
+      }
+      const estado = await leer();
+      estado.proveedores = Array.isArray(estado.proveedores) ? estado.proveedores : [];
+      let prov = estado.proveedores.find(p =>
+        String(p.n || '').toUpperCase() === nombre.toUpperCase());
+      if (!prov) {
+        prov = { n: nombre, cs: [] };
+        estado.proveedores.push(prov);
+        estado.proveedores.sort((x, y) => String(x.n || '')
+          .localeCompare(String(y.n || ''), 'es'));
+      }
+      prov.cs = Array.isArray(prov.cs) ? prov.cs : [];
+      if (tel) {
+        const ya = prov.cs.find(x => String(x.t || '') === tel);
+        if (ya) { if (persona) ya.p = persona; }
+        else prov.cs.push({ p: persona, t: tel });
+      }
+      const podado = podar(estado, zona);
+      await escribir(podado);
+      return { status: 200, body: { ok: true, proveedores: podado.proveedores } };
+    }
+
     /* -------- las cuatro ventanas del mes: tickearlas (D-359) */
     if (ruta.endsWith('/ventana') && metodo === 'POST') {
       const c = cuerpo || {};

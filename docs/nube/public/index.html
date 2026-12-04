@@ -820,6 +820,8 @@ let INICIALES = {};       // cómo se llama cada uno: op2 -> S.A. (D-367)
 let borradosVista = false;
 let encHoyMenu = "";       /* «Para hoy» en el menú: elegir, resumen o detalle (D-363) */
 let encHoyFecha = "";      /* el día que se mira en «Para hoy» ("" = hoy) (D-381) */
+let llamNuevoAbierto = false;   /* el formulario de contacto nuevo (D-385) */
+let llamNuevoNombre = "", llamNuevoPersona = "", llamNuevoTel = "";
 let apBloque = "";        /* qué bloque de la apertura está abierto (D-372) */
 let encHoyAbierto = "";   /* qué línea del resumen está abierta */
 let agenda = [];          // los proveedores, con sus teléfonos
@@ -5473,6 +5475,26 @@ function bloqueLlamada(){
       `＋ No está en la agenda</button></div>`;
   }
 
+  /* AÑADIR UN CONTACTO NUEVO a la agenda, sin necesidad de llamar (D-385) */
+  if(!llamNuevoAbierto){
+    html += `<div class="nueva-nota">` +
+      `<button class="btn-add-2" type="button" onclick="llamNuevoAbierto=true; pinta()">` +
+      `＋ Añadir contacto nuevo a la agenda</button></div>`;
+  } else {
+    html += `<div class="nueva-nota">` +
+      `<input type="text" id="ll-nuevo-nombre" maxlength="80" placeholder="Nombre (empresa)" ` +
+      `oninput="llamNuevoNombre=this.value" value="${llamNuevoNombre}">` +
+      `<input type="text" id="ll-nuevo-persona" maxlength="60" placeholder="Persona (si se sabe)" ` +
+      `oninput="llamNuevoPersona=this.value" value="${llamNuevoPersona}">` +
+      `</div><div class="nueva-nota">` +
+      `<input type="tel" id="ll-nuevo-tel" maxlength="15" placeholder="Teléfono" ` +
+      `oninput="llamNuevoTel=this.value" value="${llamNuevoTel}">` +
+      `<button class="btn-add" type="button" onclick="guardarContactoNuevo()">Guardar</button>` +
+      `<button class="btn-add-2" type="button" onclick="llamNuevoAbierto=false; pinta()">Cancelar</button>` +
+      `</div>`;
+    saltarAlCampo("#ll-nuevo-nombre");
+  }
+
   /* la respuesta NO va aquí: sale al tachar la llamada (D-341) */
   html += `<div class="nueva-nota">` +
     `<select id="ll-tipo" onchange="llamTipo=this.value">` +
@@ -5509,6 +5531,28 @@ function bloqueLlamada(){
 }
 
 /* una llamada: lo que es, el botón de llamar, y —al tacharla— su respuesta */
+/* guardar un contacto nuevo en la agenda (D-385) */
+async function guardarContactoNuevo(){
+  const nombre = String(llamNuevoNombre || "").trim();
+  if(!nombre){ ponerSync("error", "Escribe el nombre"); return; }
+  ponerSync("trabajando", "Guardando el contacto…");
+  try{
+    const r = await fetch("/api/contacto", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ nombre: nombre, persona: llamNuevoPersona,
+                             telefono: llamNuevoTel, quien: quien.id })
+    });
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.error || ("HTTP " + r.status));
+    proveedores = d.proveedores || proveedores;
+    llamNuevoAbierto = false; llamNuevoNombre = ""; llamNuevoPersona = ""; llamNuevoTel = "";
+    ponerSync("ok", "Contacto guardado en la agenda");
+  }catch(e){
+    ponerSync("error", "No se pudo guardar: " + e.message);
+  }
+  pinta();
+}
+
 function elegirContacto(v){
   const trozos = String(v).split("-");
   llamProv = trozos[0];
