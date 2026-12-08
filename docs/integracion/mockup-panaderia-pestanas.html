@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boceto · pestañas Zuaza / Tahona / Varios</title>
+<style>
+  :root {
+    --teal: #2f8f83;
+    --teal-dark: #227d72;
+    --teal-soft: #e9f5f3;
+    --bg: #f4f5f6;
+    --card: #ffffff;
+    --border: #e2e4e7;
+    --text: #222222;
+    --muted: #7a7f87;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    padding: 30px;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.45 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  .app { max-width: 800px; margin: 0 auto; }
+  .top { display: flex; align-items: center; gap: 18px; margin-bottom: 14px; padding: 0 4px; }
+  .brand { font-weight: 800; letter-spacing: .12em; color: var(--teal-dark); font-size: 13px; }
+  .tabs { display: flex; gap: 6px; }
+  .tab {
+    border: 1px solid var(--border); background: #fff; color: var(--muted);
+    border-radius: 9px; padding: 8px 13px; font: inherit; font-weight: 600;
+  }
+  .tab.active { background: var(--teal); border-color: var(--teal); color: #fff; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    box-shadow: 0 4px 16px rgba(0,0,0,.05); overflow: hidden;
+  }
+  .card-head {
+    padding: 22px 24px 16px; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; gap: 16px; align-items: flex-start;
+  }
+  h1 { margin: 0; font-size: 22px; letter-spacing: -.02em; }
+  .sub { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+  .badge {
+    font-size: 11px; font-weight: 700; color: var(--teal-dark);
+    background: var(--teal-soft); border: 1px solid #cce8e3;
+    padding: 4px 8px; border-radius: 99px; white-space: nowrap;
+  }
+  .body { padding: 18px 24px 22px; }
+  .date { display: flex; gap: 12px; align-items: end; margin-bottom: 16px; flex-wrap: wrap; }
+  .date > div { flex: 1 1 260px; }
+  label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+  .input {
+    border: 1px solid var(--border); background: #fff; border-radius: 10px;
+    padding: 12px 13px; font-size: 14px; min-height: 44px;
+  }
+  /* pestañas de panadería */
+  .ptabs {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    background: #eef1f0; padding: 5px; border-radius: 12px; margin-bottom: 16px;
+  }
+  .ptab {
+    border: 0; background: transparent; color: var(--muted);
+    border-radius: 8px; padding: 10px 8px; font: inherit; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+    cursor: default; position: relative;
+  }
+  .ptab .n {
+    font-size: 10.5px; font-weight: 700; color: #8b9490;
+    background: #fff; border: 1px solid var(--border); border-radius: 99px;
+    min-width: 19px; padding: 1px 5px;
+  }
+  .ptab.active {
+    background: #fff; color: var(--teal-dark);
+    box-shadow: 0 1px 3px rgba(0,0,0,.10);
+  }
+  .ptab.active .n { color: var(--teal-dark); border-color: #cce8e3; }
+  .ptab .dot {
+    width: 6px; height: 6px; border-radius: 99px; background: var(--teal);
+    position: absolute; top: 8px; right: 10px;
+  }
+  .group {
+    border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+  }
+  .group-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 11px 14px; background: #f7f9f8; border-bottom: 1px solid #edf0ef;
+  }
+  .group-title { display: flex; align-items: baseline; gap: 8px; }
+  .group-title b { color: var(--teal-dark); font-size: 12px; letter-spacing: .14em; }
+  .group-title span { color: var(--muted); font-size: 11.5px; }
+  .group-total { color: var(--teal-dark); font-size: 12px; font-weight: 700; }
+  .pan-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 10px 14px; border-top: 1px solid #f2f4f3; min-height: 46px;
+  }
+  .pan-row:first-of-type { border-top: none; }
+  .pan-row.on { background: #f4fbf9; }
+  .pan-name { font-size: 14px; }
+  .pan-price { color: var(--muted); font-size: 12.5px; margin-left: 7px; font-variant-numeric: tabular-nums; }
+  .stepper {
+    display: inline-flex; align-items: center; border: 1px solid var(--border);
+    border-radius: 8px; overflow: hidden; height: 34px; background: #fff;
+  }
+  .stepper button {
+    width: 31px; height: 32px; border: 0; background: #fff; color: var(--teal-dark);
+    font-size: 17px; cursor: default;
+  }
+  .stepper span { min-width: 30px; text-align: center; font-weight: 700; font-size: 13px; }
+  .on .stepper { border-color: #b9ddd6; }
+  .summary {
+    margin-top: 18px; padding: 14px 16px; border-radius: 12px;
+    background: var(--teal-dark); color: #fff;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .summary b { font-size: 18px; }
+  .summary span { opacity: .82; font-size: 12.5px; }
+  .summary .btn {
+    background: #fff; color: var(--teal-dark); border: 0; border-radius: 9px;
+    padding: 10px 16px; font: inherit; font-weight: 800;
+  }
+  .foot { color: var(--muted); font-size: 12px; margin-top: 12px; }
+  .foot b { color: var(--teal-dark); }
+  .note {
+    margin-top: 14px; padding: 12px 14px; border-radius: 10px;
+    background: #fff; border: 1px solid var(--border); color: var(--muted); font-size: 12px;
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <div class="top">
+      <div class="brand">MALATO</div>
+      <div class="tabs">
+        <button class="tab active">Nuevo pedido</button>
+        <button class="tab">🥖 Panadería</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h1>Panadería</h1>
+          <p class="sub">Reserva para el fin de semana · elige el proveedor</p>
+        </div>
+        <span class="badge">Boceto C · pestañas</span>
+      </div>
+
+      <div class="body">
+        <div class="date">
+          <div>
+            <label>Fecha de recogida</label>
+            <div class="input">Sábado, 12 de diciembre</div>
+          </div>
+          <div style="flex:0 1 180px;color:var(--muted);font-size:12px;padding-bottom:13px">
+            Se reservan por unidad.
+          </div>
+        </div>
+
+        <div class="ptabs" role="tablist" aria-label="Proveedor de pan">
+          <button class="ptab active" data-g="zuaza" role="tab" aria-selected="true">
+            Zuaza <span class="n">6</span><span class="dot"></span>
+          </button>
+          <button class="ptab" data-g="tahona" role="tab" aria-selected="false">
+            Tahona <span class="n">6</span><span class="dot"></span>
+          </button>
+          <button class="ptab" data-g="varios" role="tab" aria-selected="false">
+            Varios <span class="n">3</span>
+          </button>
+        </div>
+
+        <div class="group">
+          <div class="group-head">
+            <div class="group-title"><b id="g-nombre">ZUAZA</b><span id="g-tipos">6 tipos</span></div>
+            <span class="group-total" id="g-total">9,45 €</span>
+          </div>
+          <div id="g-lista"></div>
+        </div>
+
+        <div class="summary">
+          <span><b id="s-panes">4 panes</b><br><span id="s-detalle">3 unidades de Zuaza · 1 de Tahona</span></span>
+          <span><b id="s-total">11,30 €</b></span>
+          <button class="btn">Añadir a la reserva</button>
+        </div>
+
+        <p class="foot">Al cambiar de pestaña <b>no se pierden las cantidades</b>: el total sigue abajo.</p>
+      </div>
+    </div>
+
+    <div class="note">
+      <b>Boceto C:</b> tres pestañas en la cabecera. Cada una enseña solo sus panes, sin repetir “Zuaza” ni “Tahona” en los nombres.
+    </div>
+  </div>
+
+  <script>
+    const GRUPOS = {
+      zuaza: {
+        nombre: "ZUAZA",
+        items: [
+          ["Casero", 3.65, 2],
+          ["Barra Casera", 2.15, 1],
+          ["Pasas/Nueces", 4.65, 0],
+          ["Cereales", 3.85, 0],
+          ["Maíz", 3.85, 0],
+          ["Integral", 3.15, 0]
+        ]
+      },
+      tahona: {
+        nombre: "TAHONA",
+        items: [
+          ["Barra", 1.50, 0],
+          ["Mediterránea", 1.50, 0],
+          ["Premiere", 1.45, 0],
+          ["Baguette", 1.25, 0],
+          ["Txapata Leña", 1.60, 0],
+          ["Txapata", 1.85, 1]
+        ]
+      },
+      varios: {
+        nombre: "VARIOS",
+        items: [
+          ["Trainera Cereales", 1.95, 0],
+          ["Trainera Maíz", 1.95, 0],
+          ["Hogaza Trigo Sartaceno", 2.95, 0]
+        ]
+      }
+    };
+
+    const eur = (n) => n.toFixed(2).replace(".", ",") + " €";
+    const qty = (g) => g.items.reduce((s, x) => s + x[2], 0);
+    const total = (g) => g.items.reduce((s, x) => s + x[1] * x[2], 0);
+
+    function pintar(gKey) {
+      const g = GRUPOS[gKey];
+      document.querySelectorAll(".ptab").forEach((b) => {
+        const on = b.dataset.g === gKey;
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-selected", on ? "true" : "false");
+      });
+      document.getElementById("g-nombre").textContent = g.nombre;
+      document.getElementById("g-tipos").textContent = g.items.length + " tipos";
+      document.getElementById("g-total").textContent = eur(total(g));
+      document.getElementById("g-lista").innerHTML = g.items.map(([n, p, q]) =>
+        `<div class="pan-row ${q ? "on" : ""}">
+          <span><span class="pan-name">${n}</span><span class="pan-price">${eur(p)}</span></span>
+          <span class="stepper"><button>−</button><span>${q}</span><button>+</button></span>
+        </div>`).join("");
+
+      const unidades = Object.values(GRUPOS).reduce((s, x) => s + qty(x), 0);
+      const dinero = Object.values(GRUPOS).reduce((s, x) => s + total(x), 0);
+      const detalle = Object.values(GRUPOS)
+        .filter((x) => qty(x) > 0)
+        .map((x) => `${qty(x)} de ${x.nombre.charAt(0) + x.nombre.slice(1).toLowerCase()}`)
+        .join(" · ");
+      document.getElementById("s-panes").textContent = unidades + (unidades === 1 ? " pan" : " panes");
+      document.getElementById("s-detalle").textContent = detalle || "Sin panes todavía";
+      document.getElementById("s-total").textContent = eur(dinero);
+    }
+
+    document.querySelectorAll(".ptab").forEach((b) => {
+      b.addEventListener("click", () => { location.hash = b.dataset.g; });
+    });
+    window.addEventListener("hashchange", () => pintar(location.hash.slice(1) || "zuaza"));
+    pintar(location.hash.slice(1) || "zuaza");
+  </script>
+</body>
+</html>

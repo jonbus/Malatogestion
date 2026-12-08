@@ -39,3 +39,10 @@ desktop.ini
 # --- el estado de las herramientas ---
 .wrangler/
 .vercel/
+
+# --- privado: tablas de claves y documentos con contraseñas ---
+docs/privado/
+
+# --- Python temporal ---
+__pycache__/
+*.pyc

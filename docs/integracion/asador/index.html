@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MALATO · Recepción de pedidos</title>
+  <link rel="stylesheet" href="styles.css?v=123">
+</head>
+<body>
+  <div id="debug-error" style="display:none;background:#b91c1c;color:#fff;padding:8px 14px;font-size:14px;position:sticky;top:0;z-index:200;"></div>
+  <header class="topbar">
+    <div class="brand" id="brand-admin" role="button" tabindex="0">
+      <img src="/logo.svg" alt="MALATO" class="logo" id="logo-admin">
+      <div>
+        <h1>MALATO</h1>
+        <span class="tagline">gestión de pedidos telefónicos</span>
+      </div>
+    </div>
+    <nav class="tabs">
+      <button class="tab active" data-view="pedido">Nuevo pedido</button>
+      <button class="tab" data-view="cobro">💶 Cobro</button>
+      <button class="tab" data-view="kitchen">👨‍🍳 Cocina</button>
+      <button class="tab" data-view="panaderia">🥖 Panadería</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ====== NUEVO PEDIDO ====== -->
+    <section id="view-pedido" class="view active">
+      <h2>Nuevo pedido</h2>
+      <div id="pedido-closed" class="notice warn hidden">
+        No hay jornada abierta para hoy. Ve a <strong>Administración</strong> e inicia el stock del día.
+      </div>
+
+      <div id="pedido-form" class="card hidden">
+        <div class="form-grid">
+          <label>Fecha de recogida
+            <div class="date-picker">
+              <button type="button" id="pickup-date-btn" class="date-btn">Elegir fecha</button>
+              <input type="hidden" id="f-pickup-date">
+              <div id="date-popup" class="date-popup hidden">
+                <div class="date-head">
+                  <button type="button" id="date-prev" class="date-nav">‹</button>
+                  <span id="date-month"></span>
+                  <button type="button" id="date-next" class="date-nav">›</button>
+                </div>
+                <div class="date-weekdays"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+                <div id="date-grid" class="date-grid"></div>
+              </div>
+            </div>
+          </label>
+        </div>
+        <p class="muted" id="pedido-date-hint">Al elegir la fecha se muestran el stock y las recogidas por tramo de ese día.</p>
+        <!-- Sub-pestañas del pedido: Asador (visible) y Panadería (oculta) -->
+        <div class="cat-tabs" id="pedido-cat-tabs">
+          <button class="cat-tab active" data-ptab="asador">🔥 Asador</button>
+          <button class="cat-tab" data-ptab="panaderia">🍞 Panadería</button>
+        </div>
+
+        <div id="ptab-asador">
+          <table class="products">
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th class="num nowrap">Precio</th>
+                <th class="num">Disponible</th>
+                <th class="num">Cantidad</th>
+                <th class="num nowrap">Subtotal</th>
+              </tr>
+            </thead>
+            <tbody id="product-rows"></tbody>
+          </table>
+        </div>
+
+        <div id="ptab-panaderia" class="hidden">
+          <p class="muted">Reserva los panes que quieras. Cambia de pestaña para ver cada proveedor; las cantidades no se pierden.</p>
+          <div class="pan-tabs" id="pan-tabs" role="tablist" aria-label="Proveedor de pan"></div>
+          <div id="pan-grupo" class="pan-grupo"></div>
+          <div id="pan-draft" class="pan-draft hidden">
+            <span><b id="pan-draft-count">0 panes</b><br><span id="pan-draft-detail"></span></span>
+            <span id="pan-draft-total">0,00 €</span>
+            <button id="btn-pan-add" class="btn primary">Añadir a la reserva</button>
+          </div>
+          <div id="pan-lines" class="pan-lines"></div>
+        </div>
+
+        <div class="totals">
+          <div class="totals-detail">
+            <div class="t-row">
+              <span class="t-desc"><span class="t-cat">Asador</span> <span class="t-items" id="items-asador"></span></span>
+              <span class="dots"></span>
+              <span class="t-amt" id="subtotal-asador">0,00 €</span>
+            </div>
+            <div class="t-row">
+              <span class="t-desc"><span class="t-cat">Panadería</span> <span class="t-items" id="items-panaderia"></span></span>
+              <span class="dots"></span>
+              <span class="t-amt" id="subtotal-panaderia">0,00 €</span>
+            </div>
+          </div>
+          <div class="totals-grand">
+            <span class="tg-label">Total</span>
+            <span id="total" class="total">0,00 €</span>
+          </div>
+        </div>
+
+        <div id="capacity-box" class="hidden">
+          <h4>Recogidas por tramo</h4>
+          <div id="capacity-chart" class="tabla-scroll"></div>
+        </div>
+
+        <!-- La hora va justo debajo de la tabla de tramos: así se elige viendo
+             qué franjas están más cargadas. -->
+        <div class="form-grid">
+          <label>Hora de recogida
+            <div class="time-split">
+              <select id="f-hour">
+                <option>11</option><option>12</option><option>13</option><option>14</option>
+              </select>
+              <span>:</span>
+              <select id="f-minute">
+                <option>00</option><option>15</option><option>30</option><option>45</option>
+              </select>
+            </div>
+          </label>
+        </div>
+
+        <div class="obs-row">
+          <input type="text" id="f-observation" placeholder="Observaciones" class="obs-input">
+        </div>
+
+        <div class="form-grid">
+          <label>Cliente
+            <input type="text" id="f-name" placeholder="Nombre del cliente">
+          </label>
+        </div>
+        <div class="form-grid">
+          <label>Teléfono
+            <input type="tel" inputmode="numeric" id="f-phone" placeholder="Teléfono">
+          </label>
+        </div>
+        <div class="form-grid">
+          <label>Operadora
+            <select id="f-operator">
+              <option value="">— Elegir operadora —</option>
+            </select>
+          </label>
+        </div>
+
+        <button id="btn-confirm" class="btn primary block">Confirmar pedido</button>
+        <div id="pedido-result" class="result hidden"></div>
+      </div>
+    </section>
+
+    <!-- ====== COBRO ====== -->
+    <section id="view-cobro" class="view">
+      <div class="admin-head head-calendar">
+        <h2>Cobro</h2>
+        <label class="inline-label">Día
+          <input type="date" id="cobro-date">
+        </label>
+      </div>
+      <div id="cobro-body" class="card"></div>
+    </section>
+
+    <!-- ====== PANADERÍA (panes reservados del día) ====== -->
+    <section id="view-panaderia" class="view">
+      <div class="admin-head">
+        <h2>🥖 Panadería · panes reservados</h2>
+        <label class="inline-label">Día
+          <input type="date" id="panaderia-date">
+        </label>
+      </div>
+      <div id="panaderia-body" class="tabla-scroll">
+        <p class="muted">Cargando…</p>
+      </div>
+    </section>
+
+    <!-- ====== COCINA (solo Asador) ====== -->
+    <section id="view-kitchen" class="view">
+      <div class="admin-head head-calendar kitchen-head">
+        <h2>Cocina · Asador</h2>
+        <!-- El día va debajo del título, a la izquierda; los botones a la derecha,
+             "Probar sonido" debajo de "Modificar Stock". -->
+        <div class="kitchen-day">
+          <label class="inline-label">Día
+            <input type="date" id="kitchen-date">
+          </label>
+          <!-- Etiqueta del día cuando es festivo o un evento (fiestas del pueblo…) -->
+          <div id="kitchen-holiday" class="kitchen-holiday hidden"></div>
+        </div>
+        <div class="kitchen-btns">
+          <button id="btn-kitchen-stock" class="btn ghost">Modificar Stock</button>
+          <button id="btn-kitchen-sound" class="btn ghost" title="Comprueba el volumen de la tablet">🔊 Probar sonido</button>
+          <!-- Aviso de que la pantalla no se apaga; si no lo consigue, se toca aquí. -->
+          <button id="screen-state" class="screen-state" type="button" title="Comprueba (y activa) que la pantalla no se apague">🔆 Pantalla siempre encendida</button>
+        </div>
+      </div>
+      <div id="kitchen-body"></div>
+    </section>
+
+    <!-- ====== ADMINISTRACIÓN ====== -->
+    <section id="view-admin" class="view">
+      <div class="admin-head">
+        <h2>Administración</h2>
+        <div class="admin-tools">
+          <button id="btn-orders" class="btn ghost hidden">🧾 Pedidos del día</button>
+          <button id="btn-stats" class="btn ghost hidden">📊 Estadísticas</button>
+          <button id="btn-visitas" class="btn ghost hidden">🌐 Visitas on-line</button>
+          <button id="btn-comparativas" class="btn ghost hidden">📊 Comparativas</button>
+          <button id="btn-compra" class="btn ghost hidden">🛒 Propuesta de compra</button>
+          <button id="btn-logout" class="btn ghost hidden">Cerrar sesión</button>
+        </div>
+      </div>
+
+      <!-- Acceso con clave -->
+      <div id="admin-login" class="card login-card hidden">
+        <h3>Acceso restringido</h3>
+        <p class="muted">Introduce la clave de administración para continuar.</p>
+        <label>Clave
+          <input type="password" id="login-key" placeholder="Clave de acceso" autocomplete="off">
+        </label>
+        <button id="btn-admin-login" class="btn primary">Entrar</button>
+        <div id="login-error" class="login-error hidden"></div>
+      </div>
+
+      <div id="admin-content" class="hidden">
+        <div id="admin-main">
+        <div class="card" id="red-card">
+          <h3>Dirección de esta Pi en la red</h3>
+          <p class="muted">Escribe esta dirección en los terminales del local (móviles, tablets) para que abran la aplicación. La asigna el router: si algún día cambia, vuelve aquí y actualízala en los terminales.</p>
+          <div id="admin-red"></div>
+        </div>
+        <div id="admin-day" class="card hidden">
+          <div class="admin-head head-calendar">
+            <div>
+              <h3 id="summary-title">Jornada</h3>
+              <span class="muted" id="summary-date"></span>
+            </div>
+            <div class="admin-tools">
+              <label class="inline-label">Ver día
+                <input type="date" id="admin-view-date">
+              </label>
+
+            </div>
+          </div>
+          <div class="stat-grid">
+            <div class="stat"><span class="stat-val" id="stat-orders">0</span><span class="stat-lbl">Pedidos</span></div>
+            <div class="stat"><span class="stat-val" id="stat-revenue">0,00 €</span><span class="stat-lbl">Ventas</span></div>
+          </div>
+          <h4>Stock actual</h4>
+          <table class="products">
+            <thead>
+              <tr><th class="num">Mínimo</th><th>Producto</th><th class="num">Inicial</th><th class="num">Disponible</th><th class="num">Vendido</th></tr>
+            </thead>
+            <tbody id="admin-stock"></tbody>
+          </table>
+          <p class="muted">El <strong>stock mínimo</strong> es el aviso de Cocina: cuando lo disponible baja de
+            ahí, la etiqueta del producto se pone en naranja (0 = sin aviso). Se cambia con el botón
+            <strong>Modificar Mínimo</strong>.</p>
+          <div class="admin-stock-btns">
+            <button id="btn-reopen" class="btn verde">Modificar Stock</button>
+            <button id="btn-modify-min" class="btn verde">Modificar Mínimo</button>
+          </div>
+        </div>
+
+        <div class="card" id="products-card">
+          <div class="cat-tabs">
+            <button class="cat-tab active" data-cat="asador">🔥 Asador</button>
+            <button class="cat-tab" data-cat="panaderia">🍞 Panadería</button>
+          </div>
+          <p class="muted" id="products-hint"></p>
+          <table class="products">
+            <thead>
+              <tr><th>Producto</th><th class="num">Precio (€)</th><th></th></tr>
+            </thead>
+            <tbody id="products-rows"></tbody>
+          </table>
+          <div class="op-add">
+            <input type="text" id="new-product-name" placeholder="Nombre del producto">
+            <input type="number" id="new-product-price" min="0" step="0.01" placeholder="Precio €">
+            <button id="btn-add-product" class="btn primary">Añadir</button>
+          </div>
+        </div>
+
+        <div class="card" id="default-stock-card">
+          <h3>Stock por defecto</h3>
+          <p class="muted">Cantidades que salen predefinidas al iniciar la jornada. Hay un escenario para sábados y otro para domingos y festivos.</p>
+          <div class="cat-tabs">
+            <button class="cat-tab active" data-dstock="sat">Sábados</button>
+            <button class="cat-tab" data-dstock="sun">Domingos-Festivos</button>
+          </div>
+          <table class="products">
+            <thead>
+              <tr><th>Producto</th><th class="num">Cantidad</th><th class="num">Máx. por 15 min</th></tr>
+            </thead>
+            <tbody id="default-stock-rows"></tbody>
+          </table>
+          <button id="btn-save-default-stock" class="btn primary">Guardar stock por defecto</button>
+          <button id="btn-save-max15" class="btn ghost">Guardar máximos por tanda</button>
+        </div>
+
+        <div class="card" id="holidays-card">
+          <h3>Festivos</h3>
+          <p class="muted">Festivos y eventos del año (por ejemplo, las fiestas del pueblo). Vale cualquier fecha, también sábado o domingo: en ese caso solo pone la etiqueta. Los festivos entre semana permiten además hacer pedidos, y el día usa el stock por defecto de domingos/festivos.</p>
+          <div class="op-add">
+            <input type="date" id="holiday-date">
+            <input type="text" id="holiday-name" placeholder="Nombre del festivo">
+            <button id="btn-add-holiday" class="btn primary">Añadir</button>
+          </div>
+          <div id="holidays-list" class="op-list"></div>
+        </div>
+
+        <!-- COPIAS DE SEGURIDAD (solo superusuario) -->
+        <div class="card hidden" id="backups-card">
+          <h3>Copias de seguridad</h3>
+          <p class="muted">
+            Todos los días a las 03:30 se guarda una copia. Restaurar una copia <strong>sustituye todos los
+            datos actuales</strong> (pedidos, stock, ajustes y claves) por los de esa copia; antes de restaurar
+            se guarda una copia de lo que hay ahora, por si acaso.
+          </p>
+          <div class="op-add">
+            <label class="inline-label">Copia
+              <select id="backup-select"></select>
+            </label>
+            <button id="btn-backup-refresh" class="btn ghost">Actualizar lista</button>
+            <button id="btn-backup-now" class="btn ghost">Hacer una copia ahora</button>
+            <button id="btn-backup-restore" class="btn danger">Restaurar la copia elegida</button>
+          </div>
+          <div id="backups-estado" class="muted"></div>
+
+          <h4>Copia ligera en CSV (para el móvil)</h4>
+          <p class="muted">
+            Descarga un fichero <strong>.csv</strong> muy ligero con los pedidos, el catálogo y los ajustes
+            (sin claves ni contraseñas). Se puede mandar por WhatsApp y volver a cargar aquí mismo.
+            El botón <strong>«Descargar todos los pedidos»</strong> saca solo la lista de pedidos
+            (de todos los días, con sus productos) para abrirla en Excel.
+          </p>
+          <div class="op-add">
+            <button id="btn-csv-download" class="btn ghost">Descargar copia (CSV)</button>
+            <button id="btn-csv-pedidos" class="btn ghost">Descargar todos los pedidos (CSV)</button>
+            <button id="btn-csv-whatsapp" class="btn ghost">Enviar por WhatsApp</button>
+            <button id="btn-csv-restore" class="btn danger">Restaurar desde CSV</button>
+            <input type="file" id="csv-file" accept=".csv,text/csv" class="hidden">
+          </div>
+          <label class="inline-label">WhatsApp de la administradora
+            <input type="tel" id="copia-telefono" inputmode="numeric" maxlength="11" placeholder="656779533">
+          </label>
+          <div id="csv-estado" class="muted"></div>
+        </div>
+
+        <!-- PEDIDOS ONLINE: el formulario público que ven los clientes -->
+        <div class="card" id="web-card">
+          <h3>Pedidos online</h3>
+          <p class="muted">
+            Formulario público para que los clientes pidan y recojan en tienda. <strong>Se paga al recoger</strong>:
+            el pedido entra como pendiente, con la operadora que elijas aquí, y se cobra como cualquier otro.
+          </p>
+          <label class="check-line"><input type="checkbox" id="web-activo"> Pedidos online activados</label>
+          <div class="form-grid">
+            <label>Antelación mínima (horas)
+              <input type="number" id="web-horas" min="0" max="72" step="1">
+            </label>
+            <label>Hora máxima de recogida online
+              <select id="web-hora-maxima"></select>
+            </label>
+          </div>
+          <div class="form-grid">
+            <label>WhatsApp del comercio
+              <input type="tel" id="web-whatsapp" inputmode="numeric" maxlength="9" placeholder="9 números">
+            </label>
+            <label>Máximo de pedidos por teléfono y día
+              <input type="number" id="web-max" min="0" max="20" step="1">
+            </label>
+            <label>Avisar cuando queden (unidades)
+              <input type="number" id="web-aviso-stock" min="0" max="50" step="1">
+            </label>
+            <label>Operadora de los pedidos web
+              <select id="web-operadora"></select>
+            </label>
+          </div>
+          <label>Dirección pública del formulario
+            <input type="text" id="web-url" placeholder="https://…  (esta es la que se da a los clientes)">
+          </label>
+          <div class="op-add">
+            <button id="btn-save-web" class="btn primary">Guardar pedidos online</button>
+            <button id="btn-copy-web" class="btn ghost">Copiar dirección</button>
+            <a id="link-web" class="btn ghost hidden" target="_blank" rel="noopener">Abrir formulario</a>
+          </div>
+          <div id="web-estado" class="muted"></div>
+        </div>
+
+        <!-- AVISOS AL MÓVIL: enterarse de un problema sin mirar la pantalla -->
+        <div class="card" id="avisos-card">
+          <h3>Avisos al móvil</h3>
+          <p class="muted">
+            Si algo va mal, llega un aviso al móvil <strong id="aviso-telefono-ver">656779533</strong>:
+            la aplicación se cae y se reinicia, falla la impresora tres veces seguidas, el disco se llena,
+            la copia de seguridad se retrasa más de un día o se cae internet. Hay dos formas de recibirlos
+            (<strong>ntfy</strong> o <strong>Telegram</strong>); con una que funcione, vale.
+          </p>
+          <div class="form-grid">
+            <label>Tema de ntfy (app «ntfy» en el móvil)
+              <input type="text" id="aviso-ntfy" autocomplete="off" spellcheck="false">
+            </label>
+            <label>Teléfono que recibe los avisos
+              <input type="tel" id="aviso-telefono" maxlength="11" autocomplete="off">
+            </label>
+          </div>
+          <p class="muted small">
+            <strong>ntfy:</strong> instala la app gratuita «ntfy» en el móvil, pulsa «+ Subscribe to topic» y
+            escribe el tema de arriba. No hace falta cuenta ni contraseña.
+          </p>
+          <div class="form-grid">
+            <label>Telegram: token del bot
+              <input type="text" id="aviso-telegram-token" placeholder="123456789:AAE…" autocomplete="off" spellcheck="false">
+            </label>
+            <label>Telegram: tu móvil
+              <input type="text" id="aviso-telegram-chat" placeholder="Pulsa «Buscar mi móvil»" autocomplete="off">
+            </label>
+          </div>
+          <p class="muted small">
+            <strong>Telegram:</strong> habla con <strong>@BotFather</strong> en Telegram, escribe <code>/newbot</code>,
+            copia aquí el token, abre el enlace de tu bot, pulsa «Iniciar» y luego «Buscar mi móvil».
+          </p>
+          <div class="op-add">
+            <button id="btn-avisos-save" class="btn primary">Guardar avisos</button>
+            <button id="btn-avisos-test" class="btn ghost">Probar aviso</button>
+            <button id="btn-avisos-chat" class="btn ghost">Buscar mi móvil</button>
+          </div>
+          <div id="avisos-estado" class="muted"></div>
+        </div>
+
+        <div class="card" id="operators-card">
+          <h3>Operadoras</h3>
+          <p class="muted">Personas que atienden el teléfono. Aparecen en el desplegable de Nuevo pedido y en el ticket.</p>
+          <div class="op-add">
+            <input type="text" id="op-name" placeholder="Nombre de la operadora">
+            <button id="btn-add-operator" class="btn primary">Añadir</button>
+          </div>
+          <div id="operators-list" class="op-list"></div>
+        </div>
+
+        <div class="card hidden" id="keys-card">
+          <h3>Cambiar claves de acceso</h3>
+          <p class="muted">Solo el superusuario puede cambiar las claves. Deja en blanco lo que no quieras cambiar.</p>
+          <div class="form-grid">
+            <label>Nueva clave de acceso
+              <input type="password" id="key-admin-new" placeholder="Mínimo 4 caracteres" autocomplete="off">
+            </label>
+            <label>Nueva clave de superusuario
+              <input type="password" id="key-super-new" placeholder="Mínimo 4 caracteres" autocomplete="off">
+            </label>
+          </div>
+          <button id="btn-save-keys" class="btn primary">Guardar claves</button>
+        </div>
+        </div>
+
+        <!-- Vista exclusiva de pedidos del día (se muestra al pulsar el botón) -->
+        <div id="orders-view" class="card hidden">
+          <div class="admin-head">
+            <h3>Pedidos del día</h3>
+            <label class="inline-label">Día
+              <input type="date" id="orders-date">
+            </label>
+          </div>
+          <button id="btn-orders-back" class="btn ghost back-btn">← Volver</button>
+          <div id="orders-view-body"></div>
+          <button id="btn-print-pdf" class="btn ghost">Imprimir PDF</button>
+        </div>
+
+        <!-- Vista exclusiva de estadísticas (se muestra al pulsar el botón) -->
+        <div id="stats-view" class="card hidden">
+          <div class="admin-head">
+            <h3>Estadísticas</h3>
+            <div class="stats-range">
+              <label class="inline-label">Desde
+                <input type="date" id="stats-from">
+              </label>
+              <label class="inline-label">Hasta
+                <input type="date" id="stats-to">
+              </label>
+            </div>
+          </div>
+          <button id="btn-stats-back" class="btn ghost back-btn">← Volver</button>
+
+          <div id="stats-body"></div>
+        </div>
+
+        <!-- ====== COMPRA: propuesta para una semana (mínimo / recomendado / máximo) ====== -->
+        <div id="compra-view" class="card hidden">
+          <div class="admin-head">
+            <h3>🛒 Propuesta de compra</h3>
+            <label class="inline-label">Semana del
+              <input type="date" id="compra-date">
+            </label>
+          </div>
+          <button id="btn-compra-back" class="btn ghost back-btn">← Volver</button>
+          <details class="ayuda" style="margin:.5rem 0 1rem;background:#f5f7f8;border:1px solid #e0e6e8;border-radius:10px;padding:.7rem 1rem">
+            <summary style="cursor:pointer;font-weight:600;color:#37474f">¿Cómo se lee esta pantalla? · Guía para quien no conoce la aplicación</summary>
+            <div style="margin-top:.6rem;font-size:.92rem;line-height:1.55;color:#455a64">
+              <p><strong>Qué es.</strong> Esta pantalla estima cuánto se va a vender de <strong>pollos, costilla y codillo</strong>
+                en una semana concreta, para decidir la compra. La semana se elige arriba, con el calendario.</p>
+              <p><strong>Las tres cifras.</strong> <strong>Mínimo</strong>: lo que se ha vendido como poco en esa misma
+                semana en los últimos años (el suelo). <strong>Recomendado</strong>: la compra que conviene hacer.
+                <strong>Máximo</strong>: lo que se ha vendido como mucho (el techo, por si la semana se anima).</p>
+              <p><strong>Cómo se calcula.</strong> Con tres cosas: el <strong>nivel del año</strong> (cuánto se lleva
+                vendido este año por jornada), el <strong>índice de la semana</strong> (hay semanas que siempre tiran más,
+                como mayo y julio; la última de diciembre es la más floja) y <strong>cuántas jornadas</strong> tiene la
+                semana. El <strong>domingo vale unas 3,6 veces más que el sábado</strong>, así que el cálculo se desglosa
+                jornada a jornada y <strong>el total es la suma</strong>: sábado + domingo + festivos.</p>
+              <p><strong>Cómo usarla.</strong> Comprar el <strong>recomendado</strong>. Si hay que ir sobre seguro (un
+                puente, un festivo, una semana señalada), el <strong>máximo</strong>. El mínimo es el suelo: por debajo
+                de ahí, se puede quedar sin género.</p>
+              <p><strong>Qué datos usa.</strong> El histórico del asador desde <strong>2007</strong> (hojas de Excel) y
+                los pedidos de la app. Se descartan <strong>2020 y 2021</strong> por el COVID.</p>
+              <p style="margin-bottom:0"><strong>Qué no tiene en cuenta.</strong> El tiempo (frío/calor) se probó y no
+                mejoraba la predicción; el paro y la renta de la comarca tampoco. Sí tiene en cuenta la estacionalidad
+                y los puentes.</p>
+            </div>
+          </details>
+          <div id="compra-body" class="tabla-scroll"><p class="muted">Cargando…</p></div>
+        </div>
+
+        <!-- ====== COMPARATIVAS: análisis de stock (unidades) y de facturación (euros) ====== -->
+        <div id="comparativas-view" class="card hidden">
+          <div class="admin-head">
+            <h3>📊 Comparativas</h3>
+            <label class="inline-label">Semana de
+              <input type="date" id="comparativa-date">
+            </label>
+          </div>
+          <button id="btn-comparativas-back" class="btn ghost back-btn">← Volver</button>
+          <p id="comparativa-nota" class="muted"></p>
+          <div id="comparativa-body" class="tabla-scroll">
+            <p class="muted">Cargando…</p>
+          </div>
+        </div>
+
+        <!-- Visitas al formulario on-line: pantalla propia, aparte de Estadísticas -->
+        <div id="visitas-view" class="card hidden">
+          <div class="admin-head">
+            <h3>🌐 Visitas al formulario on-line</h3>
+          </div>
+          <button id="btn-visitas-back" class="btn ghost back-btn">← Volver</button>
+          <p class="muted">Recuento anónimo: sin cookies y sin datos personales. El «visitante
+            único» se cuenta con una marca que cambia cada día, así que no se puede seguir a nadie.
+            La <strong>conversión</strong> son los pedidos web que salen de cada 100 visitas.</p>
+          <div id="stats-visitas" class="muted">Cargando…</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="confirm-modal" class="modal hidden">
+    <div class="modal-box">
+      <h3 id="confirm-title">Confirmar cambios</h3>
+      <div id="confirm-body" class="confirm-body"></div>
+      <div class="modal-actions">
+        <button id="confirm-cancel" class="btn ghost">Cancelar</button>
+        <button id="confirm-ok" class="btn primary">Hacer cambios</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edición de un pedido no pagado (desde Cobro) -->
+  <div id="edit-modal" class="modal hidden">
+    <div class="modal-box edit-box">
+      <h3 id="edit-title">Editar pedido</h3>
+      <p class="muted" id="edit-sub"></p>
+
+      <!-- Paso 1: formulario de edición -->
+      <div id="edit-step-form">
+        <div id="edit-paid-note" class="hidden warn-box"></div>
+        <div id="edit-stock-warn" class="hidden warn-box"></div>
+        <div id="edit-body"></div>
+        <div class="modal-actions">
+          <button id="edit-cancel" class="btn ghost">Cancelar</button>
+          <button id="edit-next" class="btn primary">Guardar</button>
+        </div>
+      </div>
+
+      <!-- Paso 2: pestaña de confirmación -->
+      <div id="edit-step-confirm" class="hidden">
+        <div id="edit-summary"></div>
+        <div class="modal-actions">
+          <button id="edit-back" class="btn ghost">← Volver a editar</button>
+          <button id="edit-save" class="btn primary">Confirmar y guardar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modificar stock del día (se abre desde Administración y desde Cocina; sin clave) -->
+  <div id="modify-stock" class="modal hidden">
+    <div class="modal-box edit-box">
+      <h3>Modificar Stock</h3>
+      <p class="muted" id="modify-stock-date"></p>
+      <p class="muted">Ajusta el stock disponible del día. El <strong>stock real</strong> no se edita directamente: usa <strong>− y +</strong> para quitar o añadir unidades y luego pulsa "Actualizar stock día". El <strong>stock inicial</strong> es con el que empezó la jornada (el stock por defecto de esa fecha).</p>
+      <div class="tabla-scroll">
+      <table class="products">
+        <thead>
+          <tr><th>Producto</th><th class="num">Stock inicial</th><th class="num">Stock real</th><th class="num">Ajuste</th><th class="num">Resultado</th></tr>
+        </thead>
+        <tbody id="modify-stock-rows"></tbody>
+      </table>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-modify-cancel" class="btn ghost">Cancelar</button>
+        <button id="btn-modify-save" class="btn primary">Actualizar stock día</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modify-min" class="modal hidden">
+    <div class="modal-box edit-box">
+      <h3>Modificar Mínimo</h3>
+      <p class="muted">El <strong>stock mínimo</strong> es el aviso de Cocina: cuando lo disponible baja de
+        ahí (o lo iguala), la etiqueta del producto se pone en naranja. Usa <strong>− y +</strong> para subir o
+        bajar el mínimo y luego pulsa «Guardar mínimos». <strong>0</strong> = sin aviso.</p>
+      <div class="tabla-scroll">
+      <table class="products">
+        <thead>
+          <tr><th>Producto</th><th class="num">Mínimo actual</th><th class="num">Ajuste</th><th class="num">Resultado</th></tr>
+        </thead>
+        <tbody id="modify-min-rows"></tbody>
+      </table>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-modify-min-cancel" class="btn ghost">Cancelar</button>
+        <button id="btn-modify-min-save" class="btn primary">Guardar mínimos</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- Aviso de versión nueva: si el servidor sirve otra versión, la aplicación
+       se recarga sola (o al pulsar el botón) para no quedarse con la antigua. -->
+  <div id="aviso-version" class="aviso-version hidden">
+    <span>Hay una versión nueva de la aplicación.</span>
+    <button id="btn-version-actualizar" class="btn primary">Actualizar ahora</button>
+  </div>
+
+  <script src="app.js?v=168"></script>
+</body>
+</html>
