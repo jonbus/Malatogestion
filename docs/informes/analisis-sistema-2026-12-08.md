@@ -1,6 +1,6 @@
 # Análisis del sistema · 8 de diciembre de 2026
 
-**Hora:** 15:50 (Europe/Madrid)  
+**Hora:** 15:55 (Europe/Madrid)  
 **Máquina:** OrangePi 4 Pro · `orangepi4pro`  
 **App:** MalatoGestión · `/opt/malato-gestion`
 
@@ -8,10 +8,15 @@
 
 El sistema está **operativo**. La app responde en local, el portero de `/workers` responde y la URL pública responde **200**. Los datos de la tienda están en `estado.json`, con **2.695 marcas** y versión **4.818**. No hay datos de prueba en `actividades.json`.
 
-Se han corregido las dos incidencias de mantenimiento detectadas:
+Se han corregido todas las incidencias de mantenimiento detectadas:
 
 1. **`malato-gestion-extras.timer`**: el instalador ya es idempotente y no intenta parchear un servidor que ya inyecta el panel. El servicio terminó correctamente.
 2. **`cloudflared`**: actualizado de 2026.10.0 a **2026.12.0**. La URL pública sigue respondiendo 200.
+3. **`apt-daily-upgrade`**: eliminada la espera a `systemd-networkd`; el servicio terminó correctamente.
+4. **`systemd-networkd-wait-online`**: desactivado el chequeo incompatible con la red real por `wlan0`; la red sigue operativa.
+5. **`zramswap`**: desactivado el servicio duplicado; el swap real lo mantiene `armbian-zram-config` en `/dev/zram0` (2,9 GB).
+
+`systemctl --failed` queda **vacío**.
 
 Queda una característica conocida, no un fallo: **la app no tiene actividades propias por tienda/coordinadora**; todas heredan de la general.
 
@@ -28,13 +33,17 @@ Queda una característica conocida, no un fallo: **la app no tiene actividades p
 
 La URL pública `https://supermalato.es/workers/` responde **200**. El túnel real es `cloudflared.service`; `cloudflared-supermalato.service` es una unidad antigua que no está en uso.
 
-## Servicios en fallo
+## Servicios del sistema limpiados
 
-| Unidad | Estado | Lectura |
+| Unidad | Estado actual | Actuación |
 |---|---|---|
-| `apt-daily-upgrade.service` | failed | Actualización diaria de APT. No afecta a la app, pero conviene revisar. |
-| `systemd-networkd-wait-online.service` | failed | Espera de red; habitual en esta Pi si otra unidad ya configuró la red. |
-| `zramswap.service` | failed | Swap comprimido no activo; la Pi tiene memoria suficiente ahora mismo. |
+| `apt-daily-upgrade.service` | inactive/success | Quitada la espera a `systemd-networkd`; el servicio terminó bien. |
+| `systemd-networkd-wait-online.service` | masked | La red va por `wlan0` y el chequeo esperaba `systemd-networkd`. |
+| `zramswap.service` | masked | Duplicaba el zram que ya gestiona `armbian-zram-config`. |
+
+- Swap activo: `/dev/zram0`, **2,9 GB**.
+- Red: `wlan0` con IP `192.168.1.47` y salida a Internet.
+- `systemctl --failed`: **sin unidades**.
 
 ## Aplicación y datos
 
@@ -51,6 +60,9 @@ La URL pública `https://supermalato.es/workers/` responde **200**. El túnel re
 
 - **Instalador de extras:** ahora detecta que `servidor-local.mjs` ya inyecta `jefa-asador.js` y los proxies, termina con éxito y no vuelve a fallar cada 10 minutos. Copia de seguridad: `instalar.sh.bak-*`.
 - **Cloudflared:** paquete 2026.12.0 instalado; binario anterior guardado como `/usr/bin/cloudflared.bak-*`; servicio reiniciado y URL pública comprobada.
+- **APT:** drop-in `zz-no-networkd-wait.conf`; ejecución manual correcta.
+- **Red:** `systemd-networkd-wait-online` enmascarado; `wlan0` y `tailscale0` operativos.
+- **Zram:** `zramswap` enmascarado; `/dev/zram0` sigue como swap activo.
 
 ## Recursos
 
@@ -69,11 +81,10 @@ La URL pública `https://supermalato.es/workers/` responde **200**. El túnel re
 
 ## Riesgos y recomendaciones
 
-1. **Revisar `apt-daily-upgrade`**, `systemd-networkd-wait-online` y `zramswap`; no son urgentes para la app, pero son deuda de mantenimiento.
-2. **Claves históricas:** añadir o quitar actividades cambia el orden de las listas; las marcas antiguas pueden desplazarse. Si se quiere blindar, migrar a identificadores fijos por actividad.
-3. **Actividades específicas:** hoy Tienda 1/2/3 y Coordinación 1/2 comparten la general. Si se quieren listas propias, hay que añadir almacenamiento por perfil.
-4. **Copias:** la copia diaria de hoy aún no se había ejecutado a las 15:45; verificar que el timer de las 23:00 siga activo.
+1. **Claves históricas:** añadir o quitar actividades cambia el orden de las listas; las marcas antiguas pueden desplazarse. Si se quiere blindar, migrar a identificadores fijos por actividad.
+2. **Actividades específicas:** hoy Tienda 1/2/3 y Coordinación 1/2 comparten la general. Si se quieren listas propias, hay que añadir almacenamiento por perfil.
+3. **Copias:** la copia diaria de hoy aún no se había ejecutado a las 15:45; verificar que el timer de las 23:00 siga activo.
 
 ## Conclusión
 
-La parte crítica —app, datos, portero y URL pública— **funciona**. Los dos puntos de mantenimiento que fallaban ya están corregidos; solo quedan las unidades secundarias de APT, red y zram.
+La parte crítica —app, datos, portero y URL pública— **funciona**. Todas las incidencias de mantenimiento están corregidas y `systemctl --failed` está vacío. El swap, la red y el túnel siguen operativos.
