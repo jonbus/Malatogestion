@@ -46,7 +46,7 @@
   function genericoDe(tipo){ return PERFILES.find(p=>p.generico&&p.tipo===tipo); }
   function dataDe(p){ if(p.tipo==="tienda") return ACT.tienda; if(p.tipo==="coordinacion") return ACT.coordinacion; return ACT.gerencia; }
 
-  function limpiarSec(v){ return String(v || "").replace(/^BLOQUE\s*\d+\s*·\s*/i, "").trim(); }
+  function limpiarSec(v){ return String(v || "").replace(/^(?:L-S|DyF)\s*·\s*/i, "").replace(/^BLOQUE\s*\d+\s*·\s*/i, "").trim(); }
   function nombreDe(D,key,def){ return (D.nombres && D.nombres[key]) || def; }
   function ponerNombre(D,key,valor){ D.nombres = D.nombres || {}; D.nombres[key] = String(valor || "").trim() || (D.nombres[key] || ""); }
   function nombreDiaDe(D,def){ return (D.nombres && D.nombres.porDia && D.nombres.porDia[diaAct]) || def; }
@@ -69,7 +69,9 @@
     if(p.tipo==="coordinacion"){
       const out=[];
       ["A","B"].forEach(pat=>{ (D.apertura[pat].bloques||[]).forEach((b,i)=>{
-        out.push({id:"ap:"+pat+":"+i, grupo:(D.apertura[pat].nombre || (pat==="A"?"Lunes a sábado":"Domingos y festivos")), nombre:(limpiarSec(b.sec) || ("Apertura "+pat+" · bloque "+(i+1))), momento:"Apertura", arr:b.tareas, pre:pat+i+"_", cierre:false, setNombre:v=>b.sec=limpiarSec(v)});
+        const sigla = pat==="A" ? "L-S" : "DyF";
+        const grupoNombre = pat==="A" ? "L-S · Lunes a sábado" : "DyF · Domingos y festivos";
+        out.push({id:"ap:"+pat+":"+i, grupo:grupoNombre, grupoTipo:(pat==="A"?"ls":"dyf"), nombre:(sigla+" · "+(limpiarSec(b.sec) || ("Apertura "+pat+" · bloque "+(i+1)))), momento:"Apertura", arr:b.tareas, pre:pat+i+"_", cierre:false, setNombre:v=>b.sec=limpiarSec(v)});
       }); });
       out.push({id:"dia:rutina",nombre:nombreDe(D.dia,"rutina","Rutina · todos los días"),momento:"Día",arr:D.dia.rutina,pre:"dr",setNombre:v=>ponerNombre(D.dia,"rutina",v)});
       out.push({id:"dia:dia",nombre:nombreDiaDe(D.dia,"Lo de hoy · "+(NOMBRE_DIA[diaAct]||"día")),momento:"Día",arr:D.dia.porDia[diaAct],pre:"dd",setNombre:v=>ponerNombreDia(D.dia,v)});
@@ -194,8 +196,9 @@
       .act-buscar{display:flex;align-items:center;gap:5px;background:#F7FDF9;border:1px solid #D6EDDD;border-radius:8px;height:39px;padding:0 9px;color:#5E6E63;margin-bottom:8px}
       .act-buscar input{border:0;outline:0;background:transparent;font:inherit;font-size:11px;width:100%;color:#13251A}
       .act-grupo{font-size:7.5px;font-weight:900;letter-spacing:.12em;color:#5E6E63;text-transform:uppercase;margin:10px 4px 3px;display:flex;justify-content:space-between}
-      .grupo-bloques{display:flex;align-items:center;gap:7px;margin:12px 4px 5px;font-size:8px;font-weight:900;letter-spacing:.11em;text-transform:uppercase;color:#5E6E63}
-      .grupo-bloques:after{content:"";flex:1;height:1px;background:#D6EDDD}
+      .grupo-bloques{display:flex;align-items:center;gap:7px;margin:12px 4px 5px;padding:4px 7px;border-left:3px solid #1E9A45;background:#F3FBF6;font-size:9.5px;font-weight:900;letter-spacing:.05em;color:#1E6B36}
+      .grupo-bloques.dyf{border-left-color:#7B4FA5;background:#F7F1FC;color:#5E357F}
+      .grupo-bloques:after{content:"";flex:1;height:1px;background:currentColor;opacity:.22}
       .pick{width:100%;display:flex;align-items:center;gap:7px;border:1px solid transparent;background:transparent;border-radius:8px;padding:6px;text-align:left;font:inherit;color:#13251A;cursor:pointer;min-height:45px}
       .pick:hover{background:#F7FDF9}.pick.on{background:#EAF8EF;border-color:#B9E3C6}
       .pick .ini{width:29px;height:29px;border-radius:8px;background:#EEF6FA;color:#2B6CB0;display:grid;place-items:center;font-size:10px;font-weight:900;flex:0 0 auto}
@@ -287,7 +290,7 @@
           ${bloques.length?bloques.map((b,bi)=>{
             const abierto=bloquesAbiertos.has(b.id);
             const pr=progresoBloque(b);
-            const grupo=(b.grupo && b.grupo !== (bloques[bi-1]?.grupo || ""))?`<div class="grupo-bloques">${esc(b.grupo)}</div>`:"";
+            const grupo=(b.grupo && b.grupo !== (bloques[bi-1]?.grupo || ""))?`<div class="grupo-bloques ${b.grupoTipo||""}">${esc(b.grupo)}</div>`:"";
             return grupo + `<div class="bloque ${abierto?"abierto":""}">
               <div class="bcab" data-block="${esc(b.id)}">
                 <button class="toggle ${abierto?"open":""}" type="button" data-toggle-b="${esc(b.id)}" aria-expanded="${abierto}">${abierto?"−":"+"}</button>
