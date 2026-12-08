@@ -1,6 +1,6 @@
 # Análisis del sistema · 8 de diciembre de 2026
 
-**Hora:** 15:45 (Europe/Madrid)  
+**Hora:** 15:50 (Europe/Madrid)  
 **Máquina:** OrangePi 4 Pro · `orangepi4pro`  
 **App:** MalatoGestión · `/opt/malato-gestion`
 
@@ -8,11 +8,12 @@
 
 El sistema está **operativo**. La app responde en local, el portero de `/workers` responde y la URL pública responde **200**. Los datos de la tienda están en `estado.json`, con **2.695 marcas** y versión **4.818**. No hay datos de prueba en `actividades.json`.
 
-Hay tres puntos a vigilar:
+Se han corregido las dos incidencias de mantenimiento detectadas:
 
-1. **`malato-gestion-extras.timer` falla** al ejecutar su instalador: `ERROR: sin ancla de escritura estática`. El panel se sigue inyectando desde el servidor, pero el servicio queda en fallo.
-2. **`cloudflared` está desactualizado** (2026.10.0 frente a 2026.12.0).
-3. **La app no tiene actividades propias por tienda/coordinadora**: todas heredan de la general. Es el comportamiento actual, pero conviene tenerlo presente al añadir o quitar tareas.
+1. **`malato-gestion-extras.timer`**: el instalador ya es idempotente y no intenta parchear un servidor que ya inyecta el panel. El servicio terminó correctamente.
+2. **`cloudflared`**: actualizado de 2026.10.0 a **2026.12.0**. La URL pública sigue respondiendo 200.
+
+Queda una característica conocida, no un fallo: **la app no tiene actividades propias por tienda/coordinadora**; todas heredan de la general.
 
 ## Servicios
 
@@ -21,7 +22,7 @@ Hay tres puntos a vigilar:
 | `malato` (asador) | activo |
 | `malato-gestion` (app 3001) | activo |
 | `malato-workers-gateway` (portero 3002) | activo |
-| `cloudflared.service` (túnel real) | activo |
+| `cloudflared.service` (túnel real) | activo · 2026.12.0 |
 | `cloudflared-supermalato.service` | inactivo/legado |
 | `tailscaled` | activo |
 
@@ -31,7 +32,6 @@ La URL pública `https://supermalato.es/workers/` responde **200**. El túnel re
 
 | Unidad | Estado | Lectura |
 |---|---|---|
-| `malato-gestion-extras.service` | failed | Falla el instalador del panel de extras: «sin ancla de escritura estática». No impide que la app funcione, pero ensucia el estado del sistema. |
 | `apt-daily-upgrade.service` | failed | Actualización diaria de APT. No afecta a la app, pero conviene revisar. |
 | `systemd-networkd-wait-online.service` | failed | Espera de red; habitual en esta Pi si otra unidad ya configuró la red. |
 | `zramswap.service` | failed | Swap comprimido no activo; la Pi tiene memoria suficiente ahora mismo. |
@@ -46,6 +46,11 @@ La URL pública `https://supermalato.es/workers/` responde **200**. El túnel re
 - `panes.json`: **20 productos**.
 - `actividades.json`: **vacío**; no hay cambios de prueba.
 - La app incluye la copia actualizada en `docs/integracion/gestion/` y el extra `extras/actividades.js`.
+
+## Incidencias corregidas
+
+- **Instalador de extras:** ahora detecta que `servidor-local.mjs` ya inyecta `jefa-asador.js` y los proxies, termina con éxito y no vuelve a fallar cada 10 minutos. Copia de seguridad: `instalar.sh.bak-*`.
+- **Cloudflared:** paquete 2026.12.0 instalado; binario anterior guardado como `/usr/bin/cloudflared.bak-*`; servicio reiniciado y URL pública comprobada.
 
 ## Recursos
 
@@ -64,13 +69,11 @@ La URL pública `https://supermalato.es/workers/` responde **200**. El túnel re
 
 ## Riesgos y recomendaciones
 
-1. **Arreglar o desactivar** `malato-gestion-extras.timer` para que no esté fallando cada ejecución. Si el servidor ya inyecta los extras, el instalador puede ser redundante.
-2. **Actualizar `cloudflared`** a 2026.12.0 en una ventana de mantenimiento.
-3. **Revisar `apt-daily-upgrade`** y el estado de `zramswap`; no son urgentes para la app, pero son deuda de mantenimiento.
-4. **Claves históricas:** añadir o quitar actividades cambia el orden de las listas; las marcas antiguas pueden desplazarse. Si se quiere blindar, migrar a identificadores fijos por actividad.
-5. **Actividades específicas:** hoy Tienda 1/2/3 y Coordinación 1/2 comparten la general. Si se quieren listas propias, hay que añadir almacenamiento por perfil.
-6. **Copias:** la copia diaria de hoy aún no se había ejecutado a las 15:45; verificar que el timer de las 23:00 siga activo.
+1. **Revisar `apt-daily-upgrade`**, `systemd-networkd-wait-online` y `zramswap`; no son urgentes para la app, pero son deuda de mantenimiento.
+2. **Claves históricas:** añadir o quitar actividades cambia el orden de las listas; las marcas antiguas pueden desplazarse. Si se quiere blindar, migrar a identificadores fijos por actividad.
+3. **Actividades específicas:** hoy Tienda 1/2/3 y Coordinación 1/2 comparten la general. Si se quieren listas propias, hay que añadir almacenamiento por perfil.
+4. **Copias:** la copia diaria de hoy aún no se había ejecutado a las 15:45; verificar que el timer de las 23:00 siga activo.
 
 ## Conclusión
 
-La parte crítica —app, datos, portero y URL pública— **funciona**. El sistema tiene dos frentes de mantenimiento: el instalador de extras que falla y la actualización de Cloudflare. Ninguno de los dos ha impedido el uso normal hoy.
+La parte crítica —app, datos, portero y URL pública— **funciona**. Los dos puntos de mantenimiento que fallaban ya están corregidos; solo quedan las unidades secundarias de APT, red y zram.
