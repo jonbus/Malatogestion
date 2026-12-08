@@ -46,6 +46,7 @@
   function genericoDe(tipo){ return PERFILES.find(p=>p.generico&&p.tipo===tipo); }
   function dataDe(p){ if(p.tipo==="tienda") return ACT.tienda; if(p.tipo==="coordinacion") return ACT.coordinacion; return ACT.gerencia; }
 
+  function limpiarSec(v){ return String(v || "").replace(/^BLOQUE\s*\d+\s*·\s*/i, "").trim(); }
   function nombreDe(D,key,def){ return (D.nombres && D.nombres[key]) || def; }
   function ponerNombre(D,key,valor){ D.nombres = D.nombres || {}; D.nombres[key] = String(valor || "").trim() || (D.nombres[key] || ""); }
   function nombreDiaDe(D,def){ return (D.nombres && D.nombres.porDia && D.nombres.porDia[diaAct]) || def; }
@@ -68,11 +69,11 @@
     if(p.tipo==="coordinacion"){
       const out=[];
       ["A","B"].forEach(pat=>{ (D.apertura[pat].bloques||[]).forEach((b,i)=>{
-        out.push({id:"ap:"+pat+":"+i, nombre:String(b.sec||""), momento:"Apertura", arr:b.tareas, pre:pat+i+"_", cierre:false, setNombre:v=>b.sec=String(v||"").trim()});
+        out.push({id:"ap:"+pat+":"+i, nombre:(limpiarSec(b.sec) || ("Apertura "+pat+" · bloque "+(i+1))), momento:"Apertura", arr:b.tareas, pre:pat+i+"_", cierre:false, setNombre:v=>b.sec=limpiarSec(v)});
       }); });
       out.push({id:"dia:rutina",nombre:nombreDe(D.dia,"rutina","Rutina · todos los días"),momento:"Día",arr:D.dia.rutina,pre:"dr",setNombre:v=>ponerNombre(D.dia,"rutina",v)});
       out.push({id:"dia:dia",nombre:nombreDiaDe(D.dia,"Lo de hoy · "+(NOMBRE_DIA[diaAct]||"día")),momento:"Día",arr:D.dia.porDia[diaAct],pre:"dd",setNombre:v=>ponerNombreDia(D.dia,v)});
-      (D.cierre||[]).forEach((s,i)=>out.push({id:"cci:"+i,nombre:String(s.sec||""),momento:"Cierre",arr:s.tareas,pre:"c"+i+"_",cierre:true,idx:i,setNombre:v=>s.sec=String(v||"").trim()}));
+      (D.cierre||[]).forEach((s,i)=>out.push({id:"cci:"+i,nombre:limpiarSec(s.sec),momento:"Cierre",arr:s.tareas,pre:"c"+i+"_",cierre:true,idx:i,setNombre:v=>s.sec=limpiarSec(v)}));
       return out;
     }
     const specs=[
