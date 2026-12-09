@@ -515,12 +515,83 @@
     const d=new Date(base+"T12:00:00"); d.setDate(d.getDate()-1);
     return d.toISOString().slice(0,10);
   }
+  function equipoInforme(fecha){
+    const salida={tienda:[],coordinacion:[]};
+    try{
+      const G=(typeof GENTE!=="undefined")?GENTE:[];
+      G.forEach(g=>{
+        if(g.puesto!=="tienda" && g.puesto!=="coordinacion") return;
+        const t=turnoDe(g.puesto,g.numero,fecha);
+        if(!t || !t.trabaja) return;
+        if(typeof ausenciaDe==="function" && ausenciaDe(g.puesto,g.numero,fecha)) return;
+        const key=(g.puesto==="tienda"?"op":"co")+g.numero;
+        const ini=(typeof INICIALES!=="undefined" && INICIALES[key] && INICIALES[key].ini) || g.nombre;
+        salida[g.puesto].push({ini,label:g.nombre,horas:t.horas});
+      });
+    }catch(e){}
+    return salida;
+  }
+
+  function filasInforme(fecha){
+    asegurar();
+    const D=DATOS;
+    const wd=(()=>{const d=new Date(fecha+"T12:00:00");return ["DOM","LUN","MAR","MIE","JUE","VIE","SAB"][d.getDay()]})();
+    const fest=(typeof esFestivo==="function" && esFestivo(fecha)) || ((D.gerencia.festivos||[]).includes(fecha));
+    const noLab=(wd==="DOM" || fest);
+    const diaTareas=noLab?"DOM":wd;
+    const nd={LUN:"lunes",MAR:"martes",MIE:"miércoles",JUE:"jueves",VIE:"viernes",SAB:"sábado",DOM:"domingo"};
+    const nombre=(DD,key,def)=>(DD.nombres && DD.nombres[key]) || def;
+    const nombreDia=(DD,def)=>((DD.nombres && DD.nombres.porDia && DD.nombres.porDia[wd]) || def);
+    const rows=[];
+    const add=(perfil,bloque,tareas,pre)=>{
+      (tareas||[]).forEach((t,i)=>{
+        if(!t || t.aviso || t.activa===false) return;
+        rows.push({perfil,bloque,actividad:t.t,subtarea:"—",estado:estadoTarea(t,pre,i),tipo:"tarea"});
+        (Array.isArray(t.partes)?t.partes:[]).forEach((sub,j)=>{
+          rows.push({perfil,bloque,actividad:t.t,subtarea:sub,estado:estadoParte(t,pre,i,j),tipo:"subtarea"});
+        });
+      });
+    };
+    /* Tienda: rutina + el día que corresponde + cierre */
+    ["manana","tarde"].forEach(tab=>{
+      const M=D.tienda[tab], et=tab==="manana"?"Mañana":"Tarde";
+      add("Tienda general",nombre(M,"rutina","Rutina de la "+et.toLowerCase()),M.rutina,tab[0]+"r");
+      add("Tienda general",nombreDia(M,"Tareas del día · "+nd[diaTareas]),(M.porDia||{})[diaTareas],tab[0]+"d");
+      add("Tienda general",nombre(M,"antes","Antes de irse"),M.antes,tab[0]+"a");
+    });
+    (D.tienda.cierre||[]).forEach((s,i)=>add("Tienda general",s.sec||"Cierre",s.tareas,i+"_"));
+    /* Coordinación: A de lunes a sábado, B domingos/festivos */
+    const pat=noLab?"B":"A";
+    const AP=D.coordinacion.apertura[pat] || {};
+    (AP.bloques||[]).forEach((b,i)=>{
+      const nom=limpiarSec(b.sec)||("Apertura "+pat+" · bloque "+(i+1));
+      add("Coordinadoras general","Apertura · "+AP.nombre+" · "+nom,b.tareas,pat+i+"_");
+    });
+    const DC=D.coordinacion.dia || {};
+    add("Coordinadoras general",nombre(DC,"rutina","Rutina · todos los días"),DC.rutina,"dr");
+    add("Coordinadoras general",nombreDia(DC,"Lo de hoy · "+nd[diaTareas]),(DC.porDia||{})[diaTareas],"dd");
+    (D.coordinacion.cierre||[]).forEach((s,i)=>add("Coordinadoras general",s.sec||"Cierre",s.tareas,"c"+i+"_"));
+    /* Jefa: solo los bloques del día; en domingo/festivo no hay parte de Jefa */
+    if(!noLab){
+      const G=D.gerencia, GN=G.nombres||{};
+      add("Jefa",GN.entrada||"Lo primero",G.entrada,"ge");
+      add("Jefa",GN.hoy||"Lo de cada día",G.hoy,"gh");
+      if(wd==="LUN") add("Jefa",GN.lunes||"Los lunes · pedidos",G.lunes,"gl");
+      if(wd==="MAR") add("Jefa",GN.martes||"Los martes",G.martes,"gm");
+      if(wd==="MIE") add("Jefa",GN.miercoles||"Los miércoles",G.miercoles,"gmi");
+      if(wd==="LUN" || wd==="VIE") add("Jefa",GN.frutas||"Frutas Tito",G.frutas,"gf");
+    }
+    return {rows,wd,fest,noLab,nd};
+  }
+
   function pintaInformeJefe(fecha){
     asegurar();
     const hoy=(typeof DIA!=="undefined"&&DIA)?DIA:new Date().toLocaleDateString("en-CA");
     fecha=fecha||fechaInforme||fechaAyer();
     fechaInforme=fecha; fechaEstado=fecha;
-    const rows=filasEstado();
+    const informe=filasInforme(fecha);
+    const equipo=equipoInforme(fecha);
+    const rows=informe.rows;
     const tareas=rows.filter(x=>x.tipo==="tarea");
     const subtareas=rows.filter(x=>x.tipo==="subtarea");
     const cuenta=(e)=>tareas.filter(x=>x.estado===e).length;
@@ -548,6 +619,7 @@
       .inf-kicker{font-size:7px;letter-spacing:.14em;text-transform:uppercase;color:#1E9A45;font-weight:900}
       .inf-head h2{margin:2px 0 1px;font-size:25px;letter-spacing:-.04em;color:#13251A}
       .inf-date{font-size:13px;font-weight:750;color:#1E6B36;text-transform:capitalize}
+      .inf-context{display:inline-block;font-size:8px;font-weight:850;letter-spacing:.04em;text-transform:uppercase;color:#6B3F91;background:#F7F1FC;border:1px solid #DCC8F0;border-radius:99px;padding:2px 7px;margin:4px 0 0}
       .inf-sub{font-size:10px;color:#5E6E63;margin:3px 0 0}
       .inf-actions{display:flex;gap:5px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
       .inf-actions label{display:flex;align-items:center;gap:4px;font-size:8px;font-weight:850;letter-spacing:.06em;text-transform:uppercase;color:#5E6E63}
@@ -560,6 +632,17 @@
       .inf-kpi b{display:block;font-size:17px;line-height:1.1;margin-top:2px;color:#13251A}
       .inf-kpi small{font-size:7.5px;color:#5E6E63}
       .inf-kpi.good b{color:#1E7A3B}.inf-kpi.warn b{color:#A05A00}.inf-kpi.bad b{color:#9B1C1C}
+      .inf-team{border:1px solid #D6EDDD;background:#fff;border-radius:9px;padding:7px 9px;margin:0 0 10px}
+      .inf-team-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:9px;font-weight:850;color:#1E6B36}
+      .inf-team-head small{font-size:7.5px;font-weight:650;color:#5E6E63;text-transform:uppercase;letter-spacing:.05em}
+      .inf-team-groups{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:5px}
+      .inf-team-group{display:flex;gap:6px;align-items:flex-start;min-width:0}
+      .inf-team-label{font-size:7.5px;font-weight:850;text-transform:uppercase;letter-spacing:.06em;color:#5E6E63;white-space:nowrap;padding-top:2px}
+      .inf-team-names{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+      .inf-who{display:flex;flex-direction:column;background:#F3FBF6;border:1px solid #D6EDDD;border-radius:6px;padding:3px 6px;min-width:0}
+      .inf-who b{font-size:10px;color:#13251A;line-height:1.1}
+      .inf-who small{font-size:7px;color:#5E6E63;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .inf-nobody{font-size:9px;color:#5E6E63;padding:4px 0}
       .inf-profiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
       .inf-profile{border:1px solid #D6EDDD;border-radius:10px;background:#fff;padding:8px 9px;min-width:0}
       .inf-profile.t{border-top:3px solid #1E9A45}.inf-profile.c{border-top:3px solid #7B4FA5}.inf-profile.j{border-top:3px solid #B45309}
@@ -588,7 +671,7 @@
       .inf-badge.x{background:#FFF7E6;color:#8A4B00;border:1px solid #F3D39B}
       .inf-empty{padding:18px;text-align:center;color:#5E6E63;font-size:11px}
       .inf-note{font-size:8.5px;color:#5E6E63;margin-top:8px}
-      @media(max-width:700px){.inf-kpis{grid-template-columns:repeat(2,1fr)}.inf-profiles{grid-template-columns:1fr}.inf-actions{justify-content:flex-start}.inf-head h2{font-size:22px}}
+      @media(max-width:700px){.inf-kpis{grid-template-columns:repeat(2,1fr)}.inf-profiles{grid-template-columns:1fr}.inf-actions{justify-content:flex-start}.inf-head h2{font-size:22px}.inf-team-groups{grid-template-columns:1fr}}
       @media print{
         @page{size:A4;margin:10mm}
         body{background:#fff}
@@ -601,7 +684,7 @@
         .inf-profile,.inf-kpi{break-inside:avoid}
       }
     </style><div class="inf-wrap">
-      <div class="inf-head"><div><div class="inf-kicker">Jefa · Informe diario</div><h2>Informe de actividad</h2><div class="inf-date">${esc(etiqueta(fecha))}</div><div class="inf-sub">Tareas de Tienda, Coordinación y Jefa · estado leído de las marcas del día</div></div>
+      <div class="inf-head"><div><div class="inf-kicker">Jefa · Informe diario</div><h2>Informe de actividad</h2><div class="inf-date">${esc(etiqueta(fecha))}</div><div class="inf-context">${informe.noLab?"Domingo / festivo":"Lunes a sábado"} · ${informe.noLab?"Apertura DyF":"Apertura L-S"}</div><div class="inf-sub">Tareas que corresponden a este día · estado leído de las marcas</div></div>
         <div class="inf-actions"><label>Fecha <input type="date" id="inf-fecha" max="${esc(hoy)}" value="${esc(fecha)}"></label><button class="inf-btn" type="button" data-inf-ayer>Ayer</button><button class="inf-btn primary" type="button" data-inf-imprimir>Imprimir / PDF</button><button class="inf-btn" type="button" data-inf-volver>Volver</button></div></div>
       <div class="inf-kpis">
         <div class="inf-kpi"><span>Tareas</span><b>${total}</b><small>${subtareas.length} subtareas</small></div>
@@ -609,6 +692,13 @@
         <div class="inf-kpi warn"><span>Parciales</span><b>${parciales}</b><small>a medias</small></div>
         <div class="inf-kpi bad"><span>Pendientes</span><b>${pendientes}</b><small>sin terminar</small></div>
         <div class="inf-kpi"><span>Inactivas</span><b>${inactivas}</b><small>no cuentan</small></div>
+      </div>
+      <div class="inf-team">
+        <div class="inf-team-head"><span>Equipo del día</span><small>${informe.noLab?"Domingo / festivo":"Lunes a sábado"}</small></div>
+        <div class="inf-team-groups">
+          <div class="inf-team-group"><span class="inf-team-label">Tienda</span><div class="inf-team-names">${equipo.tienda.length?equipo.tienda.map(p=>`<span class="inf-who"><b>${esc(p.ini)}</b><small>${esc(p.label)} · ${p.horas} h</small></span>`).join(""):`<span class="inf-nobody">Sin turno</span>`}</div></div>
+          <div class="inf-team-group"><span class="inf-team-label">Coordinación</span><div class="inf-team-names">${equipo.coordinacion.length?equipo.coordinacion.map(p=>`<span class="inf-who"><b>${esc(p.ini)}</b><small>${esc(p.label)} · ${p.horas} h</small></span>`).join(""):`<span class="inf-nobody">Sin turno</span>`}</div></div>
+        </div>
       </div>
       ${perfiles.length?`<div class="inf-profiles">${perfiles.map(pr=>`<div class="inf-profile ${pr.clase}"><div class="inf-ph"><h3>${esc(pr.nombre)}</h3><b>${pr.hechas}/${pr.total}</b></div><div class="inf-track"><i style="width:${pr.pct}%"></i></div>${pr.bloques.map(bl=>`<div class="inf-block"><span class="bn">${esc(bl.nombre)}</span><span class="bc">${bl.hechas}/${bl.total}</span><span class="ib"><i style="width:${bl.total?Math.round(bl.hechas*100/bl.total):0}%"></i></span></div>`).join("")}</div>`).join("")}</div>`:`<div class="inf-empty">No hay tareas definidas para mostrar.</div>`}
       <div class="inf-title"><h3>Tareas pendientes o parciales</h3><span>${listaPend.length} en total</span></div>
