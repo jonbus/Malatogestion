@@ -584,6 +584,67 @@
     return {rows,wd,fest,noLab,nd};
   }
 
+  function etiquetaDiaCorta(fecha){
+    const d=new Date(fecha+"T12:00:00");
+    const wd=["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"][d.getDay()];
+    return wd+" "+d.getDate();
+  }
+  function complianceDias(tipo){
+    const base=(typeof DIA!=="undefined"&&DIA)?DIA:new Date().toLocaleDateString("en-CA");
+    const perfil=tipo==="coordinacion"?"Coordinadoras general":"Tienda general";
+    const prev=fechaEstado;
+    const dias=[];
+    for(let i=5;i>=1;i--){
+      const f=sumarDias(base,-i);
+      fechaEstado=f;
+      const info=filasInforme(f);
+      const ts=info.rows.filter(x=>x.tipo==="tarea" && x.perfil===perfil);
+      const hechas=ts.filter(x=>x.estado==="Hecha").length;
+      const total=ts.length;
+      dias.push({fecha:f,label:etiquetaDiaCorta(f),pct:total?Math.round(hechas*100/total):0,hechas,total,fest:(typeof esFestivo==="function"&&esFestivo(f))});
+    }
+    fechaEstado=prev;
+    const promedio=dias.length?Math.round(dias.reduce((a,x)=>a+x.pct,0)/dias.length):0;
+    return {tipo,nombre:tipo==="coordinacion"?"Coordinación":"Tienda",dias,promedio};
+  }
+  window.cumplimientoCinco=complianceDias;
+  function abrirCumplimiento(tipo){
+    tipo=tipo==="coordinacion"?"coordinacion":"tienda";
+    const d=complianceDias(tipo);
+    const lila=tipo==="coordinacion";
+    const desde=d.dias[0]?.fecha||"", hasta=d.dias[d.dias.length-1]?.fecha||"";
+    const bars=d.dias.map(x=>`<div class="cum-col"><span class="cum-val">${x.pct}%</span><div class="cum-fill ${x.fest?"fest":""}" style="height:${Math.max(0,x.pct)}%"></div></div>`).join("");
+    const days=d.dias.map(x=>`<span>${esc(x.label)}${x.fest?"<small>festivo</small>":""}</span>`).join("");
+    document.querySelectorAll("#cumple-modal").forEach(e=>e.remove());
+    document.body.insertAdjacentHTML("beforeend",`<style>
+      #cumple-modal{position:fixed;inset:0;z-index:99999;background:rgba(19,37,26,.5);display:flex;align-items:flex-end;padding:10px}
+      #cumple-modal .cum-sheet{width:100%;background:#fff;border-radius:20px 20px 13px 13px;padding:15px 13px 15px;color:#13251A;font:13px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+      #cumple-modal .cum-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+      #cumple-modal .cum-eye{font-size:7px;letter-spacing:.12em;text-transform:uppercase;color:#1E9A45;font-weight:900}
+      #cumple-modal.lila .cum-eye{color:#7B4FA5}
+      #cumple-modal h2{font-size:19px;letter-spacing:-.04em;margin:2px 0 0}
+      #cumple-modal .cum-close{border:1px solid #D6EDDD;background:#F7FDF9;border-radius:50%;width:28px;height:28px;font-size:16px;line-height:1;color:#5E6E63;cursor:pointer}
+      #cumple-modal .cum-avg{display:flex;align-items:baseline;gap:7px;margin:8px 0 4px}
+      #cumple-modal .cum-avg b{font-size:32px;line-height:1;letter-spacing:-.05em;color:#1E9A45}
+      #cumple-modal.lila .cum-avg b{color:#7B4FA5}
+      #cumple-modal .cum-avg span{font-size:9px;color:#5E6E63;font-weight:650}
+      #cumple-modal .cum-chart{height:145px;display:grid;grid-template-columns:repeat(5,1fr);gap:9px;align-items:end;border-bottom:1px solid #D6EDDD;padding:10px 3px 0;margin-top:8px;background:repeating-linear-gradient(to top,transparent 0 35px,#F1F8F3 35px 36px)}
+      #cumple-modal .cum-col{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0}
+      #cumple-modal .cum-val{font-size:7.5px;font-weight:850;color:#395045;margin-bottom:2px}
+      #cumple-modal .cum-fill{width:24px;max-width:80%;border-radius:5px 5px 0 0;background:#1E9A45}
+      #cumple-modal.lila .cum-fill{background:#7B4FA5}
+      #cumple-modal .cum-fill.fest{background:#A77BCA}
+      #cumple-modal .cum-days{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin:5px 3px 0;text-align:center}
+      #cumple-modal .cum-days span{font-size:7px;font-weight:750;color:#5E6E63;line-height:1.15}
+      #cumple-modal .cum-days small{display:block;font-size:6px;color:#7B4FA5;font-weight:800}
+      #cumple-modal .cum-note{font-size:8px;color:#5E6E63;margin-top:10px;border-top:1px solid #EEF6F1;padding-top:7px}
+    </style><div id="cumple-modal" class="${lila?"lila":""}"><div class="cum-sheet"><div class="cum-head"><div><div class="cum-eye">${esc(d.nombre)} · últimos 5 días</div><h2>Cumplimiento</h2></div><button class="cum-close" type="button" aria-label="Cerrar">×</button></div><div class="cum-avg"><b>${d.promedio}%</b><span>media de cumplimiento</span></div><div class="cum-chart">${bars}</div><div class="cum-days">${days}</div><div class="cum-note">Del ${esc(desde)} al ${esc(hasta)} · tareas cerradas sobre las previstas. Ejemplo de cálculo con los últimos 5 días cerrados.</div></div></div>`);
+    const modal=document.getElementById("cumple-modal");
+    modal.addEventListener("click",e=>{if(e.target===modal)modal.remove();});
+    modal.querySelector(".cum-close").addEventListener("click",()=>modal.remove());
+  }
+  window.abrirCumplimiento=abrirCumplimiento;
+
   function pintaInformeJefe(fecha){
     asegurar();
     const hoy=(typeof DIA!=="undefined"&&DIA)?DIA:new Date().toLocaleDateString("en-CA");

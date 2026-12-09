@@ -150,8 +150,8 @@
   /* El botón mide lo mismo que DOS botones del menú (2 × 220 + 10 de separación = 450).
      Las etiquetas ocupan el ancho de UN botón (220). */
   /* El conjunto ocupa DOS huecos de botón (300 + 140 + 7 = 447, equivalente a 2×220+10).
-     El tercer hueco (220 px) queda libre a la derecha para el botón que falta. */
-  .menu-rutinas{display:grid;grid-template-columns:300px 140px;gap:7px;align-items:stretch;justify-content:start;width:max-content;max-width:100%;margin:12px 0}
+     El tercer hueco lo ocupa el botón de cumplimiento. */
+  .menu-rutinas{display:grid;grid-template-columns:300px 140px 140px;gap:7px;align-items:stretch;justify-content:start;width:max-content;max-width:100%;margin:12px 0}
   .menu-rutinas-btn{border:1px solid #E2B84B;background:#FFF8E1;border-radius:16px;min-height:152px;padding:14px 16px;color:#13251A;font:inherit;font-size:clamp(19px,2.4vw,26px);font-weight:800;line-height:1.06;text-align:center;cursor:pointer;box-shadow:0 8px 22px rgba(180,83,9,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
   .menu-rutinas-btn .rutinas-linea{display:block}
   .menu-rutinas-btn:hover{background:#FFF3C4}
@@ -167,13 +167,30 @@
   .menu-rutinas-lila .menu-rutinas-btn:hover{background:#F0E6FA}
   .menu-rutinas-lila .menu-rutina-tag{background:#A77BCA;border-color:#8E5CB5}
   .menu-rutinas-lila .menu-rutina-tag.activo{background:#7B4FA5;border-color:#5E357F;box-shadow:inset 0 0 0 2px #DCC8F0}
+  .menu-cumple{border:1px solid #CBE8D4;background:#fff;border-radius:14px;min-height:152px;padding:8px 9px;text-align:left;color:#13251A;font:inherit;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;gap:2px;box-shadow:0 2px 7px rgba(19,37,26,.04);min-width:0}
+  .menu-cumple:hover{background:#F7FDF9}
+  .menu-cumple .cum-k{font-size:7px;letter-spacing:.07em;text-transform:uppercase;color:#1E6B36;font-weight:900;white-space:nowrap}
+  .menu-cumple .cum-pct{font-size:23px;line-height:1;font-weight:900;color:#1E9A45;letter-spacing:-.05em;margin:1px 0}
+  .menu-cumple .cum-d{font-size:7px;color:#5E6E63;font-weight:650;margin-top:1px}
+  .menu-cumple .cum-bars{display:flex;align-items:flex-end;gap:3px;height:31px;margin:3px 0}
+  .menu-cumple .cum-bars i{flex:1;background:#B9E3C6;border-radius:3px;min-height:3px}
+  .menu-cumple .cum-more{font-size:7px;font-weight:800;color:#7B4FA5;text-align:right}
+  .menu-rutinas-lila .menu-cumple{border-color:#DCC8F0}
+  .menu-rutinas-lila .menu-cumple .cum-k,.menu-rutinas-lila .menu-cumple .cum-pct{color:#7B4FA5}
+  .menu-rutinas-lila .menu-cumple .cum-bars i{background:#DCC8F0}
   @media(max-width:620px){
     /* móvil: Rutinas ocupa el ancho de UNA tarjeta de Agenda; etiquetas apiladas a la derecha */
-    .menu-rutinas{grid-template-columns:repeat(2,calc((100% - 16px)/3));gap:6px;justify-content:start;width:100%}
+    .menu-rutinas{grid-template-columns:repeat(3,calc((100% - 20px)/3));gap:10px;justify-content:start;width:100%}
     .menu-rutinas-btn{min-height:87px;padding:6px;font-size:clamp(15px,4vw,19px);border-radius:13px}
     .menu-rutinas-etiquetas{display:flex;flex-direction:column;gap:4px}
     .menu-rutina-tag{flex:1;min-height:0;padding:3px 6px;font-size:10.5px;border-radius:7px}
     .menu-rutina-tag small{font-size:7px}
+    .menu-cumple{min-height:87px;padding:5px 6px;border-radius:13px;gap:1px}
+    .menu-cumple .cum-k{font-size:6.5px}
+    .menu-cumple .cum-pct{font-size:17px}
+    .menu-cumple .cum-d{font-size:6px}
+    .menu-cumple .cum-bars{height:16px;gap:2px;margin:2px 0}
+    .menu-cumple .cum-more{font-size:6px}
   }
   @media(max-width:380px){.menu-rutinas-btn{font-size:14px}.menu-rutina-tag{font-size:10px;padding:2px 5px}}
   @media(max-width:420px){.menu-tab-tienda{min-height:64px}.menu-tab-tienda .dibujo{font-size:19px}.menu-tab-tienda b{font-size:10.5px}}
@@ -6855,7 +6872,7 @@ function tarjetaRutinasCoordinacion(delDia){
         return `<button class="menu-rutina-tag ${on?"activo":""}" type="button" data-tab-coord="${k}" onclick="abrirSeccion('${k}')" aria-pressed="${on}">` +
           `<span class="tag-main"><span class="tag-ico">${iconos[k]||""}</span>${n}</span>${on?"<small>Ahora</small>":""}</button>`;
       }).join("") +
-    `</div></div>`;
+    `</div>${tarjetaCumplimiento("coordinacion")}</div>`;
 }
 function tarjetaTabsTienda(delDia){
   const activo = tabTiendaAhora();
@@ -6867,7 +6884,7 @@ function tarjetaTabsTienda(delDia){
         return `<button class="menu-rutina-tag ${on?"activo":""}" type="button" data-tab-tienda="${k}" onclick="abrirSeccion('${k}')" aria-pressed="${on}">` +
           `<span>${n}</span>${on?"<small>Ahora</small>":""}</button>`;
       }).join("") +
-    `</div></div>`;
+    `</div>${tarjetaCumplimiento("tienda")}</div>`;
 }
 
 function actualizarTabsTienda(){
@@ -6901,6 +6918,18 @@ function actualizarTabsCoordinacion(){
 function actualizarTabsRutinas(){
   actualizarTabsTienda();
   actualizarTabsCoordinacion();
+}
+
+function tarjetaCumplimiento(tipo){
+  let d={promedio:0,dias:[]};
+  try{ if(typeof window.cumplimientoCinco==="function") d=window.cumplimientoCinco(tipo); }catch(e){}
+  const dias=(d.dias && d.dias.length)?d.dias:Array.from({length:5},()=>({pct:0}));
+  const bars=dias.map(x=>`<i style="height:${Math.max(3,Number(x.pct)||0)}%"></i>`).join("");
+  const label=Array.isArray(d.dias)&&d.dias.length ? "Últimos 5 días" : "Sin datos";
+  return `<button class="menu-cumple" type="button" onclick="abrirCumplimiento('${tipo}')" aria-label="Ver cumplimiento de ${tipo==='tienda'?'Tienda':'Coordinación'}">`+
+    `<span class="cum-k">Cumplimiento</span><span class="cum-pct">${Number(d.promedio)||0}%</span>`+
+    `<span class="cum-d">${label}</span><span class="cum-bars">${bars}</span>`+
+    `<span class="cum-more">Ampliar ⤢</span></button>`;
 }
 
 function pintaMenu(){
