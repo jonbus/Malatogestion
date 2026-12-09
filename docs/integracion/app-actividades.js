@@ -684,7 +684,7 @@
         .inf-profile,.inf-kpi{break-inside:avoid}
       }
     </style><div class="inf-wrap">
-      <div class="inf-head"><div><div class="inf-kicker">Jefa · Informe diario</div><h2>Informe de actividad</h2><div class="inf-date">${esc(etiqueta(fecha))}</div><div class="inf-context">${informe.noLab?"Domingo / festivo":"Lunes a sábado"} · ${informe.noLab?"Apertura DyF":"Apertura L-S"}</div><div class="inf-sub">Tareas que corresponden a este día · estado leído de las marcas</div></div>
+      <div class="inf-head"><div><div class="inf-kicker">Jefa · Informe diario</div><h2>Informes de actividades</h2><div class="inf-date">${esc(etiqueta(fecha))}</div><div class="inf-context">${informe.noLab?"Domingo / festivo":"Lunes a sábado"} · ${informe.noLab?"Apertura DyF":"Apertura L-S"}</div><div class="inf-sub">Tareas que corresponden a este día · estado leído de las marcas</div></div>
         <div class="inf-actions"><label>Fecha <input type="date" id="inf-fecha" max="${esc(hoy)}" value="${esc(fecha)}"></label><button class="inf-btn" type="button" data-inf-ayer>Ayer</button><button class="inf-btn primary" type="button" data-inf-imprimir>Imprimir / PDF</button><button class="inf-btn" type="button" data-inf-volver>Volver</button></div></div>
       <div class="inf-kpis">
         <div class="inf-kpi"><span>Tareas</span><b>${total}</b><small>${subtareas.length} subtareas</small></div>
@@ -706,7 +706,7 @@
       ${listaPend.length>30?`<div class="inf-note">Se muestran los primeros 30 pendientes. El total es ${listaPend.length}.</div>`:``}
       <div class="inf-note">Informe generado desde MalatoGestión. Las tareas se cuentan una sola vez por perfil general.</div>
     </div>`;
-    const sub=document.getElementById("sub"); if(sub) sub.textContent="Informes · Jefa";
+    const sub=document.getElementById("sub"); if(sub) sub.textContent="Informes de actividades · Jefa";
     const f=document.getElementById("inf-fecha"); if(f) f.addEventListener("change",e=>pintaInformeJefe(e.target.value||fechaAyer()));
     document.querySelector("[data-inf-ayer]").addEventListener("click",()=>pintaInformeJefe(fechaAyer()));
     document.querySelector("[data-inf-imprimir]").addEventListener("click",()=>window.print());
