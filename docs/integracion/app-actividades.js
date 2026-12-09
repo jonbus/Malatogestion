@@ -509,6 +509,121 @@
     if(focusSearch){const i=document.getElementById("est-texto");if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}}
   }
 
+  let fechaInforme="";
+  function fechaAyer(){
+    const base=(typeof DIA!=="undefined"&&DIA)?DIA:new Date().toLocaleDateString("en-CA");
+    const d=new Date(base+"T12:00:00"); d.setDate(d.getDate()-1);
+    return d.toISOString().slice(0,10);
+  }
+  function pintaInformeJefe(fecha){
+    asegurar();
+    const hoy=(typeof DIA!=="undefined"&&DIA)?DIA:new Date().toLocaleDateString("en-CA");
+    fecha=fecha||fechaInforme||fechaAyer();
+    fechaInforme=fecha; fechaEstado=fecha;
+    const rows=filasEstado();
+    const tareas=rows.filter(x=>x.tipo==="tarea");
+    const subtareas=rows.filter(x=>x.tipo==="subtarea");
+    const cuenta=(e)=>tareas.filter(x=>x.estado===e).length;
+    const hechas=cuenta("Hecha"),parciales=cuenta("Parcial"),pendientes=cuenta("Pendiente"),inactivas=cuenta("Inactiva");
+    const total=tareas.length, pct=total?Math.round(hechas*100/total):0;
+    const nombres=["Tienda general","Coordinadoras general","Jefa"];
+    const clases={"Tienda general":"t","Coordinadoras general":"c","Jefa":"j"};
+    const perfiles=nombres.map(nombre=>{
+      const ts=tareas.filter(x=>x.perfil===nombre);
+      const hs=ts.filter(x=>x.estado==="Hecha").length;
+      const bloques=[...new Set(ts.map(x=>x.bloque))].map(bl=>{
+        const bs=ts.filter(x=>x.bloque===bl);
+        return {nombre:bl,total:bs.length,hechas:bs.filter(x=>x.estado==="Hecha").length};
+      });
+      return {nombre,clase:clases[nombre],total:ts.length,hechas:hs,pct:ts.length?Math.round(hs*100/ts.length):0,bloques};
+    }).filter(p=>p.total>0);
+    const listaPend=tareas.filter(x=>x.estado==="Pendiente"||x.estado==="Parcial");
+    const etiqueta=(f)=>{
+      try{ return typeof bonito==="function"?bonito(f):f; }catch(e){ return f; }
+    };
+    const c=document.getElementById("cuerpo");
+    c.innerHTML=`<style>
+      .inf-wrap{max-width:1150px;margin:0 auto;color:#13251A;font:13px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+      .inf-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start;border-bottom:2px solid #1E9A45;padding:0 0 10px;margin-bottom:10px}
+      .inf-kicker{font-size:7px;letter-spacing:.14em;text-transform:uppercase;color:#1E9A45;font-weight:900}
+      .inf-head h2{margin:2px 0 1px;font-size:25px;letter-spacing:-.04em;color:#13251A}
+      .inf-date{font-size:13px;font-weight:750;color:#1E6B36;text-transform:capitalize}
+      .inf-sub{font-size:10px;color:#5E6E63;margin:3px 0 0}
+      .inf-actions{display:flex;gap:5px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+      .inf-actions label{display:flex;align-items:center;gap:4px;font-size:8px;font-weight:850;letter-spacing:.06em;text-transform:uppercase;color:#5E6E63}
+      .inf-actions input{font:inherit;font-size:10px;border:1px solid #D6EDDD;border-radius:7px;padding:6px;background:#fff;color:#13251A}
+      .inf-btn{border:1px solid #D6EDDD;background:#fff;color:#13251A;border-radius:7px;padding:7px 9px;font:inherit;font-size:10px;font-weight:800;cursor:pointer;min-height:34px}
+      .inf-btn.primary{background:#1E9A45;border-color:#1E9A45;color:#fff}
+      .inf-kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:0 0 10px}
+      .inf-kpi{border:1px solid #D6EDDD;background:#fff;border-radius:8px;padding:6px 8px}
+      .inf-kpi span{display:block;font-size:7px;text-transform:uppercase;letter-spacing:.08em;color:#5E6E63;font-weight:850}
+      .inf-kpi b{display:block;font-size:17px;line-height:1.1;margin-top:2px;color:#13251A}
+      .inf-kpi small{font-size:7.5px;color:#5E6E63}
+      .inf-kpi.good b{color:#1E7A3B}.inf-kpi.warn b{color:#A05A00}.inf-kpi.bad b{color:#9B1C1C}
+      .inf-profiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+      .inf-profile{border:1px solid #D6EDDD;border-radius:10px;background:#fff;padding:8px 9px;min-width:0}
+      .inf-profile.t{border-top:3px solid #1E9A45}.inf-profile.c{border-top:3px solid #7B4FA5}.inf-profile.j{border-top:3px solid #B45309}
+      .inf-ph{display:flex;justify-content:space-between;gap:6px;align-items:baseline}
+      .inf-ph h3{margin:0;font-size:11px;font-weight:850}
+      .inf-ph b{font-size:11px;color:#1E6B36}
+      .inf-track{height:6px;border-radius:9px;background:#EEF3EF;overflow:hidden;margin:5px 0 7px}
+      .inf-track i{display:block;height:100%;background:#1E9A45;border-radius:9px}
+      .inf-profile.c .inf-track i{background:#7B4FA5}.inf-profile.j .inf-track i{background:#B45309}
+      .inf-block{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;align-items:center;font-size:9px;padding:3px 0;border-bottom:1px solid #F0F6F2}
+      .inf-block:last-child{border-bottom:0}
+      .inf-block .bn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#395045}
+      .inf-block .bc{font-size:8px;color:#5E6E63;white-space:nowrap}
+      .inf-block .ib{grid-column:1/-1;height:3px;background:#EEF3EF;border-radius:9px;overflow:hidden;margin-top:-1px}
+      .inf-block .ib i{display:block;height:100%;background:#8CCBA0;border-radius:9px}
+      .inf-title{display:flex;align-items:baseline;gap:6px;margin:12px 0 5px}
+      .inf-title h3{margin:0;font-size:14px;color:#1E6B36;letter-spacing:-.02em}
+      .inf-title span{font-size:9px;color:#5E6E63}
+      .inf-list{background:#fff;border:1px solid #D6EDDD;border-radius:9px;overflow:hidden}
+      .inf-pending{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:start;padding:6px 8px;border-bottom:1px solid #F0F6F2}
+      .inf-pending:last-child{border-bottom:0}
+      .inf-pending b{font-size:10px;display:block;font-weight:750}
+      .inf-pending small{font-size:8px;color:#5E6E63;display:block;margin-top:1px}
+      .inf-badge{display:inline-block;border-radius:99px;padding:2px 6px;font-size:7.5px;font-weight:850;white-space:nowrap}
+      .inf-badge.p{background:#FFF0F0;color:#9B1C1C;border:1px solid #F3C7C7}
+      .inf-badge.x{background:#FFF7E6;color:#8A4B00;border:1px solid #F3D39B}
+      .inf-empty{padding:18px;text-align:center;color:#5E6E63;font-size:11px}
+      .inf-note{font-size:8.5px;color:#5E6E63;margin-top:8px}
+      @media(max-width:700px){.inf-kpis{grid-template-columns:repeat(2,1fr)}.inf-profiles{grid-template-columns:1fr}.inf-actions{justify-content:flex-start}.inf-head h2{font-size:22px}}
+      @media print{
+        @page{size:A4;margin:10mm}
+        body{background:#fff}
+        body *{visibility:hidden}
+        #cuerpo,#cuerpo *{visibility:visible}
+        #cuerpo{position:absolute;left:0;top:0;width:100%;margin:0;padding:0}
+        .inf-wrap{max-width:none;width:100%}
+        .inf-actions,.inf-note{display:none!important}
+        .inf-profiles{grid-template-columns:repeat(3,1fr)}
+        .inf-profile,.inf-kpi{break-inside:avoid}
+      }
+    </style><div class="inf-wrap">
+      <div class="inf-head"><div><div class="inf-kicker">Jefa · Informe diario</div><h2>Informe de actividad</h2><div class="inf-date">${esc(etiqueta(fecha))}</div><div class="inf-sub">Tareas de Tienda, Coordinación y Jefa · estado leído de las marcas del día</div></div>
+        <div class="inf-actions"><label>Fecha <input type="date" id="inf-fecha" max="${esc(hoy)}" value="${esc(fecha)}"></label><button class="inf-btn" type="button" data-inf-ayer>Ayer</button><button class="inf-btn primary" type="button" data-inf-imprimir>Imprimir / PDF</button><button class="inf-btn" type="button" data-inf-volver>Volver</button></div></div>
+      <div class="inf-kpis">
+        <div class="inf-kpi"><span>Tareas</span><b>${total}</b><small>${subtareas.length} subtareas</small></div>
+        <div class="inf-kpi good"><span>Hechas</span><b>${hechas}</b><small>${pct} % del total</small></div>
+        <div class="inf-kpi warn"><span>Parciales</span><b>${parciales}</b><small>a medias</small></div>
+        <div class="inf-kpi bad"><span>Pendientes</span><b>${pendientes}</b><small>sin terminar</small></div>
+        <div class="inf-kpi"><span>Inactivas</span><b>${inactivas}</b><small>no cuentan</small></div>
+      </div>
+      ${perfiles.length?`<div class="inf-profiles">${perfiles.map(pr=>`<div class="inf-profile ${pr.clase}"><div class="inf-ph"><h3>${esc(pr.nombre)}</h3><b>${pr.hechas}/${pr.total}</b></div><div class="inf-track"><i style="width:${pr.pct}%"></i></div>${pr.bloques.map(bl=>`<div class="inf-block"><span class="bn">${esc(bl.nombre)}</span><span class="bc">${bl.hechas}/${bl.total}</span><span class="ib"><i style="width:${bl.total?Math.round(bl.hechas*100/bl.total):0}%"></i></span></div>`).join("")}</div>`).join("")}</div>`:`<div class="inf-empty">No hay tareas definidas para mostrar.</div>`}
+      <div class="inf-title"><h3>Tareas pendientes o parciales</h3><span>${listaPend.length} en total</span></div>
+      <div class="inf-list">${listaPend.length?listaPend.slice(0,30).map(x=>`<div class="inf-pending"><div><b>${esc(x.actividad)}</b><small>${esc(x.perfil)} · ${esc(x.bloque)}</small></div><span class="inf-badge ${x.estado==="Parcial"?"x":"p"}">${esc(x.estado)}</span></div>`).join(""):`<div class="inf-empty">Todo lo del día está hecho.</div>`}</div>
+      ${listaPend.length>30?`<div class="inf-note">Se muestran los primeros 30 pendientes. El total es ${listaPend.length}.</div>`:``}
+      <div class="inf-note">Informe generado desde MalatoGestión. Las tareas se cuentan una sola vez por perfil general.</div>
+    </div>`;
+    const sub=document.getElementById("sub"); if(sub) sub.textContent="Informes · Jefa";
+    const f=document.getElementById("inf-fecha"); if(f) f.addEventListener("change",e=>pintaInformeJefe(e.target.value||fechaAyer()));
+    document.querySelector("[data-inf-ayer]").addEventListener("click",()=>pintaInformeJefe(fechaAyer()));
+    document.querySelector("[data-inf-imprimir]").addEventListener("click",()=>window.print());
+    document.querySelector("[data-inf-volver]").addEventListener("click",()=>{tab="menu";pintaTabs();pinta();});
+  }
+  window.pintaInformeJefe=pintaInformeJefe;
+
   function pintaActividades(){ if(!document.getElementById("cuerpo"))return; if(modoEstado){pintaEstado();return;} asegurar(); pintar(); }
   window.pintaActividades=pintaActividades;
   window.cargarActividades=async function(){ await cargarConfig(); aplicar(); };

@@ -6713,6 +6713,7 @@ const MENU_POR_PUESTO = {
     ["panes", "Registro de panes", "🍞"],
     ["extra", "Tareas", "📌"],
     ["actividades", "Actividades", "🧩"],
+    ["informes", "Informes", "📊"],
     ["general", "El día", "📋"],
     ["turno", "Turno", "📅"],
     ["laboral", "Calendario laboral", "🗓"]
@@ -7049,6 +7050,9 @@ function pintaPantalla(){
   if(tab === "calendario"){ pintaCalendario(); return; }
   if(tab === "actividades" && typeof pintaActividades === "function"){
     pintaActividades(); return;
+  }
+  if(tab === "informes" && typeof pintaInformeJefe === "function"){
+    pintaInformeJefe(); return;
   }
   if(quien.puesto === "gerencia" && !prestado){
     if(tab === "turno"){ pintaTurnos(); return; }
