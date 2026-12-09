@@ -625,6 +625,17 @@
   .menu-grupo.de-otro .menu-btn{border-color:#F59E0B; background:#FFF7E6}
   .menu-grupo.de-otro .menu-btn b{color:#8A4B00}
   h2.bloque.bloque-otro{color:#C2410C; border-bottom-color:#D97706}
+  /* el cambio de rol: un solo botón que despliega las opciones */
+  .otro-rol{margin:12px 0}
+  .otro-rol summary.bloque-otro{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;margin:0;padding:10px 12px;border:1px solid #F0C98A;border-radius:12px;background:#FFF9EE;color:#9A3D0A;border-bottom:1px solid #F0C98A}
+  .otro-rol summary.bloque-otro::-webkit-details-marker{display:none}
+  .otro-rol summary.bloque-otro::marker{content:""}
+  .otro-rol summary.bloque-otro .otro-titulo{font-size:15px;font-weight:800}
+  .otro-rol summary.bloque-otro small{font-size:10.5px;font-weight:600;color:#8A5A2B;line-height:1.25}
+  .otro-rol summary.bloque-otro .otro-flecha{margin-left:auto;font-size:14px;transition:transform .15s}
+  .otro-rol[open] summary.bloque-otro .otro-flecha{transform:rotate(180deg)}
+  .otro-rol .menu-grupo.de-otro{margin-top:8px}
+  .otro-rol:not([open]) > .menu-grupo.de-otro{display:none}
 </style>
 </head>
 <body>
@@ -6946,14 +6957,16 @@ function pintaMenu(){
              ["cierre", "Cierre", "🌙"]]
   };
   if(OTRO){
-    html += `<h2 class="bloque bloque-otro">Hacer de ${NOMBRE_PUESTO[OTRO]}` +
-      `<small>lo que tickees queda en su lista, con tu nombre</small></h2>` +
+    html += `<details class="otro-rol"><summary class="bloque bloque-otro" aria-label="Cambiar de rol a ${NOMBRE_PUESTO[OTRO]}">` +
+      `<span class="otro-titulo">Hacer de ${NOMBRE_PUESTO[OTRO]}</span>` +
+      `<small>lo que tickees queda en su lista, con tu nombre</small>` +
+      `<span class="otro-flecha" aria-hidden="true">▾</span></summary>` +
       `<div class="menu-grupo de-otro">`;
     (BOTONES_OTRO[OTRO] || []).forEach(([k, n, dibujo])=>{
       html += `<button class="menu-btn" type="button" onclick="abrirDeOtro('${OTRO}','${k}')">` +
         `<span class="menu-dibujo">${dibujo}</span><b>${n}</b></button>`;
     });
-    html += `</div>`;
+    html += `</div></details>`;
   }
 
   /* 3 · y al final de todo, abajo a la derecha, la agenda (D-324) */
