@@ -166,8 +166,15 @@
   .menu-rutinas-lila .menu-rutinas-btn:hover{background:#F0E6FA}
   .menu-rutinas-lila .menu-rutina-tag{background:#A77BCA;border-color:#8E5CB5}
   .menu-rutinas-lila .menu-rutina-tag.activo{background:#7B4FA5;border-color:#5E357F;box-shadow:inset 0 0 0 2px #DCC8F0}
-  @media(max-width:620px){.menu-rutinas{grid-template-columns:2fr 1fr;justify-content:stretch;width:auto}}
-  @media(max-width:520px){.menu-rutinas{grid-template-columns:1fr}.menu-rutinas-btn{min-height:82px;font-size:22px}.menu-rutinas-etiquetas{display:grid;grid-template-columns:repeat(3,1fr)}.menu-rutina-tag{min-height:44px;font-size:11px}.menu-rutina-tag small{display:none}}
+  @media(max-width:620px){
+    /* móvil: Rutinas ocupa el ancho de UNA tarjeta de Agenda; etiquetas apiladas a la derecha */
+    .menu-rutinas{grid-template-columns:calc((100% - 16px)/3) minmax(0,1fr);gap:6px;justify-content:stretch;width:100%}
+    .menu-rutinas-btn{min-height:87px;padding:6px;font-size:clamp(15px,4vw,19px);border-radius:13px}
+    .menu-rutinas-etiquetas{display:flex;flex-direction:column;gap:4px}
+    .menu-rutina-tag{flex:1;min-height:0;padding:3px 6px;font-size:10.5px;border-radius:7px}
+    .menu-rutina-tag small{font-size:7px}
+  }
+  @media(max-width:380px){.menu-rutinas-btn{font-size:14px}.menu-rutina-tag{font-size:10px;padding:2px 5px}}
   @media(max-width:420px){.menu-tab-tienda{min-height:64px}.menu-tab-tienda .dibujo{font-size:19px}.menu-tab-tienda b{font-size:10.5px}}
   .menu-grupo.menu-der{display:flex;justify-content:flex-end}
   .menu-grupo.menu-der .menu-btn{flex:0 0 auto;min-width:150px}
