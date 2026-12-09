@@ -152,7 +152,8 @@
   /* El conjunto ocupa DOS huecos de botón (300 + 140 + 7 = 447, equivalente a 2×220+10).
      El tercer hueco (220 px) queda libre a la derecha para el botón que falta. */
   .menu-rutinas{display:grid;grid-template-columns:300px 140px;gap:7px;align-items:stretch;justify-content:start;width:max-content;max-width:100%;margin:12px 0}
-  .menu-rutinas-btn{border:1px solid #E2B84B;background:#FFF8E1;border-radius:16px;min-height:152px;padding:14px 16px;color:#13251A;font:inherit;font-size:clamp(19px,2.4vw,26px);font-weight:800;line-height:1.15;text-align:center;cursor:pointer;box-shadow:0 8px 22px rgba(180,83,9,.08);display:flex;align-items:center;justify-content:center}
+  .menu-rutinas-btn{border:1px solid #E2B84B;background:#FFF8E1;border-radius:16px;min-height:152px;padding:14px 16px;color:#13251A;font:inherit;font-size:clamp(19px,2.4vw,26px);font-weight:800;line-height:1.06;text-align:center;cursor:pointer;box-shadow:0 8px 22px rgba(180,83,9,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+  .menu-rutinas-btn .rutinas-linea{display:block}
   .menu-rutinas-btn:hover{background:#FFF3C4}
   .menu-rutinas-etiquetas{display:flex;flex-direction:column;gap:5px;min-width:0}
   .menu-rutina-tag{border:1px solid #E56A00;background:#F57C00;border-radius:9px;color:#fff;min-height:47px;padding:6px 8px;font:inherit;font-size:12px;font-weight:800;text-align:left;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:4px;opacity:.72;transition:.15s}
@@ -168,7 +169,7 @@
   .menu-rutinas-lila .menu-rutina-tag.activo{background:#7B4FA5;border-color:#5E357F;box-shadow:inset 0 0 0 2px #DCC8F0}
   @media(max-width:620px){
     /* móvil: Rutinas ocupa el ancho de UNA tarjeta de Agenda; etiquetas apiladas a la derecha */
-    .menu-rutinas{grid-template-columns:calc((100% - 16px)/3) minmax(0,1fr);gap:6px;justify-content:stretch;width:100%}
+    .menu-rutinas{grid-template-columns:repeat(2,calc((100% - 16px)/3));gap:6px;justify-content:start;width:100%}
     .menu-rutinas-btn{min-height:87px;padding:6px;font-size:clamp(15px,4vw,19px);border-radius:13px}
     .menu-rutinas-etiquetas{display:flex;flex-direction:column;gap:4px}
     .menu-rutina-tag{flex:1;min-height:0;padding:3px 6px;font-size:10.5px;border-radius:7px}
@@ -6844,7 +6845,7 @@ function tarjetaRutinasCoordinacion(delDia){
     cierre: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.2A8.5 8.5 0 0 1 8.8 4 8.5 8.5 0 1 0 20 15.2Z" fill="#A77BCA" stroke="#7B4FA5" stroke-width="1.2"/></svg>`
   };
   return `<div class="menu-rutinas menu-rutinas-lila" data-tabs-coord>` +
-    `<button class="menu-rutinas-btn" type="button" onclick="abrirSeccion(tabCoordinacionAhora())">Rutinas del día</button>` +
+    `<button class="menu-rutinas-btn" type="button" onclick="abrirSeccion(tabCoordinacionAhora())"><span class="rutinas-linea">Rutinas</span><span class="rutinas-linea">del día</span></button>` +
     `<div class="menu-rutinas-etiquetas">` +
       delDia.map(([k,n])=>{
         const on = k === activo;
@@ -6856,7 +6857,7 @@ function tarjetaRutinasCoordinacion(delDia){
 function tarjetaTabsTienda(delDia){
   const activo = tabTiendaAhora();
   return `<div class="menu-rutinas" data-tabs-tienda>` +
-    `<button class="menu-rutinas-btn" type="button" onclick="abrirSeccion(tabTiendaAhora())">Rutinas del día</button>` +
+    `<button class="menu-rutinas-btn" type="button" onclick="abrirSeccion(tabTiendaAhora())"><span class="rutinas-linea">Rutinas</span><span class="rutinas-linea">del día</span></button>` +
     `<div class="menu-rutinas-etiquetas">` +
       delDia.map(([k,n])=>{
         const on = k === activo;
