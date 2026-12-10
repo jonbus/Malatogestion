@@ -46,3 +46,6 @@ docs/privado/
 # --- Python temporal ---
 __pycache__/
 *.pyc
+
+# app nueva, repositorio independiente
+MalatoNuevo/
