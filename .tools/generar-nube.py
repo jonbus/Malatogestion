@@ -6345,9 +6345,11 @@ function etiquetaCuando(e){
 }
 
 function avisoExtras(sinTerminadas){
-  /* las hechas NO se esconden: se quedan tachadas, para poder ver qué se hizo */
+  /* las hechas de hoy NO se esconden: se quedan tachadas, para poder ver qué se hizo.
+     Y lo PENDIENTE se ve siempre, aunque sea de días anteriores: una llamada de
+     ayer no puede desaparecer por el simple hecho de cambiar el día (D-387). */
   const mias = (encargos || []).filter(e =>
-    (e.diario || e.f === DIA) && (e.p === "todos" ||
+    (e.diario || e.f === DIA || !e.hecho) && (e.p === "todos" ||
     (quien.puesto === "gerencia" ? e.p === "gerencia" : e.p === quien.puesto)));
   if(!mias.length) return "";
   /* las urgentes y lo de «arreglar» van las primeras (D-349); el resto, por antigüedad */
