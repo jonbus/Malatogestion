@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boceto · desplegable agrupado</title>
+<style>
+  :root {
+    --teal: #2f8f83;
+    --teal-dark: #227d72;
+    --teal-soft: #e9f5f3;
+    --bg: #f4f5f6;
+    --card: #ffffff;
+    --border: #e2e4e7;
+    --text: #222222;
+    --muted: #7a7f87;
+    --gold: #b38b3c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    padding: 32px;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.45 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  .app { max-width: 780px; margin: 0 auto; }
+  .top {
+    display: flex; align-items: center; gap: 18px; margin-bottom: 14px;
+    padding: 0 4px;
+  }
+  .brand {
+    font-weight: 800; letter-spacing: .12em; color: var(--teal-dark); font-size: 13px;
+  }
+  .tabs { display: flex; gap: 6px; }
+  .tab {
+    border: 1px solid var(--border); background: #fff; color: var(--muted);
+    border-radius: 9px; padding: 8px 13px; font: inherit; font-weight: 600;
+  }
+  .tab.active {
+    background: var(--teal); border-color: var(--teal); color: #fff;
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    box-shadow: 0 4px 16px rgba(0,0,0,.05); overflow: hidden;
+  }
+  .card-head {
+    padding: 22px 24px 16px; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; gap: 16px; align-items: flex-start;
+  }
+  h1 { margin: 0; font-size: 22px; letter-spacing: -.02em; }
+  .sub { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+  .badge {
+    font-size: 11px; font-weight: 700; color: var(--teal-dark);
+    background: var(--teal-soft); border: 1px solid #cce8e3;
+    padding: 4px 8px; border-radius: 99px; white-space: nowrap;
+  }
+  .body { padding: 20px 24px 24px; }
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 18px; }
+  label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+  .input, .fake-select {
+    border: 1px solid var(--border); background: #fff; border-radius: 10px;
+    padding: 12px 13px; font-size: 14px; min-height: 44px;
+  }
+  .fake-select { display: flex; justify-content: space-between; align-items: center; color: var(--muted); }
+  .chev { color: var(--teal-dark); font-size: 18px; line-height: 1; }
+  .dropdown {
+    border: 1px solid #cfd6d4; border-radius: 12px; background: #fff;
+    box-shadow: 0 14px 34px rgba(20,50,45,.16); overflow: hidden;
+    margin-top: -2px;
+  }
+  .group { border-top: 1px solid var(--border); }
+  .group:first-child { border-top: none; }
+  .group-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 14px 8px; background: #f7f9f8;
+    border-bottom: 1px solid #edf0ef;
+  }
+  .group-head b {
+    color: var(--teal-dark); font-size: 11px; letter-spacing: .14em;
+  }
+  .group-head span { color: var(--muted); font-size: 11px; }
+  .opt {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 9px 14px; border-top: 1px solid #f2f4f3;
+  }
+  .opt:first-of-type { border-top: none; }
+  .opt .name { font-size: 13.5px; }
+  .opt .price { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .opt.selected { background: var(--teal-soft); }
+  .opt.selected .name { font-weight: 700; color: var(--teal-dark); }
+  .bottom {
+    display: flex; gap: 12px; align-items: end; justify-content: space-between;
+    margin-top: 16px; flex-wrap: wrap;
+  }
+  .qty label { margin-bottom: 5px; }
+  .stepper {
+    display: inline-flex; align-items: center; border: 1px solid var(--border);
+    border-radius: 9px; overflow: hidden; height: 42px;
+  }
+  .stepper button {
+    width: 38px; height: 40px; border: 0; background: #fff; color: var(--teal-dark);
+    font-size: 18px; cursor: default;
+  }
+  .stepper span { min-width: 36px; text-align: center; font-weight: 700; }
+  .btn {
+    border: 0; background: var(--teal); color: #fff; font: inherit; font-weight: 700;
+    padding: 12px 20px; border-radius: 10px;
+  }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 12px; }
+  .note {
+    margin-top: 14px; padding: 12px 14px; border-radius: 10px;
+    background: #fff; border: 1px solid var(--border); color: var(--muted); font-size: 12px;
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <div class="top">
+      <div class="brand">MALATO</div>
+      <div class="tabs">
+        <button class="tab active">Nuevo pedido</button>
+        <button class="tab">🥖 Panadería</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h1>Nuevo pedido</h1>
+          <p class="sub">Panadería · reserva para el fin de semana</p>
+        </div>
+        <span class="badge">Boceto A · desplegable</span>
+      </div>
+
+      <div class="body">
+        <div class="fields">
+          <div>
+            <label>Fecha de recogida</label>
+            <div class="input">Sábado, 12 de diciembre</div>
+          </div>
+          <div>
+            <label>Pan reservado</label>
+            <div class="fake-select">
+              <span>Selecciona un pan…</span>
+              <span class="chev">⌄</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="dropdown">
+          <div class="group">
+            <div class="group-head"><b>ZUAZA</b><span>6 tipos</span></div>
+            <div class="opt selected"><span class="name">Casero Zuaza</span><span class="price">3,65 €</span></div>
+            <div class="opt"><span class="name">Barra Casera Zuaza</span><span class="price">2,15 €</span></div>
+            <div class="opt"><span class="name">Pasas/Nueces Zuaza</span><span class="price">4,65 €</span></div>
+            <div class="opt"><span class="name">Cereales Zuaza</span><span class="price">3,85 €</span></div>
+            <div class="opt"><span class="name">Maíz Zuaza</span><span class="price">3,85 €</span></div>
+            <div class="opt"><span class="name">Integral Zuaza</span><span class="price">3,15 €</span></div>
+          </div>
+
+          <div class="group">
+            <div class="group-head"><b>TAHONA</b><span>6 tipos</span></div>
+            <div class="opt"><span class="name">Barra</span><span class="price">1,50 €</span></div>
+            <div class="opt"><span class="name">Mediterránea</span><span class="price">1,50 €</span></div>
+            <div class="opt"><span class="name">Premiere</span><span class="price">1,45 €</span></div>
+            <div class="opt"><span class="name">Baguette</span><span class="price">1,25 €</span></div>
+            <div class="opt"><span class="name">Txapata Leña</span><span class="price">1,60 €</span></div>
+            <div class="opt"><span class="name">Txapata Tahona</span><span class="price">1,85 €</span></div>
+          </div>
+
+          <div class="group">
+            <div class="group-head"><b>VARIOS</b><span>3 tipos</span></div>
+            <div class="opt"><span class="name">Trainera Cereales</span><span class="price">1,95 €</span></div>
+            <div class="opt"><span class="name">Trainera Maíz</span><span class="price">1,95 €</span></div>
+            <div class="opt"><span class="name">Hogaza Trigo Sartaceno</span><span class="price">2,95 €</span></div>
+          </div>
+        </div>
+
+        <div class="bottom">
+          <div class="qty">
+            <label>Cantidad</label>
+            <div class="stepper"><button>−</button><span>1</span><button>+</button></div>
+          </div>
+          <button class="btn">Añadir a la reserva</button>
+        </div>
+
+        <p class="hint">Los tres bloques siguen el orden de Malatogestión: <b>Zuaza → Tahona → Varios</b>.</p>
+      </div>
+    </div>
+
+    <div class="note">
+      <b>Boceto A:</b> cambio mínimo. El desplegable actual se sustituye por uno agrupado; el resto del formulario no cambia.
+    </div>
+  </div>
+</body>
+</html>

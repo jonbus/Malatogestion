@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boceto · Tienda por bloques · Malato</title>
+<style>
+  :root{
+    --verde:#2EC258; --verde-oscuro:#1E9A45; --verde-suave:#EFFAF2;
+    --naranja:#F57C00; --naranja-oscuro:#E56A00; --tinta:#13251A; --gris:#5E6E63;
+    --borde:#D6EDDD; --morado:#7B2D8E;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;padding:0;background:var(--verde-suave);color:var(--tinta);
+    font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  }
+  .top-band{height:8px;background:linear-gradient(90deg,var(--verde),var(--verde-oscuro))}
+  .app{max-width:760px;margin:0 auto;padding:16px 14px 28px}
+  .brand{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 12px}
+  .brand b{font-size:12px;letter-spacing:.14em;color:var(--verde-oscuro)}
+  .brand span{font-size:10px;color:var(--gris);letter-spacing:.08em}
+  .menu{
+    background:#fff;border:1px solid #BFE5CA;border-radius:11px;padding:11px 14px;
+    color:var(--verde-oscuro);font-weight:800;font-size:14px;text-align:center;margin-bottom:12px;
+    box-shadow:0 2px 5px rgba(19,37,26,.05)
+  }
+  .title{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 2px 8px}
+  .title h1{margin:0;font-size:20px;letter-spacing:-.02em;color:var(--verde-oscuro)}
+  .title small{color:var(--gris);font-size:11px}
+  .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:4px;border-radius:12px;background:#E6F1E9;margin-bottom:10px}
+  .tab{
+    border:0;background:transparent;border-radius:9px;padding:10px 8px;font:inherit;font-weight:800;
+    color:var(--gris);cursor:pointer;transition:.15s
+  }
+  .tab.on{background:#fff;color:var(--verde-oscuro);box-shadow:0 2px 5px rgba(0,0,0,.08)}
+  .tab .n{font-size:10px;color:#7C8A81;background:#fff;border:1px solid var(--borde);border-radius:99px;padding:1px 6px;margin-left:4px}
+  .tab.on .n{color:var(--verde-oscuro);border-color:#CBEBD5}
+  .blocks{display:flex;flex-direction:column;gap:9px}
+  .tools{display:flex;justify-content:flex-end;margin:0 1px 8px}
+  .expandir{border:1px solid #BFE5CA;background:#fff;color:var(--verde-oscuro);border-radius:8px;
+    padding:7px 10px;font:inherit;font-size:11px;font-weight:800;cursor:pointer}
+  .expandir:hover{background:#F7FDF9}
+  .bloque{background:#fff;border:1px solid #F3D3B5;border-radius:11px;overflow:hidden;box-shadow:0 3px 7px rgba(245,124,0,.13)}
+  .block{
+    width:100%;border:0;background:var(--naranja);color:#fff;display:flex;align-items:center;gap:12px;
+    padding:12px 13px;min-height:64px;text-align:left;font:inherit;cursor:pointer
+  }
+  .block:hover{background:var(--naranja-oscuro)}
+  .block:focus-visible{outline:3px solid #FFD08A;outline-offset:-3px}
+  .num{
+    width:34px;height:34px;border-radius:9px;background:#fff;color:var(--naranja-oscuro);
+    display:grid;place-items:center;font-weight:900;font-size:16px;flex:0 0 auto
+  }
+  .block .txt{flex:1;min-width:0}
+  .block b{display:block;font-size:13.5px;line-height:1.25;font-weight:800}
+  .block small{display:block;color:rgba(255,255,255,.9);font-size:10.5px;margin-top:3px;line-height:1.2}
+  .chev{font-size:20px;color:rgba(255,255,255,.72);line-height:1;padding-right:2px;transition:.18s;transform-origin:center}
+  .block.abierto .chev{transform:rotate(90deg)}
+  .detalle{display:none;padding:10px 13px 13px;background:#fff}
+  .bloque.abierto .detalle{display:block}
+  .tarea{
+    display:flex;align-items:flex-start;gap:9px;padding:7px 2px;border-bottom:1px solid #F1F7F3;
+    font-size:12.4px;line-height:1.35;color:var(--tinta);cursor:pointer
+  }
+  .tarea:last-child{border-bottom:0;padding-bottom:2px}
+  .tarea input{
+    width:17px;height:17px;margin:1px 0 0;accent-color:var(--verde-oscuro);flex:0 0 auto;cursor:pointer
+  }
+  .tarea input:checked + span{color:var(--gris);text-decoration:line-through}
+  .task{display:flex;align-items:flex-start;gap:9px;padding:8px 2px;border-bottom:1px solid #F1F7F3}
+  .task:last-of-type{border-bottom:0}
+  .task-check{width:22px;height:22px;border-radius:6px;border:1px solid #C7DCD0;background:#fff;
+    color:transparent;font-size:13px;font-weight:900;line-height:1;display:grid;place-items:center;
+    flex:0 0 auto;cursor:pointer;padding:0;margin-top:1px}
+  .task-check.on{background:var(--verde-oscuro);border-color:var(--verde-oscuro);color:#fff}
+  .task-main{flex:1;min-width:0}
+  .task-title{display:block;font-size:12.5px;line-height:1.35;font-weight:650;color:var(--tinta)}
+  .task.done .task-title{color:var(--gris);text-decoration:line-through}
+  .task small{display:block;color:#2B6CB0;font-size:10px;font-weight:800;margin-top:2px}
+  .task-chev{border:0;background:transparent;color:#8B9490;font-size:18px;line-height:1;
+    padding:2px 4px;cursor:pointer;transition:.15s;flex:0 0 auto}
+  .task-chev[aria-expanded="true"]{transform:rotate(90deg)}
+  .parts{display:none;margin:0 0 5px 31px;padding:3px 0 4px 11px;border-left:2px solid #D6EDDD}
+  .parts.open{display:block}
+  .part{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:11.8px;color:var(--tinta)}
+  .part-check{width:19px;height:19px;border-radius:5px;border:1px solid #C7DCD0;background:#fff;
+    color:transparent;font-size:12px;font-weight:900;line-height:1;display:grid;place-items:center;
+    flex:0 0 auto;cursor:pointer;padding:0}
+  .part-check.on{background:var(--verde-oscuro);border-color:var(--verde-oscuro);color:#fff}
+  .part.done span{color:var(--gris);text-decoration:line-through}
+  .empty{background:#fff;border:1px dashed var(--borde);border-radius:10px;padding:18px;color:var(--gris);text-align:center}
+  .nota{
+    margin-top:14px;background:#fff;border:1px solid var(--borde);border-radius:10px;
+    padding:11px 13px;color:var(--gris);font-size:11.5px;line-height:1.45
+  }
+  .nota b{color:var(--verde-oscuro)}
+  .demo{display:inline-block;border:1px dashed #C9A7D5;color:var(--morado);background:#FBF5FF;
+    border-radius:99px;padding:3px 8px;font-size:9.5px;font-weight:800;letter-spacing:.05em;margin-left:6px;vertical-align:2px}
+  .pista{display:block;margin-top:6px;color:var(--gris);font-size:10.5px}
+  @media(max-width:520px){
+    .app{padding:12px 9px 22px}
+    .block{padding:10px;gap:9px;min-height:58px}
+    .num{width:30px;height:30px;font-size:14px}
+    .block b{font-size:12.5px}
+    .tab{font-size:12px;padding:9px 4px}
+    .detalle{padding:8px 10px 11px}
+  }
+</style>
+</head>
+<body>
+<div class="top-band"></div>
+<div class="app">
+  <div class="brand"><b>MALATO</b><span>BOCETO · TIENDA</span></div>
+  <div class="menu">◀ Menú</div>
+  <div class="title"><h1>Tienda <span class="demo">BOCETO</span></h1><small>misma estructura que Coordinación</small></div>
+  <div class="tabs" id="tabs"></div>
+  <div class="tools"><button class="expandir" id="expandir" type="button">Desplegar todos los submenús</button></div>
+  <div class="blocks" id="blocks"></div>
+  <div class="nota" id="nota"></div>
+</div>
+<script>
+  const DATOS = {
+    manana: {
+      nombre: 'Mañana',
+      bloques: [
+        { t: 'Rutina de la mañana', tareas: [
+          'Tarea diaria urgente',
+          'Frentear y reponer, siempre por caducidades',
+          'Subir monta',
+          'Apuntar el pan',
+          'Tickar los pedidos que llegan',
+          'Reponer bebidas frías',
+          'Tarea diaria complementaria',
+          'Cocina: fregar y recoger'
+        ]},
+        { t: 'Tareas del lunes', tareas: [
+          'Pollos que han sobrado del fin de semana',
+          'Recuento Asador',
+          'Limpiar la envasadora',
+          'Limpiar las fregonas',
+          'Limpiar el baño',
+          'Limpiar la cámara de pollos'
+        ]},
+        { t: 'Antes de cerrar — 14:30', tareas: [
+          'Revisar la charcutería',
+          'Apagar luces',
+          'Comprobar las puertas',
+          'Tirar basura',
+          'Tirar cartones',
+          'Tirar plásticos',
+          'El almacén',
+          'Cerrar la puerta del exterior',
+          'Apagar ventiladores y extractores',
+          'Poner la alarma',
+          'Cerrar la persiana'
+        ]}
+      ],
+      nota: 'La mañana se divide en rutina, tareas del día y cierre de la mañana.'
+    },
+    tarde: {
+      nombre: 'Tarde',
+      bloques: [
+        { t: 'Rutina de la tarde', tareas: [
+          'Reponer, frentear y colocar',
+          'Colocar monta',
+          'Lineales',
+          'Reponer bebidas frías',
+          'Tarea diaria complementaria',
+          'Vaciar agua cámara fruta',
+          'Limpiar fregonas',
+          'Cocina: fregar y recoger',
+          'Limpiar cajas de cobro'
+        ]},
+        { t: 'Tareas del lunes', tareas: [
+          'Limpiar zona txutxes',
+          'Limpiar mueble pan de Zuaza',
+          'Limpiar expositor azul',
+          'Limpiar mueble expositor de madera',
+          'Hacer bolsitas'
+        ]},
+        { t: 'Antes de cerrar', tareas: [
+          'Revisar la fruta más perecedera',
+          'Revisar la charcutería'
+        ]}
+      ],
+      nota: 'La tarde mantiene los mismos bloques: rutina, tareas del día y antes de cerrar.'
+    },
+    cierre: {
+      nombre: 'Cierre',
+      bloques: [
+        { t: 'A lo largo de la tarde — antes de las 20:45', tareas: [
+          'Fregar escaleras y entrada',
+          'Fregar rampa',
+          'Cambiar bolsas de basura',
+          'Limpiar mueble expositor de pan',
+          'Limpiar cristales',
+          'Barrer la tienda'
+        ]},
+        { t: 'A las 20:45 · aire y ventanas', tareas: [
+          'Apagar aire acondicionado',
+          'Apagar ventiladores y extractores',
+          'Encender extractores de ventilación',
+          'Recoger toldos',
+          'Abrir o cerrar ventanas del lucernario',
+          'Comprobar puertas'
+        ]},
+        { t: 'Recoger', tareas: [
+          'Recoger fruta delicada y lechugas',
+          'Recoger bollería grande y pequeña',
+          'Quitar pila de fruta de oferta'
+        ]},
+        { t: 'Desinfectar', tareas: [
+          'Desinfectar tablas de cortar',
+          'Desinfectar termoselladora',
+          'Desinfectar cortadora',
+          'Apagar luz de la charcu',
+          'Comprobar puertas de congeladores',
+          'Revisar cámara'
+        ]},
+        { t: 'Apagar luces', tareas: [
+          'Apagar luz cámara bollería',
+          'Apagar luz charcu',
+          'Apagar luz verdura',
+          'Apagar luz charcutería envasada',
+          'Apagar luz yogures',
+          'Apagar luz cámara de carne'
+        ]},
+        { t: 'La caja', tareas: ['Hacer la caja'] },
+        { t: 'Apagar', tareas: [
+          'Apagar balanzas',
+          'Apagar tele de cámaras',
+          'Apagar detector de billetes'
+        ]},
+        { t: 'Dejar cargando', tareas: [
+          'Dejar cargando el teléfono',
+          'Dejar cargando el datáfono',
+          'Dejar cargando la tablet de tienda',
+          'Dejar cargando la tablet de cocina'
+        ]},
+        { t: 'Pantallas y suelo', tareas: [
+          'Limpiar pantallas',
+          'Fregar la tienda',
+          'Echar veneno para hormigas',
+          'Revisar suelo'
+        ]},
+        { t: 'El almacén', tareas: [
+          'Apagar 2 luces del almacén',
+          'Apagar ventilador',
+          'Dejar carros arriba',
+          'Cerrar con llave'
+        ]},
+        { t: 'Cerrar la tienda', tareas: [
+          'Cerrar puerta exterior',
+          'Poner alarma',
+          'Cerrar persiana'
+        ]}
+      ],
+      nota: 'El cierre conserva sus 11 bloques actuales, ahora con el mismo formato numerado y contador que Coordinación.'
+    }
+  };
+
+  const PARTES = {
+    'Frentear y reponer, siempre por caducidades': ['Fruta', 'Leche', 'Yogures', 'Congelado'],
+    'Lineales': ['Frentear', 'Rellenar', 'Ordenar'],
+    'El almacén': ['Apagar 2 luces', 'Apagar ventilador', 'Dejar carros arriba', 'Cerrar con llave'],
+    'Limpiar cristales': ['Charcutería', 'Congeladores', 'Cámara', 'Expositor']
+  };
+  let tab = (location.hash || '#manana').slice(1);
+  if (!DATOS[tab]) tab = 'manana';
+  const abiertos = {};          // bloques
+  const abiertosTareas = {};    // tareas con subpartes
+  const hechas = {};            // tareas sin subpartes
+  const partesHechas = {};      // subpartes por tarea
+
+  function partesDe(tarea) { return PARTES[tarea] || []; }
+  function setHechas(t, bi) {
+    if (!hechas[t]) hechas[t] = {};
+    if (!hechas[t][bi]) hechas[t][bi] = new Set();
+    return hechas[t][bi];
+  }
+  function setPartes(t, bi, ti) {
+    if (!partesHechas[t]) partesHechas[t] = {};
+    if (!partesHechas[t][bi]) partesHechas[t][bi] = {};
+    if (!partesHechas[t][bi][ti]) partesHechas[t][bi][ti] = new Set();
+    return partesHechas[t][bi][ti];
+  }
+  function parteHecha(t, bi, ti, pi) {
+    return !!(partesHechas[t] && partesHechas[t][bi] && partesHechas[t][bi][ti] &&
+              partesHechas[t][bi][ti].has(pi));
+  }
+  function hecha(t, bi, ti) {
+    const tarea = DATOS[t].bloques[bi].tareas[ti];
+    const parts = partesDe(tarea);
+    if (parts.length) return parts.every((_, pi) => parteHecha(t, bi, ti, pi));
+    return setHechas(t, bi).has(ti);
+  }
+  function abierto(t, bi) { return !!(abiertos[t] && abiertos[t].has(bi)); }
+  function tareaAbierta(t, bi, ti) {
+    return !!(abiertosTareas[t] && abiertosTareas[t].has(bi + ':' + ti));
+  }
+  function cuenta(t, bi) {
+    const total = DATOS[t].bloques[bi].tareas.length;
+    let n = 0;
+    for (let i = 0; i < total; i++) if (hecha(t, bi, i)) n++;
+    return [n, total];
+  }
+  function toggleTarea(t, bi, ti) {
+    const tarea = DATOS[t].bloques[bi].tareas[ti];
+    const parts = partesDe(tarea);
+    if (parts.length) {
+      const todas = parts.every((_, pi) => parteHecha(t, bi, ti, pi));
+      const set = setPartes(t, bi, ti);
+      parts.forEach((_, pi) => { if (todas) set.delete(pi); else set.add(pi); });
+    } else {
+      const set = setHechas(t, bi);
+      if (set.has(ti)) set.delete(ti); else set.add(ti);
+    }
+    pintar();
+  }
+  function toggleParte(t, bi, ti, pi) {
+    const set = setPartes(t, bi, ti);
+    if (set.has(pi)) set.delete(pi); else set.add(pi);
+    pintar();
+  }
+  function toggleTareaAbierta(t, bi, ti) {
+    if (!abiertosTareas[t]) abiertosTareas[t] = new Set();
+    const k = bi + ':' + ti;
+    if (abiertosTareas[t].has(k)) abiertosTareas[t].delete(k);
+    else abiertosTareas[t].add(k);
+    pintar();
+  }
+  function todosAbiertos(t) {
+    return DATOS[t].bloques.every((_, i) => abierto(t, i));
+  }
+  function alternarTodos() {
+    if (todosAbiertos(tab)) {
+      abiertos[tab] = new Set();
+      abiertosTareas[tab] = new Set();
+    } else {
+      abiertos[tab] = new Set(DATOS[tab].bloques.map((_, i) => i));
+      abiertosTareas[tab] = new Set();
+      DATOS[tab].bloques.forEach((b, bi) => b.tareas.forEach((t, ti) => {
+        if (partesDe(t).length) abiertosTareas[tab].add(bi + ':' + ti);
+      }));
+    }
+    pintar();
+  }
+
+  function pintar() {
+    document.getElementById('tabs').innerHTML = Object.keys(DATOS).map((k) =>
+      `<button class="tab ${k === tab ? 'on' : ''}" type="button" data-tab="${k}">
+        ${DATOS[k].nombre} <span class="n">${DATOS[k].bloques.length}</span>
+      </button>`).join('');
+
+    document.getElementById('blocks').innerHTML = DATOS[tab].bloques.map((b, bi) => {
+      const [n, total] = cuenta(tab, bi);
+      const open = abierto(tab, bi);
+      return `<div class="bloque ${open ? 'abierto' : ''}">
+        <button class="block ${open ? 'abierto' : ''}" type="button" data-block="${bi}" aria-expanded="${open}">
+          <span class="num">${bi + 1}</span>
+          <span class="txt"><b>${b.t}</b><small>${n} de ${total}</small></span>
+          <span class="chev">›</span>
+        </button>
+        <div class="detalle">${b.tareas.map((tarea, ti) => {
+          const parts = partesDe(tarea);
+          const done = hecha(tab, bi, ti);
+          const nPartes = parts.filter((_, pi) => parteHecha(tab, bi, ti, pi)).length;
+          const openTask = tareaAbierta(tab, bi, ti);
+          return `<div class="task ${done ? 'done' : ''}">
+            <button class="task-check ${done ? 'on' : ''}" type="button" data-task-check="${bi}:${ti}"
+              aria-label="Marcar ${tarea}" aria-pressed="${done}">${done ? '✓' : ''}</button>
+            <div class="task-main">
+              <span class="task-title">${tarea}</span>
+              ${parts.length ? `<small>${nPartes} / ${parts.length} partes</small>` : ''}
+            </div>
+            ${parts.length ? `<button class="task-chev" type="button" data-task-open="${bi}:${ti}"
+              aria-expanded="${openTask}" aria-label="Abrir partes de ${tarea}">›</button>` : ''}
+          </div>
+          ${parts.length ? `<div class="parts ${openTask ? 'open' : ''}">${parts.map((parte, pi) => {
+            const on = parteHecha(tab, bi, ti, pi);
+            return `<div class="part ${on ? 'done' : ''}">
+              <button class="part-check ${on ? 'on' : ''}" type="button" data-part-check="${bi}:${ti}:${pi}"
+                aria-label="Marcar ${parte}" aria-pressed="${on}">${on ? '✓' : ''}</button>
+              <span>${parte}</span>
+            </div>`;
+          }).join('')}</div>` : ''}`;
+        }).join('')}</div>
+      </div>`;
+    }).join('');
+
+    document.getElementById('expandir').textContent = todosAbiertos(tab)
+      ? 'Cerrar todos los submenús' : 'Desplegar todos los submenús';
+    document.getElementById('nota').innerHTML = '<b>Misma lógica que Coordinación:</b> ' + DATOS[tab].nota +
+      ' Pulsa un bloque para abrir las tareas y el chevron de una tarea para ver sus partes.' +
+      '<span class="pista">La entrada ya está en el calendario; no se repite como bloque. Los contadores son de ejemplo; en la app saldrán de los DATOS reales.</span>';
+
+    document.querySelectorAll('[data-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => { tab = btn.dataset.tab; location.hash = tab; pintar(); });
+    });
+    document.querySelectorAll('[data-block]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const bi = Number(btn.dataset.block);
+        if (!abiertos[tab]) abiertos[tab] = new Set();
+        if (abiertos[tab].has(bi)) abiertos[tab].delete(bi);
+        else abiertos[tab].add(bi);
+        pintar();
+      });
+    });
+    document.getElementById('expandir').addEventListener('click', alternarTodos);
+    document.querySelectorAll('[data-task-check]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const [bi, ti] = b.dataset.taskCheck.split(':').map(Number);
+        toggleTarea(tab, bi, ti);
+      });
+    });
+    document.querySelectorAll('[data-task-open]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const [bi, ti] = b.dataset.taskOpen.split(':').map(Number);
+        toggleTareaAbierta(tab, bi, ti);
+      });
+    });
+    document.querySelectorAll('[data-part-check]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const [bi, ti, pi] = b.dataset.partCheck.split(':').map(Number);
+        toggleParte(tab, bi, ti, pi);
+      });
+    });
+  }
+
+  window.addEventListener('hashchange', () => {
+    const t = (location.hash || '#manana').slice(1);
+    if (DATOS[t]) { tab = t; pintar(); }
+  });
+
+  // Ejemplo ya completado: Frentear y reponer, para que se vea el estilo de la app.
+  setPartes('manana', 0, 1).add(0).add(1).add(2).add(3);
+
+  try {
+    const q = new URLSearchParams(location.search).get('open');
+    if (q === '0') abiertos[tab] = new Set([0]);
+    if (q === 'all') {
+      abiertos[tab] = new Set(DATOS[tab].bloques.map((_, i) => i));
+      abiertosTareas[tab] = new Set();
+      DATOS[tab].bloques.forEach((b, bi) => b.tareas.forEach((t, ti) => {
+        if (partesDe(t).length) abiertosTareas[tab].add(bi + ':' + ti);
+      }));
+    }
+  } catch (e) {}
+  pintar();
+</script>
+</body>
+</html>

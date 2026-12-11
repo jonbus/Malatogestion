@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boceto · Catálogo de panes</title>
+<style>
+  :root {
+    --verde: #2EC258;
+    --verde-oscuro: #1E9A45;
+    --verde-suave: #EFFAF2;
+    --tinta: #13251A;
+    --gris: #5E6E63;
+    --borde: #D6EDDD;
+    --morado: #7B2D8E;
+    --papel: #F4F7F5;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; padding: 26px;
+    background: var(--papel); color: var(--tinta);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .app { max-width: 860px; margin: 0 auto; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; padding: 0 4px; }
+  .brand { color: var(--verde-oscuro); font-weight: 800; letter-spacing: .12em; font-size: 13px; }
+  .brand span { color: var(--gris); font-weight: 600; letter-spacing: .04em; margin-left: 4px; }
+  .nav { display: flex; gap: 6px; }
+  .nav button {
+    border: 1px solid var(--borde); background: #fff; color: var(--gris);
+    border-radius: 9px; padding: 8px 13px; font: inherit; font-weight: 600;
+  }
+  .nav button.active { background: var(--verde-oscuro); border-color: var(--verde-oscuro); color: #fff; }
+  .card {
+    background: #fff; border: 1px solid var(--borde); border-radius: 16px;
+    box-shadow: 0 8px 28px rgba(19,37,26,.06); overflow: hidden;
+  }
+  .head {
+    padding: 22px 24px 16px; border-bottom: 1px solid var(--borde);
+    display: flex; justify-content: space-between; gap: 16px; align-items: flex-start;
+  }
+  h1 { margin: 0; font-size: 23px; letter-spacing: -.02em; }
+  .sub { margin: 4px 0 0; color: var(--gris); font-size: 13px; }
+  .badge {
+    color: var(--morado); background: #FBF5FF; border: 1px dashed #C9A7D5;
+    border-radius: 99px; padding: 4px 9px; font-size: 11px; font-weight: 700; white-space: nowrap;
+  }
+  .body { padding: 18px 24px 22px; }
+  .ptabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 5px; border-radius: 12px; background: #EEF2F0; margin-bottom: 14px; }
+  .ptab {
+    border: 0; background: transparent; color: var(--gris); border-radius: 8px;
+    padding: 10px 8px; font: inherit; font-weight: 700; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+  }
+  .ptab.active { background: #fff; color: var(--verde-oscuro); box-shadow: 0 1px 3px rgba(0,0,0,.10); }
+  .ptab .n { font-size: 10.5px; color: #7C8A81; background: #fff; border: 1px solid var(--borde); border-radius: 99px; padding: 1px 6px; }
+  .ptab.active .n { color: var(--verde-oscuro); border-color: #CBEBD5; }
+  .tabla { width: 100%; border-collapse: collapse; }
+  .tabla th {
+    text-align: left; font-size: 11px; letter-spacing: .10em; text-transform: uppercase;
+    color: var(--gris); padding: 8px 10px; border-bottom: 1px solid var(--borde);
+  }
+  .tabla th.num, .tabla td.num { text-align: right; }
+  .tabla td { padding: 9px 10px; border-bottom: 1px solid #F0F6F2; vertical-align: middle; }
+  .tabla tr:last-child td { border-bottom: 0; }
+  .pan { font-weight: 650; font-size: 14.5px; }
+  .campo {
+    width: 96px; text-align: right; border: 1px solid var(--borde); border-radius: 8px;
+    padding: 8px 9px; font: inherit; font-size: 14px; color: var(--tinta); background: #fff;
+  }
+  .campo:focus { outline: none; border-color: var(--verde); box-shadow: 0 0 0 3px rgba(46,194,88,.14); }
+  .activo { width: 18px; height: 18px; accent-color: var(--verde-oscuro); }
+  .pie {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    flex-wrap: wrap; padding-top: 16px;
+  }
+  .estado { display: flex; align-items: center; gap: 7px; color: var(--gris); font-size: 12.5px; }
+  .punto { width: 8px; height: 8px; border-radius: 99px; background: var(--verde); box-shadow: 0 0 0 3px rgba(46,194,88,.15); }
+  .guardar {
+    border: 0; border-radius: 10px; background: linear-gradient(135deg, var(--verde), var(--verde-oscuro));
+    color: #fff; padding: 12px 20px; font: inherit; font-weight: 800;
+  }
+  .nota {
+    margin-top: 14px; padding: 11px 13px; border-radius: 10px;
+    background: #FBF8EE; border: 1px solid #EADFC0; color: #6B5A2B; font-size: 12.5px;
+  }
+  .permiso { color: var(--gris); font-size: 12px; margin-top: 10px; }
+  .permiso b { color: var(--verde-oscuro); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <div class="brand">MALATO <span>· JEFA</span></div>
+    <div class="nav">
+      <button>Bandeja</button>
+      <button class="active">Catálogo de panes</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="head">
+      <div>
+        <h1>Catálogo de panes</h1>
+        <p class="sub">Coste y PVP · los cambios de PVP se envían al asador</p>
+      </div>
+      <span class="badge">Boceto</span>
+    </div>
+
+    <div class="body">
+      <div class="ptabs" id="tabs"></div>
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th>Pan</th>
+            <th class="num">Coste</th>
+            <th class="num">PVP</th>
+            <th class="num">Activo</th>
+          </tr>
+        </thead>
+        <tbody id="filas"></tbody>
+      </table>
+
+      <div class="nota" id="nota">Coste inicial tomado de la etiqueta de MalatoGestión. El PVP es el que tiene ahora el asador.</div>
+
+      <div class="pie">
+        <div>
+          <div class="estado"><span class="punto"></span> Asador sincronizado · ahora mismo</div>
+          <div class="permiso">Edita <b>Jefa</b>. Más adelante se podrá dar permiso a una <b>coordinadora</b>.</div>
+        </div>
+        <button class="guardar">Guardar catálogo</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATOS = {
+  zuaza: {
+    nombre: 'Zuaza',
+    filas: [
+      ['Casero', '3,65', '3,65'],
+      ['Pasas/Nueces', '4,65', '4,65'],
+      ['Integral', '3,15', '3,15'],
+      ['Txoripan', '1,85', '1,85'],
+      ['Molde', '3,65', '3,65'],
+      ['Barra Casera', '2,15', '2,15'],
+      ['Cereales', '3,85', '3,85'],
+      ['Maíz', '3,85', '3,85']
+    ],
+    nota: 'Coste inicial tomado de la etiqueta de MalatoGestión. El PVP es el que tiene ahora el asador.'
+  },
+  tahona: {
+    nombre: 'Tahona',
+    filas: [
+      ['Txapata', '1,85', '1,85'],
+      ['Txapatita', '1,10', '1,10'],
+      ['Barra', '1,50', '1,50'],
+      ['Cuarto', '1,20', '1,20'],
+      ['Txoripan', '1,80', '1,80']
+    ],
+    nota: 'Coste inicial tomado de la etiqueta de MalatoGestión. El PVP es el que tiene ahora el asador.'
+  },
+  panmalato: {
+    nombre: 'PanMalato',
+    filas: [
+      ['Mediterránea', '1,50', '1,50'],
+      ['Premiere', '1,45', '1,45'],
+      ['Baguette', '1,25', '1,25'],
+      ['Txapata Leña', '1,60', '1,60'],
+      ['Trainera Cereales', '1,95', '1,95'],
+      ['Trainera Maíz', '1,95', '1,95'],
+      ['Hogaza Trigo Sartaceno', '2,95', '2,95']
+    ],
+    nota: 'Panadería hecha en la tienda. No hay etiqueta de coste en MalatoGestión todavía: coste inicial = PVP, editable.'
+  }
+};
+
+function pintar(grupo) {
+  const g = DATOS[grupo];
+  document.getElementById('tabs').innerHTML = Object.entries(DATOS).map(([k, v]) =>
+    `<button class="ptab ${k === grupo ? 'active' : ''}" data-g="${k}">
+      ${v.nombre} <span class="n">${v.filas.length}</span>
+    </button>`).join('');
+  document.getElementById('filas').innerHTML = g.filas.map(([pan, coste, pvp]) =>
+    `<tr>
+      <td class="pan">${pan}</td>
+      <td class="num"><input class="campo" value="${coste}" inputmode="decimal" aria-label="Coste de ${pan}"></td>
+      <td class="num"><input class="campo" value="${pvp}" inputmode="decimal" aria-label="PVP de ${pan}"></td>
+      <td class="num"><input class="activo" type="checkbox" checked aria-label="Activo ${pan}"></td>
+    </tr>`).join('');
+  document.getElementById('nota').textContent = g.nota;
+  document.querySelectorAll('.ptab').forEach((b) => {
+    b.addEventListener('click', () => { location.hash = b.dataset.g; });
+  });
+}
+
+window.addEventListener('hashchange', () => pintar(location.hash.slice(1) || 'zuaza'));
+pintar(location.hash.slice(1) || 'zuaza');
+</script>
+</body>
+</html>

@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Informe de actividad · 7 de diciembre de 2026</title>
+<style>
+  :root{
+    --verde:#2EC258; --verde-oscuro:#1E9A45; --verde-suave:#EFFAF2;
+    --tinta:#13251A; --gris:#5E6E63; --gris-claro:#8B9490;
+    --borde:#D6EDDD; --rojo:#B3261E; --rojo-suave:#FFF5F5;
+    --ambar:#8A5A00; --ambar-suave:#FFF9EC; --papel:#F4F8F5;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--papel); color:var(--tinta);
+    font:10.5pt/1.42 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact;
+  }
+  .page{max-width:186mm;margin:0 auto;padding:8mm 0 12mm}
+  header{
+    background:linear-gradient(135deg,#F7FDF9,#EAF8EE);border:1px solid var(--borde);
+    border-radius:6mm;padding:7mm 8mm;margin-bottom:5mm;
+  }
+  .brand{display:flex;align-items:center;gap:3mm;margin-bottom:4mm}
+  .logo{width:11mm;height:11mm;border-radius:3mm;background:linear-gradient(135deg,var(--verde),var(--verde-oscuro));
+    color:#fff;display:grid;place-items:center;font-weight:900;font-size:16pt}
+  .brand b{font-size:10pt;letter-spacing:.12em;color:var(--verde-oscuro)}
+  .brand span{font-size:7.5pt;letter-spacing:.13em;color:var(--gris);font-weight:700}
+  .kicker{font-size:7.5pt;text-transform:uppercase;letter-spacing:.16em;color:var(--verde-oscuro);font-weight:800}
+  h1{margin:1.5mm 0 1mm;font-size:22pt;letter-spacing:-.035em;line-height:1.05;color:var(--tinta)}
+  .date{font-size:12pt;font-weight:700;color:var(--verde-oscuro);margin-top:1mm}
+  .meta{font-size:7.8pt;color:var(--gris);margin-top:2mm}
+  .meta b{color:var(--tinta)}
+  .summary{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm;margin:4mm 0 5mm}
+  .kpi{background:#fff;border:1px solid var(--borde);border-radius:3mm;padding:3.5mm 4mm}
+  .kpi span{display:block;text-transform:uppercase;letter-spacing:.09em;font-size:6.8pt;color:var(--gris);font-weight:800}
+  .kpi b{display:block;font-size:18pt;letter-spacing:-.03em;margin:1mm 0 0;color:var(--tinta)}
+  .kpi small{display:block;color:var(--gris);font-size:7pt;margin-top:.5mm}
+  .kpi.alerta b{color:var(--ambar)}
+  h2{font-size:12.5pt;color:var(--verde-oscuro);margin:5mm 0 2mm;letter-spacing:-.01em;display:flex;align-items:baseline;gap:2mm}
+  h2:before{content:"";width:2mm;height:2mm;border-radius:50%;background:var(--verde);display:inline-block}
+  .section{background:#fff;border:1px solid var(--borde);border-radius:3.5mm;padding:4.5mm 5mm;margin-bottom:4mm;page-break-inside:avoid}
+  table{width:100%;border-collapse:collapse}
+  th{text-align:left;font-size:6.9pt;letter-spacing:.08em;text-transform:uppercase;color:var(--gris);
+    border-bottom:1px solid var(--borde);padding:2mm 1.7mm;font-weight:800}
+  td{border-bottom:1px solid #EEF6F1;padding:2.1mm 1.7mm;vertical-align:top;font-size:9.2pt}
+  tr:last-child td{border-bottom:0}
+  .person{font-weight:800}
+  .person small{display:block;font-weight:500;color:var(--gris);font-size:7.3pt;margin-top:.4mm}
+  .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .tag{display:inline-block;border-radius:99px;padding:.6mm 2mm;font-size:6.8pt;font-weight:800;white-space:nowrap}
+  .tag.ok{background:#EDF9F1;color:var(--verde-oscuro);border:1px solid #CDEBD7}
+  .tag.warn{background:var(--ambar-suave);color:var(--ambar);border:1px solid #EAD9B4}
+  .tag.off{background:#F3F7F4;color:var(--gris);border:1px solid var(--borde)}
+  .tag.risk{background:var(--rojo-suave);color:var(--rojo);border:1px solid #F0C9C9}
+  .note{font-size:7.6pt;color:var(--gris);margin:2mm 0 0}
+  .note b{color:var(--tinta)}
+  .shift-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm}
+  .shift{border:1px solid #EAF3ED;background:#F9FDFB;border-radius:3mm;padding:3.2mm 3.5mm}
+  .shift span{font-size:6.8pt;text-transform:uppercase;letter-spacing:.1em;color:var(--gris);font-weight:800}
+  .shift b{display:block;font-size:16pt;margin:.5mm 0;color:var(--verde-oscuro);letter-spacing:-.03em}
+  .shift small{color:var(--gris);font-size:7.2pt}
+  .timeline{list-style:none;margin:0;padding:0}
+  .timeline li{position:relative;padding:0 0 3mm 7mm;border-left:1.2px solid #CFE9D8;margin-left:1.5mm}
+  .timeline li:last-child{padding-bottom:0;border-left-color:transparent}
+  .timeline li:before{content:"";position:absolute;left:-1.4mm;top:1.4mm;width:2.6mm;height:2.6mm;border-radius:50%;
+    background:#fff;border:1.2px solid var(--verde)}
+  .timeline .hora{font-size:7.3pt;font-weight:800;color:var(--verde-oscuro);letter-spacing:.02em}
+  .timeline b{display:block;font-size:9.3pt;margin-top:.4mm}
+  .timeline span{color:var(--gris);font-size:7.8pt}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
+  .box{border:1px solid var(--borde);border-radius:3mm;padding:3.5mm 4mm;background:#FCFEFD}
+  .box h3{margin:0 0 2mm;font-size:9pt;color:var(--verde-oscuro)}
+  .box ul{margin:0;padding-left:4mm;color:var(--gris);font-size:8.2pt;line-height:1.5}
+  .box li{margin:.8mm 0}
+  .box b{color:var(--tinta)}
+  .pending-row{display:flex;gap:2.5mm;align-items:flex-start;padding:2.5mm 0;border-bottom:1px solid #EEF6F1}
+  .pending-row:last-child{border-bottom:0;padding-bottom:0}
+  .dot{width:2.2mm;height:2.2mm;border-radius:50%;background:var(--ambar);margin-top:1.7mm;flex:0 0 auto}
+  .dot.red{background:var(--rojo)}
+  .pending-row b{display:block;font-size:9.2pt}
+  .pending-row small{display:block;color:var(--gris);font-size:7.5pt;margin-top:.4mm}
+  .bread-list{display:flex;flex-direction:column;gap:2mm}
+  .bread{display:flex;justify-content:space-between;gap:3mm;border:1px solid #EEF6F1;border-radius:2.5mm;padding:2.2mm 3mm;background:#FCFEFD}
+  .bread b{font-size:8.8pt}
+  .bread small{display:block;color:var(--gris);font-size:7.3pt;margin-top:.3mm}
+  .bread .tag{flex:0 0 auto}
+  .foot{color:var(--gris);font-size:6.4pt;border-top:1px solid var(--borde);margin-top:2mm;padding-top:1.5mm;
+    display:flex;justify-content:space-between;gap:4mm;page-break-before:avoid;break-before:avoid}
+  .marca{color:var(--verde-oscuro);font-weight:800}
+  @page{size:A4;margin:11mm 11mm 10mm}
+  @media print{
+    body{background:#fff}
+    .page{max-width:none;padding:0}
+    .section,header{box-shadow:none}
+    .no-print{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="brand">
+      <div class="logo">M</div>
+      <div><b>MALATO</b><br><span>INFORME INTERNO · ACTIVIDAD DIARIA</span></div>
+    </div>
+    <div class="kicker">Parte de actividad · uso interno</div>
+    <h1>Actividad del día</h1>
+    <div class="date">Lunes, 7 de diciembre de 2026</div>
+    <div class="meta">Generado a las <b>20:50</b> · Fuente: <b>MalatoGestión · estado local</b> · Datos a 20:48</div>
+  </header>
+
+  <div class="summary">
+    <div class="kpi"><span>Personas trabajando</span><b>4 / 6</b><small>2 libres</small></div>
+    <div class="kpi"><span>Marcas de tarea</span><b>133</b><small>rutina + subtareas</small></div>
+    <div class="kpi alerta"><span>Extras pendientes</span><b>1 / 6</b><small>5 completadas</small></div>
+    <div class="kpi"><span>Encargos de pan</span><b>3 / 3</b><small>recibidos y entregados</small></div>
+  </div>
+
+  <div class="section">
+    <h2>Turnos y personas</h2>
+    <table>
+      <thead>
+        <tr><th>Persona</th><th>Turno asignado</th><th class="num">Horas</th><th>Actividad registrada</th><th>Estado</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><div class="person">S.M.<small>Coordinadora 1</small></div></td>
+          <td>Semana 3 del ciclo · mañana / cierre</td>
+          <td class="num">7,5 h</td>
+          <td><b>51 marcas</b> · Apertura 32 (09:26–10:02) · Día/cierre 19 (14:02–14:37)<br><span class="note">Además, 4 extras de la cascada de Tito a las 14:35.</span></td>
+          <td><span class="tag ok">Actividad registrada</span></td>
+        </tr>
+        <tr>
+          <td><div class="person">S.A.<small>Tienda 2</small></div></td>
+          <td>Lunes mañana y tardes · mañana / tarde</td>
+          <td class="num">3,5 h</td>
+          <td><b>64 marcas</b> · Mañana 43 (13:01–14:27) · Tarde/cierre 21 (17:58–19:38)<br><span class="note">Además, 1 extra: “Bollería en cocina… mixtas” a las 17:58.</span></td>
+          <td><span class="tag ok">Actividad registrada</span></td>
+        </tr>
+        <tr>
+          <td><div class="person">Artxi<small>Tienda 3</small></div></td>
+          <td>Domingo entero y tardes · tarde</td>
+          <td class="num">4,5 h</td>
+          <td><b>0 marcas</b> en la app · sin tareas ni extras registrados hoy.</td>
+          <td><span class="tag risk">Sin actividad registrada</span></td>
+        </tr>
+        <tr>
+          <td><div class="person">J.<small>Jefa</small></div></td>
+          <td>Semana 3 del ciclo · mañana</td>
+          <td class="num">7,5 h</td>
+          <td><b>18 marcas</b> · tareas de lunes a las 10:54<br><span class="note">Bloques de gerencia de los lunes.</span></td>
+          <td><span class="tag ok">Actividad registrada</span></td>
+        </tr>
+        <tr>
+          <td><div class="person">T.1.<small>Tienda 1</small></div></td>
+          <td>Libre</td>
+          <td class="num">—</td>
+          <td>Sin turno hoy. Creó a las 19:33 el extra pendiente “Etiquetar la bollería a granel”.</td>
+          <td><span class="tag off">Libre</span></td>
+        </tr>
+        <tr>
+          <td><div class="person">Y.M.<small>Coordinadora 2</small></div></td>
+          <td>Libre</td>
+          <td class="num">—</td>
+          <td>Sin turno hoy.</td>
+          <td><span class="tag off">Libre</span></td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="note">Turnos y horas según la plantilla de MalatoGestión. La app no tiene fichajes registrados hoy: las horas de actividad son las <b>marcas de tarea</b>, no un control horario.</p>
+  </div>
+
+  <div class="section">
+    <h2>Resumen por turno</h2>
+    <div class="shift-grid">
+      <div class="shift"><span>Mañana</span><b>93 marcas</b><small>S.M. apertura 32 · S.A. mañana 43 · J. lunes 18</small></div>
+      <div class="shift"><span>Mediodía</span><b>14 marcas</b><small>S.M. · bloque “El día” 14:02–14:36</small></div>
+      <div class="shift"><span>Tarde / cierre</span><b>26 marcas</b><small>S.A. tarde 21 · S.M. cierre 5</small></div>
+    </div>
+    <p class="note">El total suma <b>133 marcas</b>. No se cuentan como tareas completas las subtareas: son marcas de checklist.</p>
+  </div>
+
+  <div class="section">
+    <h2>Actividades realizadas · línea del día</h2>
+    <ul class="timeline">
+      <li><div class="hora">09:26–10:02</div><b>Apertura de Coordinación 1 (S.M.)</b><span>32 marcas de apertura: bloque 0, primera hornada, apertura y puesta a punto.</span></li>
+      <li><div class="hora">10:54</div><b>Tareas de lunes de la Jefa (J.)</b><span>18 marcas en los bloques de gerencia de los lunes.</span></li>
+      <li><div class="hora">13:01–14:27</div><b>Bloque de mañana de Tienda 2 (S.A.)</b><span>43 marcas: rutina, antes y tareas del día de tienda.</span></li>
+      <li><div class="hora">14:02–14:37</div><b>Día y cierre de Coordinación 1 (S.M.)</b><span>14 marcas de “El día” y 5 de cierre; además, 4 extras de la cascada de Tito a las 14:35.</span></li>
+      <li><div class="hora">17:58–19:38</div><b>Tarde y cierre de Tienda 2 (S.A.)</b><span>21 marcas; incluye la extra “Bollería en cocina… mixtas” completada a las 17:58.</span></li>
+      <li><div class="hora">10:00–10:05</div><b>Encargos de pan del día</b><span>3 encargos recibidos y entregados: Carmen (pan sarraceno), Izar (baguette tostada) y Esther (2 Txapata).</span></li>
+    </ul>
+  </div>
+
+  <div class="grid-2">
+    <div class="section" style="margin-bottom:0">
+      <h2>Pendientes y avisos</h2>
+      <div class="pending-row">
+        <div class="dot"></div>
+        <div><b>Etiquetar la bollería a granel</b><small>Gerencia · creada por T.1 a las 19:33 · <b>sin hacer</b></small></div>
+      </div>
+      <div class="pending-row">
+        <div class="dot red"></div>
+        <div><b>Tienda 3 · Artxi sin marcas</b><small>Tiene 4,5 h asignadas. Confirmar si trabajó sin usar la app o si falta el registro.</small></div>
+      </div>
+      <div class="pending-row">
+        <div class="dot" style="background:var(--verde)"></div>
+        <div><b>Sin encargos de pan pendientes</b><small>Los 3 del día están recibidos y entregados.</small></div>
+      </div>
+      <p class="note">No hay fichajes: no se puede verificar la hora real de entrada/salida.</p>
+    </div>
+
+    <div class="section" style="margin-bottom:0">
+      <h2>Extras del día</h2>
+      <table>
+        <thead><tr><th>Hora</th><th>Extra</th><th>Persona</th><th>Estado</th></tr></thead>
+        <tbody>
+          <tr><td>14:35</td><td>Tito cambiar etiquetas</td><td>S.M.</td><td><span class="tag ok">Hecha</span></td></tr>
+          <tr><td>14:35</td><td>Salir y entrar en TPV</td><td>S.M.</td><td><span class="tag ok">Hecha</span></td></tr>
+          <tr><td>14:35</td><td>Tito comprobar factura</td><td>S.M.</td><td><span class="tag ok">Hecha</span></td></tr>
+          <tr><td>14:35</td><td>Tito contestar anotaciones</td><td>S.M.</td><td><span class="tag ok">Hecha</span></td></tr>
+          <tr><td>17:58</td><td>Bollería en cocina… mixtas</td><td>S.A.</td><td><span class="tag ok">Hecha</span></td></tr>
+          <tr><td>19:33</td><td>Etiquetar bollería a granel</td><td>Gerencia</td><td><span class="tag warn">Pendiente</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section" style="margin-top:4mm">
+    <h2>Encargos de pan del día</h2>
+    <div class="bread-list">
+      <div class="bread"><div><b>Carmen</b><small>1 pan sarraceno · creado a las 10:00</small></div><span class="tag ok">Recibido y entregado · S.M.</span></div>
+      <div class="bread"><div><b>Izar</b><small>1 baguette tostada · creado a las 09:24</small></div><span class="tag ok">Recibido S.M. · entregado S.A.</span></div>
+      <div class="bread"><div><b>Esther</b><small>2 Txapata · creado a las 09:25</small></div><span class="tag ok">Recibido y entregado · S.M.</span></div>
+    </div>
+    <p class="note">3 de 3 encargos completados. Los encargos semanales de Andrés y Carmen no tocan hoy (sábado y martes/miércoles/jueves).</p>
+  </div>
+
+  <div class="section">
+    <h2>Metodología y lectura del informe</h2>
+    <div class="grid-2">
+      <div class="box">
+        <h3>Fuente y alcance</h3>
+        <ul>
+          <li><b>Fuente:</b> estado local de MalatoGestión a las 20:48.</li>
+          <li><b>133 marcas</b> de checklist de hoy.</li>
+          <li><b>Perfiles:</b> S.M. (Coordinadora 1), S.A. (Tienda 2), Artxi (Tienda 3), J. (Jefa), T.1 (Tienda 1), Y.M. (Coordinadora 2).</li>
+          <li>Las tareas rutinarias se agrupan por bloques; los extras y encargos de pan se listan uno a uno.</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>Límites</h3>
+        <ul>
+          <li><b>Sin fichajes:</b> las horas son marcas de actividad, no entrada/salida real.</li>
+          <li>Una tarea no marcada no siempre significa que no se hizo; puede no haberse registrado.</li>
+          <li>El informe refleja lo que hay en la app a las 20:48, no una auditoría presencial.</li>
+          <li>Las horas de turno son las de la plantilla, no las reales.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span><span class="marca">MALATO</span> · Informe interno de actividad · 07/12/2026</span>
+    <span>Generado automáticamente · datos de MalatoGestión · 20:50</span>
+  </div>
+</div>
+</body>
+</html>

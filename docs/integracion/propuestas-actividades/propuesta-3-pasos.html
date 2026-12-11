@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Propuesta 3 · Asistente por pasos</title>
+<style>
+  :root{--verde:#2EC258;--verde-oscuro:#1E9A45;--suave:#EFFAF2;--tinta:#13251A;--gris:#5E6E63;--borde:#D6EDDD;--azul:#2B6CB0}
+  *{box-sizing:border-box}
+  body{margin:0;background:#F4F8F5;color:var(--tinta);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  .top{height:58px;background:#fff;border-bottom:1px solid var(--borde);display:flex;align-items:center;justify-content:space-between;padding:0 22px}
+  .brand{display:flex;align-items:center;gap:9px}.logo{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--verde),var(--verde-oscuro));color:#fff;display:grid;place-items:center;font-weight:900}
+  .brand b{font-size:11px;letter-spacing:.14em;color:var(--verde-oscuro)}.brand span{display:block;font-size:8px;letter-spacing:.1em;color:var(--gris)}
+  .top .acciones{display:flex;gap:7px;align-items:center}
+  .btn{border:1px solid var(--borde);background:#fff;border-radius:10px;padding:9px 13px;font:inherit;font-size:11.5px;font-weight:800;color:var(--tinta);cursor:pointer;min-height:42px}
+  .btn.primary{background:var(--verde-oscuro);border-color:var(--verde-oscuro);color:#fff}
+  .btn:disabled{opacity:.45;cursor:default}
+  .layout{max-width:1180px;margin:0 auto;padding:18px 22px 92px;display:grid;grid-template-columns:230px 1fr 270px;gap:18px;align-items:start}
+  .stepper{background:#fff;border:1px solid var(--borde);border-radius:14px;padding:14px}
+  .stepper h2{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--gris);margin:0 0 10px}
+  .paso{display:flex;gap:9px;padding:9px 5px;border-radius:9px;align-items:flex-start;color:var(--gris)}
+  .paso .n{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--borde);font-weight:900;font-size:11px;background:#fff;flex:0 0 auto}
+  .paso.hecho .n{background:#EAF8EF;border-color:#B9E3C6;color:var(--verde-oscuro)}
+  .paso.actual{background:#EAF8EF;color:var(--tinta)}.paso.actual .n{background:var(--verde-oscuro);border-color:var(--verde-oscuro);color:#fff}
+  .paso b{display:block;font-size:11.5px}.paso small{display:block;font-size:9px;color:var(--gris);margin-top:1px}
+  .contenido h1{font-size:26px;margin:0 0 4px;letter-spacing:-.035em}.contenido .sub{color:var(--gris);font-size:12px;margin:0 0 12px}
+  .perfil-actual{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:1px solid var(--borde);border-radius:12px;padding:10px 12px;margin-bottom:14px}
+  .perfil-actual .izq{display:flex;gap:9px;align-items:center}.ini{width:36px;height:36px;border-radius:10px;background:var(--verde-oscuro);color:#fff;display:grid;place-items:center;font-weight:900}
+  .perfil-actual b{display:block;font-size:12.5px}.perfil-actual small{display:block;font-size:9.5px;color:var(--gris)}
+  .link{border:0;background:transparent;color:var(--azul);font:inherit;font-size:10.5px;font-weight:800;cursor:pointer}
+  h3{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--gris);margin:0 0 7px}
+  .bloques{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .bloque{text-align:left;border:1px solid var(--borde);background:#fff;border-radius:13px;padding:12px;cursor:pointer;min-height:118px;position:relative;font:inherit;color:var(--tinta)}
+  .bloque:hover{border-color:#9FD8AE}.bloque.on{border:2px solid var(--verde-oscuro);background:#F6FCF8;padding:11px}
+  .bloque .k{font-size:8.5px;font-weight:900;letter-spacing:.08em;color:var(--gris);text-transform:uppercase}
+  .bloque b{display:block;font-size:13px;margin:4px 0 3px;line-height:1.25}.bloque small{display:block;color:var(--gris);font-size:9.5px}
+  .bloque .bar{height:6px;border-radius:99px;background:#E9F2EC;overflow:hidden;margin-top:11px}.bloque .bar span{display:block;height:100%;background:var(--verde-oscuro)}
+  .bloque .check{position:absolute;right:10px;top:10px;width:20px;height:20px;border-radius:50%;border:1px solid #CDE7D6;background:#fff;display:grid;place-items:center;color:transparent;font-size:10px;font-weight:900}
+  .bloque.on .check{background:var(--verde-oscuro);border-color:var(--verde-oscuro);color:#fff}
+  .resumen{background:#fff;border:1px solid var(--borde);border-radius:14px;padding:14px;position:sticky;top:16px}
+  .resumen h3{margin-top:0}.resumen .dato{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #F2F8F4;font-size:10.5px;color:var(--gris)}.resumen .dato b{color:var(--tinta)}
+  .resumen .nota{font-size:9.5px;color:var(--gris);margin:10px 0 0;line-height:1.45}
+  .resumen .estado{display:inline-block;background:#E7F7ED;border:1px solid #BEE3CB;color:#1E7A3B;border-radius:99px;padding:3px 7px;font-size:8.5px;font-weight:900;margin-top:8px}
+  .barra-abajo{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--borde);padding:10px 22px;display:flex;justify-content:space-between;align-items:center;gap:10px;z-index:5}
+  .barra-abajo .pista{font-size:9.5px;color:var(--gris)}.barra-abajo .acc{display:flex;gap:7px}
+  .toast{position:fixed;left:50%;bottom:72px;transform:translateX(-50%) translateY(8px);background:#13251A;color:#fff;border-radius:9px;padding:9px 14px;font-size:11.5px;opacity:0;pointer-events:none;transition:.18s;z-index:20}.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media(max-width:900px){.layout{grid-template-columns:1fr;padding:14px 14px 92px}.stepper{order:2}.resumen{position:static;order:3}.bloques{grid-template-columns:1fr}.barra-abajo{padding:9px 14px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="brand"><div class="logo">M</div><div><b>MALATO · JEFA</b><span>ACTIVIDADES</span></div></div>
+<div class="acciones"><button class="btn" data-estado>Ver estado</button></div></header>
+
+<div class="layout">
+  <aside class="stepper">
+    <h2>Pasos</h2>
+    <div class="paso hecho"><span class="n">✓</span><div><b>Perfil</b><small>Tienda 2</small></div></div>
+    <div class="paso actual"><span class="n">2</span><div><b>Bloque</b><small>Elige qué vas a editar</small></div></div>
+    <div class="paso"><span class="n">3</span><div><b>Actividades</b><small>Tareas y subtareas</small></div></div>
+    <div style="margin-top:12px;padding-top:11px;border-top:1px solid var(--borde);font-size:9px;color:var(--gris)">Un paso cada vez.<br>Puedes volver atrás sin perder nada.</div>
+  </aside>
+
+  <main class="contenido">
+    <h1>Elige el bloque</h1><p class="sub">Estás editando <b>Tienda 2</b>. Después verás sus actividades y subtareas.</p>
+    <div class="perfil-actual"><div class="izq"><div class="ini">2</div><div><b>Tienda 2</b><small>Hereda de Tienda genérico</small></div></div><button class="link" data-cambiar>Cambiar perfil</button></div>
+    <h3>Mañana</h3>
+    <div class="bloques">
+      <button class="bloque on" data-bloque="Rutina de la mañana"><span class="check">✓</span><span class="k">Bloque 1</span><b>Rutina de la mañana</b><small>8 actividades · 5 hechas</small><div class="bar"><span style="width:62%"></span></div></button>
+      <button class="bloque" data-bloque="Tareas del lunes"><span class="check">✓</span><span class="k">Bloque 2</span><b>Tareas del lunes</b><small>6 actividades · 2 hechas</small><div class="bar"><span style="width:33%"></span></div></button>
+      <button class="bloque" data-bloque="Antes de irse"><span class="check">✓</span><span class="k">Bloque 3</span><b>Antes de irse</b><small>11 actividades · 11 hechas</small><div class="bar"><span style="width:100%"></span></div></button>
+      <button class="bloque" data-bloque="Cierre"><span class="check">✓</span><span class="k">Bloque 4</span><b>Cierre</b><small>11 bloques · 62 actividades</small><div class="bar"><span style="width:48%"></span></div></button>
+    </div>
+  </main>
+
+  <aside class="resumen">
+    <h3>Resumen</h3>
+    <div class="dato"><span>Perfil</span><b>Tienda 2</b></div>
+    <div class="dato"><span>Bloque</span><b id="resBloque">Rutina de la mañana</b></div>
+    <div class="dato"><span>Actividades</span><b>8</b></div>
+    <div class="dato"><span>Hechas</span><b>5 de 8</b></div>
+    <div class="dato"><span>Heredado</span><b>Sí</b></div>
+    <span class="estado">62 % completado</span>
+    <p class="nota">Los cambios sobre el genérico se aplican a Tienda 1, 2 y 3. Los perfiles propios no se modifican aquí.</p>
+  </aside>
+</div>
+
+<div class="barra-abajo"><span class="pista">Paso 2 de 3 · Elige un bloque y continúa.</span><div class="acc"><button class="btn" data-atras>Atrás</button><button class="btn primary" data-continuar>Continuar a actividades →</button></div></div>
+<div class="toast" id="toast"></div>
+<script>
+  const toast=m=>{const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),1800)};
+  document.querySelectorAll('[data-bloque]').forEach(b=>b.addEventListener('click',()=>{
+    document.querySelectorAll('[data-bloque]').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+    document.getElementById('resBloque').textContent=b.dataset.bloque;
+  }));
+  document.querySelector('[data-continuar]').addEventListener('click',()=>toast('Paso 3: actividades de '+document.querySelector('.bloque.on').dataset.bloque));
+  document.querySelector('[data-atras]').addEventListener('click',()=>toast('Volver a perfiles'));
+  document.querySelector('[data-cambiar]').addEventListener('click',()=>toast('Cambiar perfil'));
+  document.querySelector('[data-estado]').addEventListener('click',()=>toast('Vista de estado con filtros'));
+</script>
+</body>
+</html>

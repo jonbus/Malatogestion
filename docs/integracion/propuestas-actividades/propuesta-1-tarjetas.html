@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Propuesta 1 · Perfiles en tarjetas</title>
+<style>
+  :root{--verde:#2EC258;--verde-oscuro:#1E9A45;--suave:#EFFAF2;--tinta:#13251A;--gris:#5E6E63;--borde:#D6EDDD;--amarillo:#F59E0B;--azul:#2B6CB0;--rojo:#B3261E}
+  *{box-sizing:border-box}
+  body{margin:0;background:#F4F8F5;color:var(--tinta);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  .top{height:58px;background:#fff;border-bottom:1px solid var(--borde);display:flex;align-items:center;justify-content:space-between;padding:0 26px;position:sticky;top:0;z-index:5}
+  .brand{display:flex;align-items:center;gap:10px}
+  .logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--verde),var(--verde-oscuro));color:#fff;display:grid;place-items:center;font-weight:900}
+  .brand b{font-size:12px;letter-spacing:.14em;color:var(--verde-oscuro)}
+  .brand span{font-size:9px;color:var(--gris);letter-spacing:.1em;display:block}
+  .top-right{display:flex;align-items:center;gap:10px;color:var(--gris);font-size:11px}
+  .avatar{width:34px;height:34px;border-radius:50%;background:#DDF4E5;color:var(--verde-oscuro);display:grid;place-items:center;font-weight:900}
+  main{max-width:1180px;margin:0 auto;padding:22px 24px 32px}
+  .hero{display:flex;justify-content:space-between;gap:18px;align-items:flex-end;margin-bottom:14px;flex-wrap:wrap}
+  .eyebrow{font-size:9px;font-weight:900;letter-spacing:.16em;color:var(--verde-oscuro)}
+  h1{margin:5px 0 4px;font-size:30px;line-height:1.1;letter-spacing:-.035em;color:var(--tinta);max-width:720px}
+  .hero p{margin:0;color:var(--gris);font-size:13px;max-width:680px}
+  .hero-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{border:1px solid var(--borde);background:#fff;color:var(--tinta);border-radius:11px;padding:12px 15px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;min-height:46px}
+  .btn.primary{background:var(--verde-oscuro);border-color:var(--verde-oscuro);color:#fff}
+  .btn.ghost{background:transparent}
+  .resumen{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 16px}
+  .dato{background:#fff;border:1px solid var(--borde);border-radius:12px;padding:10px 12px}
+  .dato span{display:block;font-size:8.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--gris);font-weight:900}
+  .dato b{font-size:20px;letter-spacing:-.03em}
+  .barra-busqueda{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+  .busqueda{flex:1;min-width:220px;height:48px;border:1px solid var(--borde);background:#fff;border-radius:12px;display:flex;align-items:center;gap:8px;padding:0 13px;color:var(--gris)}
+  .busqueda input{border:0;outline:0;font:inherit;font-size:13px;flex:1;background:transparent;color:var(--tinta)}
+  .chip{border:1px solid var(--borde);background:#fff;border-radius:99px;padding:10px 13px;font:inherit;font-size:11px;font-weight:800;color:var(--gris);cursor:pointer;min-height:42px}
+  .chip.on{background:var(--verde-oscuro);border-color:var(--verde-oscuro);color:#fff}
+  h2{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--gris);margin:18px 0 8px;display:flex;align-items:center;gap:8px}
+  h2 .linea{height:1px;flex:1;background:var(--borde)}
+  .genericos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tarjeta{text-align:left;border:1px solid var(--borde);background:#fff;border-radius:16px;padding:16px;cursor:pointer;min-height:154px;position:relative;transition:.15s;color:inherit;font:inherit}
+  .tarjeta:hover{border-color:#9FD8AE;transform:translateY(-1px);box-shadow:0 8px 20px rgba(19,37,26,.07)}
+  .tarjeta.gen{background:linear-gradient(135deg,#F1FBF4,#E6F6EB);border-color:#B9E3C6}
+  .tarjeta .fila{display:flex;align-items:flex-start;gap:10px}
+  .icono{width:42px;height:42px;border-radius:12px;background:#EAF8EF;color:var(--verde-oscuro);display:grid;place-items:center;font-weight:950;font-size:15px;flex:0 0 auto}
+  .tarjeta.gen .icono{background:var(--verde-oscuro);color:#fff}
+  .nombre{font-size:15px;font-weight:850;line-height:1.2}
+  .tag{display:inline-block;border-radius:99px;padding:3px 7px;font-size:8.5px;font-weight:900;letter-spacing:.04em;margin-top:4px}
+  .tag.gen{background:var(--verde-oscuro);color:#fff}
+  .tag.inh{background:#EEF6FA;color:var(--azul);border:1px solid #D4E7F2}
+  .tag.jefa{background:#FBF5FF;color:#7B2D8E;border:1px solid #E7D6F0}
+  .meta{color:var(--gris);font-size:10.5px;margin-top:6px}
+  .progreso{height:7px;background:#E9F2EC;border-radius:99px;overflow:hidden;margin-top:12px}
+  .progreso span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--verde),var(--verde-oscuro))}
+  .pie{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:10px;color:var(--gris)}
+  .pie b{color:var(--verde-oscuro);font-size:11px}
+  .flecha{display:none}
+  .especificos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .especificos .tarjeta{min-height:142px}
+  .acciones-finales{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px;padding-top:14px;border-top:1px solid var(--borde)}
+  .nota{font-size:10px;color:var(--gris);max-width:720px}
+  .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(8px);background:#13251A;color:#fff;border-radius:10px;padding:10px 15px;font-size:12px;opacity:0;pointer-events:none;transition:.18s;z-index:20}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media(max-width:760px){main{padding:16px 14px 26px}.top{padding:0 14px}.hero{flex-direction:column;align-items:flex-start}h1{font-size:25px}.resumen{grid-template-columns:repeat(2,1fr)}.genericos,.especificos{grid-template-columns:1fr}.top-right .fecha{display:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><div class="logo">M</div><div><b>MALATO · JEFA</b><span>ACTIVIDADES POR PERFIL</span></div></div>
+  <div class="top-right"><span class="fecha">Lunes, 8 de diciembre</span><span>Jefa</span><div class="avatar">J</div></div>
+</header>
+<main>
+  <div class="hero">
+    <div><span class="eyebrow">ACTIVIDADES</span><h1>¿Qué perfil quieres gestionar?</h1><p>Elige primero el perfil. Desde ahí verás sus bloques, actividades y subtareas. Los genéricos aplican los cambios a todas las tiendas o coordinadoras.</p></div>
+    <div class="hero-actions"><button class="btn" data-estado>Ver estado</button><button class="btn ghost" data-ayuda>¿Cómo funciona?</button></div>
+  </div>
+  <div class="resumen">
+    <div class="dato"><span>Perfiles</span><b>8</b></div>
+    <div class="dato"><span>Bloques</span><b>39</b></div>
+    <div class="dato"><span>Actividades</span><b>180</b></div>
+    <div class="dato"><span>Hechas hoy</span><b>97</b></div>
+  </div>
+  <div class="barra-busqueda">
+    <label class="busqueda">⌕ <input id="q" placeholder="Buscar perfil…"></label>
+    <button class="chip on">Todos</button><button class="chip">Tienda</button><button class="chip">Coordinación</button><button class="chip">Jefa</button>
+  </div>
+
+  <h2>Genéricos <span class="linea"></span></h2>
+  <div class="genericos">
+    <button class="tarjeta gen" data-perfil="Tienda genérico">
+      <div class="fila"><div class="icono">T</div><div><div class="nombre">Tienda genérico</div><span class="tag gen">APLICA A 3 TIENDAS</span><div class="meta">17 bloques · 86 actividades</div></div></div>
+      <div class="progreso"><span style="width:72%"></span></div><div class="pie"><span>72 % completado</span><b>Gestionar →</b></div><span class="flecha">›</span>
+    </button>
+    <button class="tarjeta gen" data-perfil="Coordinación genérico">
+      <div class="fila"><div class="icono">C</div><div><div class="nombre">Coordinación genérico</div><span class="tag gen">APLICA A 2 COORDINADORAS</span><div class="meta">21 bloques · 94 actividades</div></div></div>
+      <div class="progreso"><span style="width:58%"></span></div><div class="pie"><span>58 % completado</span><b>Gestionar →</b></div><span class="flecha">›</span>
+    </button>
+  </div>
+
+  <h2>Perfiles <span class="linea"></span></h2>
+  <div class="especificos">
+    <button class="tarjeta" data-perfil="Tienda 1"><div class="fila"><div class="icono">1</div><div><div class="nombre">Tienda 1</div><span class="tag inh">Hereda de Tienda genérico</span><div class="meta">17 bloques · 86 actividades</div></div></div><div class="progreso"><span style="width:64%"></span></div><div class="pie"><span>64 %</span><b>Abrir →</b></div><span class="flecha">›</span></button>
+    <button class="tarjeta" data-perfil="Tienda 2"><div class="fila"><div class="icono">2</div><div><div class="nombre">Tienda 2</div><span class="tag inh">Hereda de Tienda genérico</span><div class="meta">17 bloques · 86 actividades</div></div></div><div class="progreso"><span style="width:78%"></span></div><div class="pie"><span>78 %</span><b>Abrir →</b></div><span class="flecha">›</span></button>
+    <button class="tarjeta" data-perfil="Tienda 3"><div class="fila"><div class="icono">3</div><div><div class="nombre">Tienda 3</div><span class="tag inh">Hereda de Tienda genérico</span><div class="meta">17 bloques · 86 actividades</div></div></div><div class="progreso"><span style="width:51%"></span></div><div class="pie"><span>51 %</span><b>Abrir →</b></div><span class="flecha">›</span></button>
+    <button class="tarjeta" data-perfil="Coordinación 1"><div class="fila"><div class="icono">C1</div><div><div class="nombre">Coordinación 1</div><span class="tag inh">Hereda de Coordinación genérico</span><div class="meta">21 bloques · 94 actividades</div></div></div><div class="progreso"><span style="width:69%"></span></div><div class="pie"><span>69 %</span><b>Abrir →</b></div><span class="flecha">›</span></button>
+    <button class="tarjeta" data-perfil="Coordinación 2"><div class="fila"><div class="icono">C2</div><div><div class="nombre">Coordinación 2</div><span class="tag inh">Hereda de Coordinación genérico</span><div class="meta">21 bloques · 94 actividades</div></div></div><div class="progreso"><span style="width:61%"></span></div><div class="pie"><span>61 %</span><b>Abrir →</b></div><span class="flecha">›</span></button>
+    <button class="tarjeta" data-perfil="Jefa"><div class="fila"><div class="icono">J</div><div><div class="nombre">Jefa</div><span class="tag jefa">SOLO JEFA</span><div class="meta">8 bloques · 34 actividades</div></div></div><div class="progreso"><span style="width:74%"></span></div><div class="pie"><span>74 %</span><b>Abrir →</b></div><span class="flecha">›</span></button>
+  </div>
+
+  <div class="acciones-finales"><span class="nota">Toca un perfil para gestionar sus bloques y actividades. Los específicos heredan del genérico. Usa «Ver estado» para la tabla no editable.</span></div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+  const toast=(m)=>{const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2000)};
+  document.querySelectorAll('[data-perfil]').forEach(b=>b.addEventListener('click',()=>toast('Abriendo '+b.dataset.perfil+'…')));
+  document.querySelectorAll('[data-estado]').forEach(b=>b.addEventListener('click',()=>toast('Vista de estado: tabla no editable con filtros')));
+  document.querySelector('[data-ayuda]').addEventListener('click',()=>toast('1. Elige perfil · 2. Elige bloque · 3. Edita actividades'));
+  const q=document.getElementById('q'); q.addEventListener('input',()=>{const v=q.value.toLowerCase();document.querySelectorAll('[data-perfil]').forEach(b=>{b.style.display=b.innerText.toLowerCase().includes(v)?'':'none'})});
+</script>
+</body>
+</html>

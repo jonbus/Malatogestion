@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador · Charcutería · Malato</title>
+<style>
+  :root{
+    --verde:#2EC258; --verde-oscuro:#1E9A45; --verde-suave:#EFFAF2;
+    --tinta:#13251A; --gris:#5E6E63; --gris-claro:#8B9490;
+    --borde:#D6EDDD; --papel:#F3F7F4; --blanco:#FFFFFF;
+    --rojo:#B3261E; --rojo-suave:#FFF5F5; --ambar:#9A6500; --ambar-suave:#FFF9EC;
+    --morado:#7B2D8E; --sombra:0 10px 30px rgba(19,37,26,.07);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--papel); color:var(--tinta);
+    font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    padding:24px;
+  }
+  button,input{font:inherit}
+  button{cursor:pointer}
+  .app{max-width:1240px;margin:0 auto}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{
+    width:46px;height:46px;border-radius:14px;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--verde),var(--verde-oscuro));color:#fff;
+    font-weight:900;font-size:24px;letter-spacing:-.06em;box-shadow:0 6px 16px rgba(46,194,88,.25)
+  }
+  .brand-name{font-size:18px;font-weight:900;letter-spacing:.12em;color:var(--verde-oscuro);line-height:1.1}
+  .brand-name span{font-size:11px;letter-spacing:.18em;color:var(--gris);font-weight:700}
+  .brand-sub{font-size:12px;color:var(--gris);margin-top:2px}
+  .top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .demo{
+    border:1px dashed #C9A7D5;background:#FBF5FF;color:var(--morado);
+    border-radius:99px;padding:5px 10px;font-size:10.5px;font-weight:800;letter-spacing:.06em
+  }
+  .btn{
+    border:1px solid var(--borde);background:#fff;color:var(--tinta);
+    border-radius:9px;padding:9px 13px;font-weight:650;display:inline-flex;align-items:center;gap:6px;
+    transition:.16s ease;white-space:nowrap
+  }
+  .btn:hover{border-color:#A9D8B8;background:#F9FEFB}
+  .btn.primary{background:linear-gradient(135deg,var(--verde),var(--verde-oscuro));border:0;color:#fff;box-shadow:0 5px 14px rgba(46,194,88,.2)}
+  .btn.primary:hover{filter:brightness(.97)}
+  .btn.ghost{background:transparent}
+  .btn.danger{color:var(--rojo);border-color:#F0C9C9;background:#fff}
+  .btn.danger:hover{background:var(--rojo-suave)}
+  .btn.small{padding:6px 9px;font-size:12px;border-radius:8px}
+  .view-tabs{display:inline-flex;gap:4px;padding:4px;border-radius:11px;background:#E9F1EC;margin:0 0 14px}
+  .view-tab{border:0;background:transparent;border-radius:8px;padding:9px 14px;color:var(--gris);font-weight:700;font-size:13px}
+  .view-tab.on{background:#fff;color:var(--verde-oscuro);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .card{background:var(--blanco);border:1px solid var(--borde);border-radius:18px;box-shadow:var(--sombra);overflow:hidden}
+  .catalog-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:22px 24px 14px}
+  h1{margin:0;font-size:26px;letter-spacing:-.035em;color:var(--verde-oscuro)}
+  .sub{margin:5px 0 0;color:var(--gris);font-size:13px;max-width:680px}
+  .head-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .status{font-size:11.5px;color:var(--gris);display:inline-flex;align-items:center;gap:5px}
+  .status i{width:6px;height:6px;border-radius:50%;background:var(--verde);display:inline-block}
+  .provider-tabs{display:flex;gap:7px;flex-wrap:wrap;padding:0 24px 14px}
+  .provider-tab{
+    border:1px solid var(--borde);background:#fff;color:var(--gris);border-radius:10px;
+    padding:9px 13px;font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:7px
+  }
+  .provider-tab:hover{border-color:#A9D8B8;color:var(--verde-oscuro)}
+  .provider-tab.on{background:var(--verde-oscuro);border-color:var(--verde-oscuro);color:#fff}
+  .provider-tab .n{background:#fff;color:var(--gris);border:1px solid var(--borde);border-radius:99px;padding:1px 6px;font-size:10.5px}
+  .provider-tab.on .n{background:rgba(255,255,255,.16);border-color:transparent;color:#fff}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;padding:0 24px 16px}
+  .kpi{border:1px solid #EAF3ED;background:#F9FDFB;border-radius:12px;padding:11px 13px}
+  .kpi span{display:block;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--gris);font-weight:750}
+  .kpi b{display:block;font-size:21px;letter-spacing:-.03em;margin-top:3px;color:var(--tinta);font-variant-numeric:tabular-nums}
+  .kpi small{color:var(--gris);font-size:11px}
+  .kpi .neg{color:var(--rojo)}
+  .kpi .warn{color:var(--ambar)}
+  .table-wrap{overflow:auto;border-top:1px solid #EEF6F1}
+  table{width:100%;border-collapse:collapse;min-width:940px}
+  th{
+    text-align:left;font-size:10px;letter-spacing:.10em;text-transform:uppercase;color:var(--gris);
+    font-weight:800;padding:10px 12px;border-bottom:1px solid var(--borde);white-space:nowrap;background:#FCFEFD
+  }
+  th.num{text-align:right}
+  td{padding:10px 12px;border-bottom:1px solid #F0F6F2;vertical-align:middle}
+  td.num{text-align:right;font-variant-numeric:tabular-nums}
+  tr:last-child td{border-bottom:0}
+  tr.off{opacity:.55;background:#FCFCFC}
+  .prod b{display:block;font-size:14px;font-weight:700}
+  .prod small{display:block;font-size:10.5px;color:var(--gris-claro);letter-spacing:.02em;margin-top:2px}
+  .prod .iva{color:var(--verde-oscuro);font-weight:700}
+  .money{font-weight:650;font-size:13.5px}
+  .money small{font-size:10.5px;color:var(--gris);font-weight:500}
+  .margen{line-height:1.2;white-space:nowrap}
+  .margen b{display:block;font-size:14px;font-weight:800}
+  .margen small{display:block;font-size:10.5px;color:var(--gris);font-weight:500;margin-top:2px}
+  .margen.pos b{color:var(--verde-oscuro)}
+  .margen.warn b{color:var(--ambar)}
+  .margen.neg b{color:var(--rojo)}
+  .margen.neg small{color:var(--rojo)}
+  .row-alert{display:inline-block;margin-left:5px;font-size:11px}
+  .actions{display:flex;gap:5px;justify-content:flex-end;flex-wrap:wrap}
+  .switch{
+    width:38px;height:22px;border-radius:99px;border:0;background:#D9E7DE;position:relative;
+    padding:0;vertical-align:middle;transition:.18s
+  }
+  .switch span{position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.18s;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+  .switch.on{background:var(--verde-oscuro)}
+  .switch.on span{left:19px}
+  .switch:focus-visible{outline:2px solid var(--verde);outline-offset:2px}
+  .empty{padding:48px 24px;text-align:center;color:var(--gris)}
+  .empty b{display:block;color:var(--tinta);font-size:16px;margin-bottom:5px}
+  .table-note{padding:12px 24px 16px;color:var(--gris);font-size:11.5px;background:#FCFEFD;border-top:1px solid #EEF6F1}
+  .table-note b{color:var(--verde-oscuro)}
+
+  /* Proceso */
+  #view-proceso{display:none}
+  #view-proceso.on{display:block}
+  .hero{
+    padding:26px 28px;background:linear-gradient(135deg,#F7FDF9,#EDF9F1);
+    border:1px solid var(--borde);border-radius:18px;margin-bottom:14px;box-shadow:var(--sombra)
+  }
+  .hero .kicker{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--verde-oscuro);font-weight:850}
+  .hero h2{margin:6px 0 5px;font-size:27px;letter-spacing:-.035em;color:var(--tinta)}
+  .hero p{margin:0;color:var(--gris);max-width:820px;font-size:13.5px}
+  .flow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}
+  .flow-step{background:#fff;border:1px solid var(--borde);border-radius:12px;padding:12px;position:relative}
+  .flow-step:after{content:"→";position:absolute;right:-12px;top:50%;transform:translateY(-50%);color:#9AB7A4;font-weight:900;font-size:15px}
+  .flow-step:last-child:after{display:none}
+  .flow-step .n{font-size:10px;color:var(--gris);font-weight:800;letter-spacing:.08em}
+  .flow-step b{display:block;margin-top:3px;font-size:12.5px;color:var(--verde-oscuro)}
+  .agent-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:14px}
+  .agent{background:#fff;border:1px solid var(--borde);border-radius:13px;padding:14px}
+  .agent .ico{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--verde-suave);font-size:15px;margin-bottom:8px}
+  .agent h3{margin:0 0 4px;font-size:13px;color:var(--tinta)}
+  .agent p{margin:0;color:var(--gris);font-size:11.8px;line-height:1.4}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .panel{background:#fff;border:1px solid var(--borde);border-radius:13px;padding:15px 17px}
+  .panel h3{margin:0 0 7px;font-size:13px;color:var(--verde-oscuro);letter-spacing:.01em}
+  .panel ul{margin:0;padding-left:17px;color:var(--gris);font-size:12px;line-height:1.55}
+  .panel li{margin:2px 0}
+  .prompt{
+    background:#13251A;color:#DDF3E4;border-radius:11px;padding:13px 15px;margin-top:10px;
+    font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;overflow:auto
+  }
+  .prompt b{color:#A7EFBC;font-weight:700}
+  .mini-note{color:var(--gris);font-size:11.5px;margin-top:10px}
+  .tag{display:inline-block;border:1px solid var(--borde);border-radius:99px;padding:2px 7px;font-size:10px;color:var(--gris);background:#fff;margin:2px 2px 0 0}
+  .tag.green{color:var(--verde-oscuro);border-color:#C8E9D3;background:#F5FCF7}
+
+  /* Modal */
+  .modal{position:fixed;inset:0;background:rgba(19,37,26,.45);z-index:50;display:flex;align-items:center;justify-content:center;padding:18px}
+  .modal.hidden{display:none}
+  .modal-card{background:#fff;border-radius:16px;max-width:520px;width:100%;box-shadow:0 24px 70px rgba(0,0,0,.25);overflow:hidden;animation:pop .16s ease-out}
+  @keyframes pop{from{transform:translateY(8px) scale(.98);opacity:.6}to{transform:none;opacity:1}}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px;border-bottom:1px solid var(--borde)}
+  .modal-head h2{margin:0;font-size:18px;color:var(--verde-oscuro)}
+  .modal-x{border:0;background:#F3F7F4;width:30px;height:30px;border-radius:9px;font-size:17px;color:var(--gris)}
+  form{padding:16px 18px 18px}
+  form label{display:block;font-size:11px;font-weight:750;color:var(--gris);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+  form input[type=text],form input:not([type]),form select{
+    width:100%;border:1px solid var(--borde);border-radius:9px;padding:10px;font-size:14px;color:var(--tinta);background:#fff
+  }
+  .iva-field{margin-top:10px}
+  form input:focus{outline:none;border-color:var(--verde);box-shadow:0 0 0 3px rgba(46,194,88,.13)}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
+  .form-provider{font-size:12px;color:var(--gris);background:#F7FCF9;border:1px solid var(--borde);border-radius:8px;padding:8px 10px;margin-bottom:10px}
+  .form-provider b{color:var(--verde-oscuro)}
+  .check{display:flex!important;align-items:center;gap:7px;text-transform:none!important;letter-spacing:0!important;font-size:12.5px!important;font-weight:600!important;color:var(--tinta)!important;margin-top:11px}
+  .check input{accent-color:var(--verde-oscuro);width:17px;height:17px}
+  .form-hint{font-size:11px;color:var(--gris);margin:9px 0 0}
+  .form-error{min-height:17px;font-size:12px;color:var(--rojo);margin:6px 0 0;font-weight:600}
+  .modal-actions{display:flex;justify-content:flex-end;gap:7px;margin-top:10px}
+  .toast{
+    position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(10px);
+    background:#13251A;color:#fff;border-radius:10px;padding:10px 15px;font-size:12.5px;
+    box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:.2s;z-index:60;max-width:90vw
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast.error{background:#7A1D18}
+
+  @media(max-width:900px){
+    body{padding:14px}
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    .agent-grid{grid-template-columns:repeat(2,1fr)}
+    .flow{grid-template-columns:repeat(2,1fr)}
+    .flow-step:after{display:none}
+    .two-col{grid-template-columns:1fr}
+  }
+  @media(max-width:600px){
+    .catalog-head{padding:17px 15px 12px}
+    .provider-tabs{padding:0 15px 12px}
+    .kpis{padding:0 15px 12px}
+    .table-note{padding:10px 15px 14px}
+    .hero{padding:20px 17px}
+    .hero h2{font-size:23px}
+    .agent-grid,.flow{grid-template-columns:1fr}
+    .form-grid{grid-template-columns:1fr}
+    .modal{padding:0;align-items:flex-end}
+    .modal-card{border-radius:16px 16px 0 0;max-height:92vh;overflow:auto}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">M</div>
+      <div>
+        <div class="brand-name">MALATO <span>· SIMULADOR</span></div>
+        <div class="brand-sub">Bloque de Charcutería · ejemplo de trabajo multiagente</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="demo">DEMO · DATOS FICTICIOS</span>
+      <button class="btn ghost" id="reset" type="button">↺ Restablecer ejemplo</button>
+    </div>
+  </header>
+
+  <div class="view-tabs" role="tablist" aria-label="Vista del simulador">
+    <button class="view-tab on" type="button" data-view="catalogo" role="tab" aria-selected="true">Catálogo</button>
+    <button class="view-tab" type="button" data-view="proceso" role="tab" aria-selected="false">Cómo se hizo · 4 agentes</button>
+  </div>
+
+  <main id="view-catalogo">
+    <section class="card">
+      <div class="catalog-head">
+        <div>
+          <h1>Charcutería</h1>
+          <p class="sub">Tres proveedores ficticios. Coste sin IVA, PVP con IVA, margen en vivo y CRUD completo. Nada de esto está conectado a la app real.</p>
+        </div>
+        <div class="head-tools">
+          <span class="status"><i></i><span id="status">Guardado local</span></span>
+          <button class="btn primary" id="add" type="button">+ Añadir producto</button>
+        </div>
+      </div>
+      <div class="provider-tabs" id="provider-tabs" role="tablist" aria-label="Proveedor"></div>
+      <div class="kpis" id="kpis"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:62px">Activo</th>
+              <th>Producto</th>
+              <th class="num">Coste/kg<br><small style="font-weight:500;letter-spacing:0;text-transform:none">sin IVA</small></th>
+              <th class="num">PVP/kg<br><small style="font-weight:500;letter-spacing:0;text-transform:none">con IVA</small></th>
+              <th class="num">Margen</th>
+              <th class="num">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="table-note">
+        <b>IVA por producto (charcutería 10 %) + recargo de equivalencia 0,5 %</b> → PVP sin IVA = PVP ÷ (1 + IVA + 0,005).
+        Margen principal sobre PVP sin IVA; entre paréntesis, sobre coste. Los precios son <b>€/kg</b>.
+      </div>
+    </section>
+  </main>
+
+  <main id="view-proceso">
+    <section class="hero">
+      <div class="kicker">Cómo se construyó este simulador</div>
+      <h2>Tres agentes en paralelo y un integrador.</h2>
+      <p>El analista convirtió el bloque de panes en requisitos; la diseñadora propuso la interfaz; QA definió las pruebas. El integrador unió las tres propuestas y construyó este HTML autocontenido. Ningún agente tocó la aplicación real.</p>
+    </section>
+
+    <div class="flow">
+      <div class="flow-step"><div class="n">01 · EN PARALELO</div><b>Analista funcional</b><div class="mini-note">Alcance, modelo y reglas.</div></div>
+      <div class="flow-step"><div class="n">01 · EN PARALELO</div><b>Diseñadora UI</b><div class="mini-note">Pestañas, tabla, margen y copy.</div></div>
+      <div class="flow-step"><div class="n">01 · EN PARALELO</div><b>QA</b><div class="mini-note">Casos, cálculos y errores probables.</div></div>
+      <div class="flow-step"><div class="n">02 · INTEGRACIÓN</div><b>Agente integrador</b><div class="mini-note">HTML, localStorage y prueba final.</div></div>
+    </div>
+
+    <div class="agent-grid">
+      <div class="agent">
+        <div class="ico">A</div>
+        <h3>Analista funcional</h3>
+        <p>Reutilizó del bloque de panes las pestañas por proveedor, la clave estable, Coste/PVP, margen, activo y el CRUD. Cambió el sector, los proveedores y el almacenamiento local.</p>
+      </div>
+      <div class="agent">
+        <div class="ico">D</div>
+        <h3>Diseñadora de interfaz</h3>
+        <p>Propuso cabecera con DEMO, pestañas con contador, tarjetas KPI, tabla con margen a dos niveles, aviso rojo bajo coste y formulario en modal.</p>
+      </div>
+      <div class="agent">
+        <div class="ico">Q</div>
+        <h3>QA</h3>
+        <p>Definió pruebas para el IVA de cada producto, coma y punto decimal, duplicados por proveedor, borrado con confirmación, persistencia y estados vacíos.</p>
+      </div>
+      <div class="agent">
+        <div class="ico">I</div>
+        <h3>Integrador</h3>
+        <p>Eligió los datos ficticios, construyó el HTML/CSS/JS, conectó localStorage y comprobó el cálculo y los flujos principales antes de enseñarlo.</p>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <h3>Qué se reutilizó del bloque de panes</h3>
+        <ul>
+          <li>Pestañas por proveedor y contador.</li>
+          <li>Clave estable e inmutable por producto.</li>
+          <li>Coste sin IVA y PVP con IVA.</li>
+          <li>Margen calculado, no guardado.</li>
+          <li>Activo/inactivo y quitar con confirmación.</li>
+          <li>Verde Malato, tarjetas y tabla.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>Qué cambia en Charcutería</h3>
+        <ul>
+          <li>Proveedores ficticios: Cárnicas Duero, Embutidos Sierra y Ahumados Norte.</li>
+          <li>Precios por kg y producto con clave tipo CD-001.</li>
+          <li>Sin asador, sin API, sin permisos y sin base de datos.</li>
+          <li>Persistencia solo en <b>localStorage</b> del navegador.</li>
+          <li>“Restablecer ejemplo” vuelve a los datos iniciales.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="two-col" style="margin-top:10px">
+      <div class="panel">
+        <h3>Reglas de la demo</h3>
+        <ul>
+          <li>IVA por producto: charcutería <b>10 %</b>; pan 4 %; otros 21 %. Siempre + RE 0,5 %.</li>
+          <li>Margen € = PVP/(1 + IVA + 0,005) − Coste.</li>
+          <li>Margen % sobre PVP sin IVA; también se muestra sobre coste.</li>
+          <li>Si el PVP no cubre coste + impuestos, la fila se pone en rojo.</li>
+          <li>Duplicado de nombre bloqueado dentro del mismo proveedor.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>Límites y seguridad</h3>
+        <ul>
+          <li>No lee ni escribe en MalatoGestión.</li>
+          <li>No llama a ninguna API ni a la red.</li>
+          <li>No contiene datos reales de proveedores ni clientes.</li>
+          <li>No sustituye a la app: es una demostración de método y diseño.</li>
+          <li>La pestaña activa y los cambios se guardan en este navegador.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="prompt">
+      <b>Handoff real entre agentes:</b><br>
+      Analista → “Convierte el bloque de panes en un modelo de charcutería con proveedores, coste/PVP, margen y CRUD.”<br>
+      Diseñadora → “Diseña la tabla y el formulario, con margen visible y alerta de bajo coste.”<br>
+      QA → “Dame los casos de prueba del CRUD, los cálculos y localStorage.”<br>
+      Integrador → “Une las propuestas y construye un HTML autocontenido sin tocar la app.”
+    </div>
+  </main>
+</div>
+
+<div class="modal hidden" id="modal">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-head">
+      <h2 id="modal-title">Añadir producto</h2>
+      <button class="modal-x" type="button" id="modal-x" aria-label="Cerrar">×</button>
+    </div>
+    <form id="product-form">
+      <div class="form-provider" id="form-provider"></div>
+      <label for="f-name">Producto</label>
+      <input id="f-name" type="text" maxlength="80" placeholder="Ej.: Chorizo ibérico" autocomplete="off">
+      <div class="form-grid">
+        <div>
+          <label for="f-cost">Coste sin IVA (€/kg)</label>
+          <input id="f-cost" inputmode="decimal" placeholder="0,00" autocomplete="off">
+        </div>
+        <div>
+          <label for="f-pvp">PVP con IVA (€/kg)</label>
+          <input id="f-pvp" inputmode="decimal" placeholder="0,00" autocomplete="off">
+        </div>
+      </div>
+      <div class="iva-field">
+        <label for="f-iva">IVA del producto</label>
+        <select id="f-iva">
+          <option value="4">4 % · pan</option>
+          <option value="10" selected>10 % · charcutería</option>
+          <option value="21">21 % · otros</option>
+        </select>
+      </div>
+      <label class="check"><input id="f-active" type="checkbox" checked> Activo en el catálogo</label>
+      <p class="form-hint">La clave se genera sola y no cambia al renombrar: es la que permitiría sincronizar con el asador. El 0,5 % de recargo de equivalencia se suma siempre.</p>
+      <p class="form-error" id="f-error"></p>
+      <div class="modal-actions">
+        <button class="btn ghost" type="button" id="modal-cancel">Cancelar</button>
+        <button class="btn primary" type="submit">Guardar producto</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  const LS_KEY = 'malato.charcuteria.sim.v1';
+  const RE = 0.005;  // recargo de equivalencia
+  const PROVIDERS = [
+    { id: 'duero', nombre: 'Cárnicas Duero', prefix: 'CD', nota: 'Elaborados y embutidos' },
+    { id: 'sierra', nombre: 'Embutidos Sierra', prefix: 'ES', nota: 'Curados y jamones' },
+    { id: 'norte', nombre: 'Ahumados Norte', prefix: 'AN', nota: 'Ahumados y quesos' }
+  ];
+  const SEED = [
+    { key:'CD-001', provider:'duero', name:'Chorizo ibérico', cost:6.00, pvp:9.50, iva:10, active:true },
+    { key:'CD-002', provider:'duero', name:'Morcilla', cost:4.20, pvp:6.80, iva:10, active:true },
+    { key:'CD-003', provider:'duero', name:'Salchicha fresca', cost:3.80, pvp:6.10, iva:10, active:true },
+    { key:'CD-004', provider:'duero', name:'Morcón', cost:7.40, pvp:11.80, iva:10, active:true },
+    { key:'ES-001', provider:'sierra', name:'Salchichón', cost:5.50, pvp:8.90, iva:10, active:true },
+    { key:'ES-002', provider:'sierra', name:'Cecina', cost:12.00, pvp:18.50, iva:10, active:true },
+    { key:'ES-003', provider:'sierra', name:'Jamón serrano', cost:9.60, pvp:14.90, iva:10, active:true },
+    { key:'ES-004', provider:'sierra', name:'Lomo', cost:8.20, pvp:13.20, iva:10, active:true },
+    { key:'ES-005', provider:'sierra', name:'Cecina de vaca', cost:15.00, pvp:14.00, iva:10, active:true },
+    { key:'AN-001', provider:'norte', name:'Bacon ahumado', cost:7.10, pvp:10.90, iva:10, active:true },
+    { key:'AN-002', provider:'norte', name:'Lomo ahumado', cost:9.00, pvp:14.20, iva:10, active:true },
+    { key:'AN-003', provider:'norte', name:'Pavo ahumado', cost:6.40, pvp:10.10, iva:10, active:true },
+    { key:'AN-004', provider:'norte', name:'Queso ahumado', cost:5.80, pvp:9.20, iva:10, active:false },
+    { key:'AN-005', provider:'norte', name:'Tocino ahumado', cost:4.00, pvp:4.10, iva:10, active:true }
+  ];
+
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => [...document.querySelectorAll(s)];
+  const clone = (x) => JSON.parse(JSON.stringify(x));
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => (
+    {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]
+  ));
+  const fmt = (n) => Number(n).toFixed(2).replace('.', ',');
+  const euro = (n) => fmt(n) + ' €';
+  const pct = (n) => (n > 0 ? '+' : '') + Number(n).toFixed(1).replace('.', ',') + ' %';
+  const parseNum = (v) => {
+    const s = String(v == null ? '' : v).trim().replace(/\s/g, '').replace(',', '.');
+    if (!s) return NaN;
+    return Number(s);
+  };
+  const providerById = (id) => PROVIDERS.find((p) => p.id === id) || PROVIDERS[0];
+
+  function seedState() {
+    return { provider: PROVIDERS[0].id, products: clone(SEED) };
+  }
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      if (!raw) return seedState();
+      const d = JSON.parse(raw);
+      if (!d || !Array.isArray(d.products) || !d.products.length) return seedState();
+      const valid = PROVIDERS.some((p) => p.id === d.provider) ? d.provider : PROVIDERS[0].id;
+      return { provider: valid, products: d.products.map((p) => ({
+        key: String(p.key || ''), provider: p.provider, name: String(p.name || ''),
+        cost: Number(p.cost) || 0, pvp: Number(p.pvp) || 0,
+        iva: [4, 10, 21].includes(Number(p.iva)) ? Number(p.iva) : 10,
+        active: p.active !== false
+      })).filter((p) => p.key && p.provider && p.name) };
+    } catch (e) { return seedState(); }
+  }
+
+  let state = loadState();
+  let editingKey = null;
+  let currentView = 'catalogo';
+
+  function saveState() {
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify({ provider: state.provider, products: state.products }));
+      const ahora = new Date().toLocaleTimeString('es-ES', {hour:'2-digit', minute:'2-digit'});
+      $('#status').textContent = 'Guardado local · ' + ahora;
+    } catch (e) {
+      $('#status').textContent = 'Sin persistencia (localStorage no disponible)';
+    }
+  }
+
+  function margin(p) {
+    const factor = 1 + (Number(p.iva) || 10) / 100 + RE;
+    const net = Number(p.pvp) / factor;
+    const abs = net - Number(p.cost);
+    const pctPvp = net > 0 ? (abs / net) * 100 : null;
+    const pctCost = Number(p.cost) > 0 ? (abs / Number(p.cost)) * 100 : null;
+    return { net, abs, pctPvp, pctCost, factor };
+  }
+  function marginClass(m) {
+    if (m.abs < -0.004) return 'neg';
+    if (m.pctPvp != null && m.pctPvp < 10) return 'warn';
+    return 'pos';
+  }
+  function marginCell(p) {
+    const m = margin(p);
+    const c = marginClass(m);
+    const pvpPct = m.pctPvp == null ? '—' : pct(m.pctPvp);
+    const costPct = m.pctCost == null ? '—' : pct(m.pctCost);
+    const signo = m.abs > 0.004 ? '+' : '';
+    const alerta = m.abs < -0.004 ? ' ⚠' : '';
+    return `<div class="margen ${c}"><b>${pvpPct}${alerta}</b><small>${signo}${euro(m.abs)}/kg · ${costPct} s/ coste</small></div>`;
+  }
+
+  function renderProviders() {
+    const caja = $('#provider-tabs');
+    caja.innerHTML = PROVIDERS.map((p) => {
+      const n = state.products.filter((x) => x.provider === p.id).length;
+      const on = state.provider === p.id;
+      return `<button class="provider-tab ${on ? 'on' : ''}" type="button" role="tab" aria-selected="${on}" data-provider="${p.id}">
+        ${esc(p.nombre)} <span class="n">${n}</span></button>`;
+    }).join('');
+    caja.querySelectorAll('[data-provider]').forEach((b) => {
+      b.addEventListener('click', () => {
+        state.provider = b.dataset.provider;
+        saveState();
+        renderAll();
+      });
+    });
+  }
+
+  function renderKpis() {
+    const lista = state.products.filter((p) => p.provider === state.provider);
+    const activos = lista.filter((p) => p.active);
+    const base = activos.length ? activos : lista;
+    const avg = (arr, f) => arr.length ? arr.reduce((s, p) => s + Number(f(p)), 0) / arr.length : 0;
+    const coste = avg(base, (p) => p.cost);
+    const pvp = avg(base, (p) => p.pvp);
+    const margenes = base.map((p) => margin(p).pctPvp).filter((x) => x != null);
+    const margen = margenes.length ? margenes.reduce((a, b) => a + b, 0) / margenes.length : null;
+    const prov = providerById(state.provider);
+    $('#kpis').innerHTML = `
+      <div class="kpi"><span>Referencias</span><b>${activos.length}<small> / ${lista.length}</small></b><small>${esc(prov.nota)}</small></div>
+      <div class="kpi"><span>Coste medio</span><b>${euro(coste)}</b><small>sin IVA · por kg</small></div>
+      <div class="kpi"><span>PVP medio</span><b>${euro(pvp)}</b><small>con IVA · por kg</small></div>
+      <div class="kpi"><span>Margen medio</span><b class="${margen == null ? '' : (margen < 0 ? 'neg' : (margen < 10 ? 'warn' : ''))}">${margen == null ? '—' : pct(margen)}</b><small>sobre PVP sin IVA</small></div>`;
+  }
+
+  function renderRows() {
+    const lista = state.products
+      .filter((p) => p.provider === state.provider)
+      .sort((a, b) => a.key.localeCompare(b.key, 'es'));
+    if (!lista.length) {
+      $('#rows').innerHTML = `<tr><td colspan="6"><div class="empty"><b>Sin productos en este proveedor.</b>Usa “+ Añadir producto” para crear el primero.</div></td></tr>`;
+      return;
+    }
+    const prov = providerById(state.provider);
+    $('#rows').innerHTML = lista.map((p) => `
+      <tr class="${p.active ? '' : 'off'}">
+        <td><button class="switch ${p.active ? 'on' : ''}" type="button" role="switch" aria-checked="${p.active}" data-toggle="${esc(p.key)}" aria-label="Activar ${esc(p.name)}"><span></span></button></td>
+        <td><div class="prod"><b>${esc(p.name)}</b><small>${esc(p.key)} · ${esc(prov.nombre)} · <span class="iva">IVA ${p.iva}%</span></small></div></td>
+        <td class="num"><div class="money">${euro(p.cost)} <small>/kg</small></div></td>
+        <td class="num"><div class="money">${euro(p.pvp)} <small>/kg</small></div></td>
+        <td class="num">${marginCell(p)}</td>
+        <td class="num"><div class="actions">
+          <button class="btn small" type="button" data-edit="${esc(p.key)}">Editar</button>
+          <button class="btn small danger" type="button" data-del="${esc(p.key)}">Quitar</button>
+        </div></td>
+      </tr>`).join('');
+    $('#rows').querySelectorAll('[data-toggle]').forEach((b) => {
+      b.addEventListener('click', () => toggleActive(b.dataset.toggle));
+    });
+    $('#rows').querySelectorAll('[data-edit]').forEach((b) => {
+      b.addEventListener('click', () => openModal(b.dataset.edit));
+    });
+    $('#rows').querySelectorAll('[data-del]').forEach((b) => {
+      b.addEventListener('click', () => removeProduct(b.dataset.del));
+    });
+  }
+
+  function renderAll() {
+    renderProviders();
+    renderKpis();
+    renderRows();
+  }
+
+  function toggleActive(key) {
+    const p = state.products.find((x) => x.key === key);
+    if (!p) return;
+    p.active = !p.active;
+    saveState();
+    renderAll();
+    toast(p.active ? 'Producto activado' : 'Producto desactivado');
+  }
+
+  function nextKey(providerId) {
+    const p = providerById(providerId);
+    let max = 0;
+    state.products.filter((x) => x.provider === providerId).forEach((x) => {
+      const m = new RegExp('^' + p.prefix + '-(\\d+)$').exec(x.key);
+      if (m) max = Math.max(max, Number(m[1]));
+    });
+    let n = max + 1;
+    let key = p.prefix + '-' + String(n).padStart(3, '0');
+    while (state.products.some((x) => x.key === key)) {
+      n++;
+      key = p.prefix + '-' + String(n).padStart(3, '0');
+    }
+    return key;
+  }
+
+  function openModal(key) {
+    editingKey = key || null;
+    const p = key ? state.products.find((x) => x.key === key) : null;
+    const prov = p ? providerById(p.provider) : providerById(state.provider);
+    $('#modal-title').textContent = p ? 'Editar producto' : 'Añadir producto';
+    $('#form-provider').innerHTML = `Proveedor: <b>${esc(prov.nombre)}</b>${p ? ' · clave <b>' + esc(p.key) + '</b>' : ' · la clave se generará automáticamente'}`;
+    $('#f-name').value = p ? p.name : '';
+    $('#f-cost').value = p ? fmt(p.cost) : '';
+    $('#f-pvp').value = p ? fmt(p.pvp) : '';
+    $('#f-iva').value = p ? String(p.iva || 10) : '10';
+    $('#f-active').checked = p ? p.active !== false : true;
+    $('#f-error').textContent = '';
+    $('#modal').classList.remove('hidden');
+    setTimeout(() => $('#f-name').focus(), 30);
+  }
+  function closeModal() {
+    $('#modal').classList.add('hidden');
+    editingKey = null;
+  }
+
+  function saveForm() {
+    const name = $('#f-name').value.trim();
+    const cost = parseNum($('#f-cost').value);
+    const pvp = parseNum($('#f-pvp').value);
+    const iva = Number($('#f-iva').value);
+    const active = $('#f-active').checked;
+    const err = $('#f-error');
+    err.textContent = '';
+    if (!name) { err.textContent = 'Pon un nombre al producto.'; return; }
+    if (name.length > 80) { err.textContent = 'El nombre es demasiado largo.'; return; }
+    if (!Number.isFinite(cost) || cost < 0) { err.textContent = 'El coste tiene que ser un número positivo.'; return; }
+    if (!Number.isFinite(pvp) || pvp < 0) { err.textContent = 'El PVP tiene que ser un número positivo.'; return; }
+    if (![4, 10, 21].includes(iva)) { err.textContent = 'Elige un IVA válido.'; return; }
+    const provId = editingKey
+      ? state.products.find((x) => x.key === editingKey).provider
+      : state.provider;
+    const dup = state.products.some((x) => x.provider === provId &&
+      x.key !== editingKey && x.name.toLocaleLowerCase('es') === name.toLocaleLowerCase('es'));
+    if (dup) { err.textContent = 'Ya hay un producto con ese nombre en este proveedor.'; return; }
+
+    if (editingKey) {
+      const p = state.products.find((x) => x.key === editingKey);
+      p.name = name; p.cost = cost; p.pvp = pvp; p.iva = iva; p.active = active;
+      toast('Producto modificado');
+    } else {
+      const key = nextKey(provId);
+      state.products.push({ key, provider: provId, name, cost, pvp, iva, active });
+      toast('Producto añadido');
+    }
+    saveState();
+    closeModal();
+    renderAll();
+  }
+
+  function removeProduct(key) {
+    const p = state.products.find((x) => x.key === key);
+    if (!p) return;
+    const prov = providerById(p.provider);
+    if (!confirm('¿Quitar «' + p.name + '» de ' + prov.nombre + '?\n\nEn esta demo se borra de la lista. Puedes recuperarlo con «Restablecer ejemplo».')) return;
+    state.products = state.products.filter((x) => x.key !== key);
+    saveState();
+    renderAll();
+    toast('Producto quitado');
+  }
+
+  function switchView(view) {
+    currentView = view;
+    $$('.view-tab').forEach((b) => {
+      const on = b.dataset.view === view;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    $('#view-catalogo').style.display = view === 'catalogo' ? '' : 'none';
+    $('#view-proceso').classList.toggle('on', view === 'proceso');
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+
+  function toast(msg, error) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.toggle('error', !!error);
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => t.classList.remove('show'), 2300);
+  }
+
+  function resetDemo() {
+    if (!confirm('¿Restablecer el ejemplo?\n\nSe perderán los cambios guardados en este navegador.')) return;
+    state = seedState();
+    saveState();
+    renderAll();
+    toast('Ejemplo restablecido');
+  }
+
+  // Eventos
+  $('#add').addEventListener('click', () => openModal(null));
+  $('#modal-x').addEventListener('click', closeModal);
+  $('#modal-cancel').addEventListener('click', closeModal);
+  $('#product-form').addEventListener('submit', (e) => { e.preventDefault(); saveForm(); });
+  $('#reset').addEventListener('click', resetDemo);
+  $$('.view-tab').forEach((b) => b.addEventListener('click', () => switchView(b.dataset.view)));
+  $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') closeModal(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+  // Parámetros para capturas/docencia: ?view=proceso&provider=sierra
+  try {
+    const q = new URLSearchParams(location.search);
+    if (q.get('provider') && PROVIDERS.some((p) => p.id === q.get('provider'))) {
+      state.provider = q.get('provider');
+    }
+    if (q.get('view') === 'proceso') switchView('proceso');
+  } catch (e) {}
+
+  saveState();
+  renderAll();
+})();
+</script>
+</body>
+</html>

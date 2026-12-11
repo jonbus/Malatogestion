@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="210mm" height="297mm" viewBox="0 0 210 297">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="28%" r="85%">
+      <stop offset="0" stop-color="#3d0a14"/>
+      <stop offset="0.50" stop-color="#16070b"/>
+      <stop offset="1" stop-color="#07070a"/>
+    </radialGradient>
+
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f9e7a0"/>
+      <stop offset="0.30" stop-color="#d4af37"/>
+      <stop offset="0.55" stop-color="#8a641c"/>
+      <stop offset="0.78" stop-color="#e8c56b"/>
+      <stop offset="1" stop-color="#f9e7a0"/>
+    </linearGradient>
+
+    <linearGradient id="red" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c1122f"/>
+      <stop offset="0.55" stop-color="#8c0b1e"/>
+      <stop offset="1" stop-color="#650713"/>
+    </linearGradient>
+
+    <linearGradient id="curtain" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#24050b"/>
+      <stop offset="0.45" stop-color="#5c0b18"/>
+      <stop offset="1" stop-color="#24050b"/>
+    </linearGradient>
+
+    <radialGradient id="spot" cx="50%" cy="0%" r="72%">
+      <stop offset="0" stop-color="#ffcf8a" stop-opacity="0.20"/>
+      <stop offset="1" stop-color="#ffcf8a" stop-opacity="0"/>
+    </radialGradient>
+
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="1.7" result="b"/>
+      <feMerge>
+        <feMergeNode in="b"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <clipPath id="marco">
+      <rect x="8" y="8" width="194" height="281"/>
+    </clipPath>
+  </defs>
+
+  <!-- Fondo -->
+  <rect width="210" height="297" fill="url(#bg)"/>
+  <ellipse cx="105" cy="82" rx="78" ry="112" fill="url(#spot)"/>
+
+  <!-- Cortinas de terciopelo -->
+  <g opacity="0.9">
+    <path d="M0,0 H36 C27,40 35,82 25,122 C17,160 30,224 22,297 H0 Z" fill="url(#curtain)"/>
+    <path d="M210,0 H174 C183,40 175,82 185,122 C193,160 180,224 188,297 H210 Z" fill="url(#curtain)"/>
+    <g stroke="#f0c96a" stroke-width="0.18" opacity="0.10" fill="none">
+      <path d="M12,0 C20,60 12,130 18,297"/>
+      <path d="M25,0 C32,70 23,150 29,297"/>
+      <path d="M198,0 C190,60 198,130 192,297"/>
+      <path d="M185,0 C178,70 187,150 181,297"/>
+    </g>
+  </g>
+
+  <!-- Marco dorado -->
+  <g clip-path="url(#marco)">
+    <rect x="8" y="8" width="194" height="281" fill="none" stroke="url(#gold)" stroke-width="0.7"/>
+    <rect x="11.2" y="11.2" width="187.6" height="274.6" fill="none"
+          stroke="url(#gold)" stroke-width="0.22" opacity="0.85"/>
+
+    <!-- Arco art-decó -->
+    <g fill="none" stroke="url(#gold)" opacity="0.42">
+      <path d="M42,152 C42,72 168,72 168,152" stroke-width="0.42"/>
+      <path d="M50,152 C50,82 160,82 160,152" stroke-width="0.20" opacity="0.75"/>
+      <path d="M58,152 C58,92 152,92 152,152" stroke-width="0.16" opacity="0.55"/>
+    </g>
+
+    <!-- Rayos suaves -->
+    <g stroke="url(#gold)" stroke-width="0.16" opacity="0.10">
+      <path d="M105,120 L40,30"/>
+      <path d="M105,120 L70,24"/>
+      <path d="M105,120 L105,22"/>
+      <path d="M105,120 L140,24"/>
+      <path d="M105,120 L170,30"/>
+    </g>
+  </g>
+
+  <!-- Esquinas -->
+  <g fill="none" stroke="url(#gold)" stroke-width="0.55">
+    <path d="M8,23 V8 H23"/>
+    <path d="M187,8 H202 V23"/>
+    <path d="M8,274 V289 H23"/>
+    <path d="M187,289 H202 V274"/>
+  </g>
+  <g fill="url(#gold)">
+    <path d="M8,15 l2.2,2.2 -2.2,2.2 -2.2,-2.2 Z"/>
+    <path d="M202,15 l2.2,2.2 -2.2,2.2 -2.2,-2.2 Z"/>
+    <path d="M8,282 l2.2,2.2 -2.2,2.2 -2.2,-2.2 Z"/>
+    <path d="M202,282 l2.2,2.2 -2.2,2.2 -2.2,-2.2 Z"/>
+  </g>
+
+  <!-- Marca -->
+  <g text-anchor="middle" font-family="C059" font-weight="bold">
+    <text x="105" y="25" font-size="3.7" letter-spacing="3.4" fill="url(#gold)">MALATO</text>
+    <text x="105" y="31.5" font-size="2.15" letter-spacing="2.5" fill="#c9b27a" opacity="0.85">XX ANIVERSARIO</text>
+  </g>
+
+  <!-- Título -->
+  <g text-anchor="middle">
+    <text x="105" y="99" font-family="C059" font-weight="bold" font-size="25.5"
+          letter-spacing="0.15" fill="#f8f1e4">Manolitxs</text>
+    <text x="105" y="120" font-family="Z003" font-style="italic" font-size="17.5"
+          letter-spacing="1.1" fill="url(#gold)">a bordo</text>
+  </g>
+
+  <!-- Línea y rombo -->
+  <g stroke="url(#gold)" fill="none">
+    <path d="M69,130 H141" stroke-width="0.30"/>
+    <path d="M105,126.8 l3.2,3.2 -3.2,3.2 -3.2,-3.2 Z" fill="url(#gold)" stroke="none"/>
+  </g>
+
+  <!-- Labios -->
+  <g transform="translate(105,164.5)">
+    <circle r="28" fill="none" stroke="url(#gold)" stroke-width="0.28" opacity="0.45"/>
+    <path d="M-27,0 C-22,-7 -16,-8 -10,-3 C-6,-1 -3,-2 0,-4
+             C3,-2 6,-1 10,-3 C16,-8 22,-7 27,0
+             C20,10 10,13 0,10 C-10,13 -20,10 -27,0 Z"
+          fill="url(#red)" stroke="url(#gold)" stroke-width="0.62" filter="url(#glow)"/>
+    <path d="M-25.5,0.6 C-18,2.4 -8,2.8 0,2.2 C8,2.8 18,2.4 25.5,0.6"
+          fill="none" stroke="#3b0208" stroke-width="0.9" opacity="0.9"/>
+    <path d="M-17,-3.2 C-12,-5.8 -7,-5.2 -3,-2.2"
+          fill="none" stroke="#ffb3a0" stroke-width="0.45" opacity="0.5"/>
+    <path d="M3,-2.2 C7,-5.2 12,-5.8 17,-3.2"
+          fill="none" stroke="#ffb3a0" stroke-width="0.4" opacity="0.4"/>
+    <ellipse cx="-4" cy="6" rx="10" ry="2.7" fill="#ff9a9a" opacity="0.16"/>
+    <circle cx="21.5" cy="-5.2" r="1.15" fill="url(#gold)"/>
+  </g>
+
+  <!-- Texto inferior -->
+  <g text-anchor="middle">
+    <text x="105" y="205.5" font-family="Z003" font-style="italic" font-size="15.5"
+          fill="#f8f1e4">Por favor,</text>
+  </g>
+
+  <g>
+    <rect x="23" y="211" width="164" height="25" rx="2"
+          fill="url(#red)" stroke="url(#gold)" stroke-width="0.55"/>
+    <rect x="25.7" y="213.7" width="158.6" height="19.6" rx="1"
+          fill="none" stroke="#f7e7a1" stroke-width="0.18" opacity="0.65"/>
+    <text x="105" y="228.7" text-anchor="middle" font-family="Arial Black"
+          font-size="13.2" letter-spacing="2.0" fill="#fff6e6">NO MOLESTAR</text>
+  </g>
+
+  <!-- Pie -->
+  <g stroke="url(#gold)" fill="none">
+    <path d="M72,264 H138" stroke-width="0.24" opacity="0.7"/>
+    <path d="M105,261.5 l2.4,2.5 -2.4,2.5 -2.4,-2.5 Z" fill="url(#gold)" stroke="none"/>
+  </g>
+  <text x="105" y="274" text-anchor="middle" font-family="C059" font-weight="bold"
+        font-size="2.45" letter-spacing="2.2" fill="#c9b27a" opacity="0.9">MALATO · 20 AÑOS</text>
+
+  <!-- Destellos -->
+  <g fill="url(#gold)" opacity="0.55">
+    <circle cx="32" cy="58" r="0.65"/>
+    <circle cx="181" cy="48" r="0.55"/>
+    <circle cx="172" cy="192" r="0.5"/>
+    <circle cx="35" cy="228" r="0.55"/>
+  </g>
+</svg>

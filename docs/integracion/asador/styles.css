@@ -1,0 +1,1036 @@
+:root {
+  --teal: #2f8f83;
+  --teal-dark: #227d72;
+  --gray: #555555;
+  --bg: #f4f5f6;
+  --card: #ffffff;
+  --border: #e2e4e7;
+  --text: #222;
+  --muted: #7a7f87;
+  --danger: #c0392b;
+  --ok: #27ae60;
+  --shadow: 0 1px 3px rgba(0, 0, 0, .08);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 18px;
+}
+
+header.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 24px;
+  background: #fff;
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand .logo { height: 48px; width: auto; }
+.brand h1 { margin: 0; font-size: 26px; letter-spacing: 1px; color: var(--gray); }
+.brand .tagline { color: var(--muted); font-size: 15px; }
+
+.tabs { display: flex; gap: 8px; }
+.tab {
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--text);
+  padding: 10px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 16px;
+  transition: .15s;
+}
+.tab:hover { border-color: var(--teal); color: var(--teal); }
+.tab.active { background: var(--teal); color: #fff; border-color: var(--teal); }
+
+main { max-width: 940px; margin: 24px auto; padding: 0 16px; }
+.view { display: none; }
+.view.active { display: block; }
+h2 { margin: 8px 0 16px; color: var(--gray); }
+h3 { margin: 0 0 8px; }
+h4 { margin: 18px 0 8px; color: var(--gray); }
+.muted { color: var(--muted); font-size: 15px; }
+.muted.small { font-size: 13.5px; line-height: 1.35; }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: var(--shadow);
+  margin-bottom: 20px;
+}
+
+.hidden { display: none !important; }
+
+/* Día pasado elegible (desde Administración): se marca con un puntito */
+.day.pasado { background: #fff7ed; border-color: #fed7aa; }
+
+.notice {
+  padding: 14px 16px;
+  border-radius: 10px;
+  margin-bottom: 16px;
+}
+.notice.warn { background: #fff6e5; border: 1px solid #f3d08a; color: #7a5a1e; }
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+label { display: flex; flex-direction: column; gap: 6px; font-size: 16px; color: var(--text); }
+input, select {
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 17px;
+  background: #fff;
+}
+input:focus, select:focus { outline: none; border-color: var(--teal); }
+
+table.products {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 14px;
+}
+table.products th, table.products td {
+  text-align: left;
+  padding: 11px 8px;
+  border-bottom: 1px solid var(--border);
+  font-size: 17px;
+}
+table.products th { color: var(--muted); font-weight: 600; }
+table.products td.num, table.products th.num { text-align: right; }
+table.products input { width: 72px; text-align: center; padding: 9px; }
+/* Precio y subtotal van siempre en una sola línea ("12,00 €" nunca se parte). */
+table.products td.nowrap, table.products th.nowrap { white-space: nowrap; }
+.modify-adjust { white-space: nowrap; }
+.modify-adjust .btn { min-width: 34px; padding: 5px 0; font-size: 17px; line-height: 1; }
+.modify-delta { display: inline-block; min-width: 44px; text-align: center; font-weight: 700; font-size: 16px; }
+.modify-real { font-weight: 700; }
+.modify-result { font-weight: 700; color: var(--teal); }
+
+.totals {
+  padding: 10px 0 16px;
+  border-top: 2px solid var(--border);
+  font-size: 18px;
+}
+.totals-detail { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.t-row { display: flex; align-items: baseline; font-size: 16px; }
+.t-desc { display: inline-flex; align-items: baseline; flex-wrap: wrap; }
+.t-cat { font-weight: 600; }
+.t-items { color: var(--danger); font-size: 14px; font-weight: 600; margin-left: 10px; }
+.t-row .dots {
+  flex: 1;
+  border-bottom: 2px dotted #c4c9cd;
+  margin: 0 8px;
+  transform: translateY(-3px);
+}
+.t-row .t-amt { font-weight: 600; white-space: nowrap; }
+.totals-grand {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+.totals-grand .tg-label { font-size: 18px; font-weight: 700; color: var(--text); }
+.totals .total { font-size: 30px; font-weight: 700; color: var(--teal); white-space: nowrap; }
+
+.btn {
+  border: none;
+  border-radius: 8px;
+  padding: 12px 20px;
+  font-size: 17px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: .15s;
+}
+.btn.block { width: 100%; }
+.btn.primary { background: var(--teal); color: #fff; }
+.btn.primary:hover { background: var(--teal-dark); }
+.btn.primary:disabled { background: #b8c4c2; cursor: not-allowed; }
+.btn.ghost { background: #fff; border: 1px solid var(--border); color: var(--text); }
+.btn.ghost:hover { border-color: var(--teal); color: var(--teal); }
+.btn.small { padding: 7px 12px; font-size: 15px; }
+
+.result {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 10px;
+  background: #eef7f3;
+  border: 1px solid #c4e4d7;
+  text-align: center;
+}
+.result .num-label { color: var(--muted); font-size: 14px; }
+.result .order-num { font-size: 34px; font-weight: 800; color: var(--teal); letter-spacing: 2px; }
+.result .order-total { font-size: 20px; margin: 6px 0; }
+.result .print-status { font-size: 15px; margin-top: 8px; }
+.result .print-status.ok { color: var(--ok); }
+.result .print-status.err { color: var(--danger); }
+
+.admin-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.admin-head h2 { margin: 0; }
+/* Cabeceras con calendario: los controles van a la IZQUIERDA, pegados al título,
+   para que el desplegable del calendario no se salga por la derecha en el móvil. */
+.admin-head.head-calendar { justify-content: flex-start; gap: 14px; }
+.admin-head.head-calendar .kitchen-tools { align-items: flex-start; }
+.kitchen-tools {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+.stat-grid { display: flex; gap: 12px; margin-bottom: 6px; }
+.stat {
+  flex: 1;
+  background: #fafbfc;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  text-align: center;
+}
+.stat-val { display: block; font-size: 28px; font-weight: 700; color: var(--teal); }
+.stat-lbl { color: var(--muted); font-size: 15px; }
+
+.orders { display: flex; flex-direction: column; gap: 10px; }
+.order {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+}
+.order-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.order-items { color: var(--muted); font-size: 14px; }
+.order.order-orange { background: #fff1e0; border-color: #f5b971; }
+.order.order-green { background: #e8f6ec; border-color: #9fd8ae; }
+.order .onum { font-weight: 700; color: var(--teal); font-size: 20px; }
+.order .ometa { color: var(--muted); font-size: 15px; }
+.order .ototal { font-weight: 700; }
+.order .oactions { display: flex; gap: 8px; }
+
+/* ----- Acceso a Administración ----- */
+.login-card { max-width: 400px; }
+.login-card .btn { margin-top: 12px; }
+.login-error {
+  margin-top: 10px;
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* ----- Operadoras ----- */
+.op-add {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.op-add input { flex: 1; }
+.op-list { display: flex; flex-direction: column; gap: 8px; }
+.op-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fafbfc;
+}
+.op-name { font-weight: 600; }
+
+/* ----- Estadísticas ----- */
+.stats-range {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.inline-label {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+}
+.bar-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0;
+}
+.bar-label {
+  width: 190px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 15px;
+}
+.bar {
+  flex: 1;
+  height: 18px;
+  background: #edf0f1;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  background: var(--teal);
+  border-radius: 6px;
+  min-width: 2px;
+  transition: width .3s;
+}
+.bar-val {
+  width: 150px;
+  text-align: right;
+  font-size: 14px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.mode-box {
+  background: #eef7f3;
+  border: 1px solid #c4e4d7;
+  padding: 14px;
+  margin-bottom: 6px;
+  text-align: left;
+}
+.mode-label {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--teal);
+  margin: 4px 0;
+}
+#stats-body h4 { margin-top: 20px; }
+.back-btn { margin: 0 0 14px; }
+
+.toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(120px);
+  background: #222;
+  color: #fff;
+  padding: 14px 24px;
+  border-radius: 8px;
+  font-size: 16px;
+  opacity: 0;
+  transition: .25s;
+  z-index: 50;
+}
+.toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+.toast.error { background: var(--danger); }
+
+/* ----- Ticket en pantalla ----- */
+.result, .result.ticket {
+  text-align: left;
+  background: #fff;
+  border: 1px dashed var(--muted);
+}
+.ticket-head {
+  text-align: center;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: var(--gray);
+  margin-bottom: 4px;
+}
+.ticket-num {
+  text-align: center;
+  font-size: 30px;
+  font-weight: 800;
+  color: var(--teal);
+  letter-spacing: 2px;
+  margin: 2px 0 10px;
+  border-bottom: 1px dashed var(--border);
+  padding-bottom: 10px;
+}
+.ticket-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 17px;
+  margin: 4px 0;
+}
+.ticket-row span:first-child { color: var(--muted); }
+.ticket-items {
+  border-top: 1px dashed var(--border);
+  border-bottom: 1px dashed var(--border);
+  margin: 10px 0;
+  padding: 6px 0;
+}
+.t-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 17px;
+  margin: 4px 0;
+}
+.ticket-total {
+  display: flex;
+  justify-content: space-between;
+  font-size: 21px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.result .print-status { text-align: center; }
+.result-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.result-actions .btn { margin-top: 0; }
+
+/* ----- Pestañas catálogo (admin) y grupos ----- */
+.cat-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+.cat-tab {
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--text);
+  padding: 8px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 600;
+}
+.cat-tab:hover { border-color: var(--teal); color: var(--teal); }
+.cat-tab.active { background: var(--teal); color: #fff; border-color: var(--teal); }
+td.actions { white-space: nowrap; }
+td.actions .btn { margin-left: 6px; }
+tr.group-header td { background: #eef2f2; font-weight: 700; color: var(--gray); padding: 8px; }
+
+/* ----- Página Cocina ----- */
+.kitchen-card .kc-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.kitchen-card .kc-head h3 { font-size: 22px; }
+.kc-stock-wrap { display: flex; flex-direction: column; align-items: center; }
+.kc-stock {
+  font-size: 3rem;
+  font-weight: 800;
+  color: #16A34A;
+  line-height: 1;
+}
+.kc-orders { display: flex; flex-direction: column; gap: 6px; }
+.kc-line {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 16px;
+  cursor: pointer;
+  padding: 4px 0;
+  border-bottom: 1px dashed var(--border);
+}
+.kc-line input { width: 18px; height: 18px; cursor: pointer; transform: translateY(3px); }
+.kc-line.done { opacity: .55; }
+.kc-line.done span { text-decoration: line-through; }
+
+/* ----- Reservas de Panadería en el pedido ----- */
+.pan-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-end;
+  margin: 12px 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fafbfc;
+  box-sizing: border-box;
+  max-width: 100%;
+}
+/* En escritorio, las "filas" no crean caja: todo fluye en una sola línea. */
+.pan-add-row { display: contents; }
+.pan-add label { font-size: 15px; min-width: 0; }
+.pan-add select, .pan-add input { min-width: 160px; max-width: 100%; box-sizing: border-box; }
+.pan-lines { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.pan-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+}
+.pl-name { font-weight: 600; flex: 1; }
+.pl-sub { color: var(--teal); font-weight: 700; }
+
+/* Pestañas de proveedor dentro de Panadería */
+.pan-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 5px;
+  border-radius: 12px;
+  background: #eef1f0;
+  margin: 12px 0;
+}
+.pan-tab {
+  position: relative;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 10px 8px;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.pan-tab:hover { color: var(--teal-dark); }
+.pan-tab.active {
+  background: #fff;
+  color: var(--teal-dark);
+  box-shadow: 0 1px 3px rgba(0,0,0,.10);
+}
+.pan-tab .n {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #8b9490;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  min-width: 19px;
+  padding: 1px 5px;
+}
+.pan-tab.active .n { color: var(--teal-dark); border-color: #cce8e3; }
+.pan-tab .dot {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  width: 6px;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--teal);
+}
+.pan-grupo {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.pan-grupo-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 11px 14px;
+  background: #f7f9f8;
+  border-bottom: 1px solid #edf0ef;
+}
+.pan-grupo-head b { color: var(--teal-dark); font-size: 13px; letter-spacing: .12em; }
+.pan-grupo-head span { color: var(--muted); font-size: 12px; }
+.pan-grupo-head .pan-grupo-total { margin-left: auto; color: var(--teal-dark); font-weight: 700; }
+.pan-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-top: 1px solid #f2f4f3;
+  min-height: 46px;
+}
+.pan-row:first-of-type { border-top: none; }
+.pan-row.on { background: #f4fbf9; }
+.pan-info { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; }
+.pan-name { font-size: 16px; }
+.pan-price { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.pan-stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  height: 36px;
+  background: #fff;
+  flex: 0 0 auto;
+}
+.pan-stepper button {
+  width: 33px;
+  height: 34px;
+  border: 0;
+  background: #fff;
+  color: var(--teal-dark);
+  font-size: 18px;
+  cursor: pointer;
+}
+.pan-stepper button:hover { background: #eef8f5; }
+.pan-stepper span { min-width: 30px; text-align: center; font-weight: 700; font-size: 14px; }
+.pan-row.on .pan-stepper { border-color: #b9ddd6; }
+.pan-draft {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--teal-dark);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.pan-draft b { font-size: 18px; }
+.pan-draft span { opacity: .85; font-size: 13px; }
+.pan-draft .btn {
+  background: #fff;
+  color: var(--teal-dark);
+  border: 0;
+  margin: 0;
+}
+@media (max-width: 700px) {
+  .pan-tabs { gap: 4px; }
+  .pan-tab { padding: 9px 4px; font-size: 14px; gap: 4px; }
+  .pan-name { font-size: 15px; }
+  .pan-row { padding: 9px 10px; }
+  .pan-draft { padding: 12px; gap: 10px; }
+  .pan-draft b { font-size: 16px; }
+  .pan-draft .btn { width: 100%; }
+}
+
+/* ----- Cocina: por entregar / stock del día y pedidos en dos líneas ----- */
+.kpi-legend { color: var(--muted); font-size: 14px; margin-bottom: 6px; }
+.kpi-stats { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+.kpi-chip {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-size: 20px;
+  box-shadow: var(--shadow);
+}
+.kpi-chip b { color: var(--teal); margin-right: 4px; }
+/* Contadores de Cocina: pedidos (negro) / entregados (azul) / disponible (verde).
+   Sin acotar a .kpi-chip: así también se colorean las etiquetas de la leyenda. */
+.kpi-pedidos { color: #000; font-weight: 700; }
+.kpi-entregados { color: #1d4ed8; font-weight: 700; }
+.kpi-pendientes { color: var(--danger); font-weight: 700; }
+
+/* Fila TOTAL de «Pendiente de entrega por tramo» (Cocina) */
+.pend-table tr.pend-fila-total td {
+  border-top: 2px solid var(--border);
+  background: #f7f9fa;
+  font-weight: 800;
+}
+.pend-table tr.pend-fila-total td:first-child { font-weight: 800; color: var(--teal-oscuro); }
+.pend-table .pend-total-cero { color: var(--muted); font-weight: 700; }
+.kpi-disponible { color: #15803d; font-weight: 700; }
+
+/* Cocina: la etiqueta del producto se pone naranja cuando lo disponible llega al
+   stock mínimo (o lo baja). Es el aviso de «queda poco». */
+.kpi-chip.kpi-min {
+  background: #f0a017;
+  color: #111;
+  border-radius: 8px;
+  padding: 4px 8px;
+}
+.kpi-chip.kpi-min b, .kpi-chip.kpi-min span { color: #111; }
+.kpi-chip.kpi-min .kpi-pendientes { color: #7c2d12; }
+
+/* Botones de stock y mínimo: debajo de la tabla y a la derecha, en verde */
+.admin-stock-btns {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+.btn.verde { background: var(--ok); color: #fff; }
+.btn.verde:hover { background: #1e8e4e; }
+
+/* Columna de stock mínimo (solo lectura; se cambia en «Modificar Mínimo») */
+#admin-stock td.min-cell { color: var(--muted); font-weight: 700; }
+
+/* «Disponible» de Nuevo pedido: en rojo cuando no queda nada. */
+table.products td.num.cero, table.products td.num.cero input { color: var(--danger); font-weight: 700; }
+.kc-orders { display: flex; flex-direction: column; gap: 8px; }
+.kc-order-wrap {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: #fff;
+}
+.kc-order-wrap.done { opacity: .5; }
+.kc-order-wrap.done span, .kc-order-wrap.done .kc-parts { text-decoration: line-through; }
+.kc-order {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 17px;
+  cursor: pointer;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+.kc-order .ko-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.kc-order .kc-ent { flex-shrink: 0; }
+.kc-order input { width: 20px; height: 20px; cursor: pointer; flex-shrink: 0; }
+.kc-ent { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: 16px; }
+.kc-parts {
+  color: var(--teal);
+  font-weight: 600;
+  font-size: 16px;
+}
+.kc-arrow { color: var(--muted); font-size: 14px; }
+.kc-order-wrap .kc-ent { margin: 2px 0 4px 4px; }
+.kc-ent-label { color: var(--muted); font-size: 14px; margin-left: 4px; }
+
+/* Checkbox de "Entregado" bien pegado y sin estilos de formulario */
+.kc-ent input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  margin: 0 0 0 6px;
+  border: none;
+  box-shadow: none;
+  vertical-align: middle;
+}
+.kc-order-wrap label { flex-direction: row !important; }
+.kc-hour { color: var(--muted); font-weight: 400; font-size: 14px; }
+
+/* ----- Cocina: tabla de pedidos con cabecera "Entregado" ----- */
+.kitchen-table { width: 100%; border-collapse: collapse; }
+.kitchen-table th, .kitchen-table td {
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: middle;
+  font-size: 16px;
+  border-bottom: 1px dashed var(--border);
+}
+.kitchen-table thead th {
+  color: var(--muted);
+  font-weight: 600;
+  border-bottom: 2px solid var(--border);
+  background: #fafbfc;
+}
+.kitchen-table .kt-parts { color: var(--teal); font-weight: 600; white-space: nowrap; }
+.kitchen-table .kt-part { line-height: 1.35; }
+.kitchen-table .kt-part + .kt-part { margin-top: 2px; }
+.kitchen-table .kt-check { text-align: center; width: 70px; }
+.kitchen-table input[type="checkbox"] { width: 20px; height: 20px; padding: 0; margin: 0; cursor: pointer; }
+.kitchen-table tr.done td { opacity: .5; }
+.kitchen-table tr.done .kt-who, .kitchen-table tr.done .kt-parts { text-decoration: line-through; }
+
+/* ----- Zona de Panadería en el pedido: fondo sepia ----- */
+#ptab-panaderia {
+  background: #f6eed9;
+  border: 1px solid #e3d3a6;
+  border-radius: 10px;
+  padding: 14px;
+}
+
+
+/* ----- Móvil / pantallas estrechas: tablas más compactas ----- */
+@media (max-width: 720px) {
+  table.products th, table.products td { padding: 8px 4px; font-size: 14px; }
+  table.products th.num, table.products td.num { padding-left: 2px; }
+  table.products input { width: 48px; padding: 6px; font-size: 15px; }
+  /* Tabla de "Nuevo pedido": más sitio para Precio/Subtotal y menos para Producto,
+     de forma que "12,00 €" entre en una sola línea. */
+  #ptab-asador table.products th, #ptab-asador table.products td { padding: 7px 3px; font-size: 13.5px; }
+  #ptab-asador table.products th.nowrap, #ptab-asador table.products td.nowrap { padding-left: 1px; padding-right: 1px; }
+  #ptab-asador table.products td.pname { overflow-wrap: break-word; }
+  #ptab-asador table.products input { width: 44px; padding: 5px; font-size: 14px; }
+  .form-grid { grid-template-columns: 1fr 1fr; }
+  .totals .total { font-size: 24px; }
+  .kitchen-table th, .kitchen-table td { padding: 6px 4px; font-size: 14px; }
+  /* Cabeceras con calendario en móvil: título arriba y controles debajo, a la izquierda. */
+  .admin-head.head-calendar { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .admin-head.head-calendar .admin-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .kitchen-table .kt-parts { white-space: normal; }
+  /* Panadería en móvil: 2 filas (Pan / Nº de panes + Añadir) sin salirse del marco */
+  .pan-add { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px; }
+  .pan-add-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+  .pan-add-row > label { flex: 1 1 110px; min-width: 0; font-size: 14px; }
+  .pan-add select, .pan-add input { min-width: 0; width: 100%; }
+  .pan-add .btn { flex: 0 0 auto; padding: 10px 12px; font-size: 15px; white-space: nowrap; }
+  .kpi-chip { font-size: 17px; padding: 8px 12px; }
+  .stat-val { font-size: 22px; }
+}
+/* ----- Stock por defecto: escenario domingos-festivos (verde claro) ----- */
+#default-stock-card.sun-mode { background: #e6f4ea; border-color: #bfe3c5; }
+
+/* ----- Vista Pedidos del día: estados ----- */
+select.order-state { padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; }
+.order.order-paid { background: #fee2e2; border-color: #fca5a5; }
+.order.order-done { opacity: .55; }
+.order.order-done .onum, .order.order-done .ometa { text-decoration: line-through; }
+.btn.danger { color: var(--danger); border-color: #f3c2bd; }
+.btn.danger:hover { background: #fdecea; border-color: var(--danger); }
+
+/* ----- Modal de confirmación ----- */
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
+/* El diálogo de confirmación debe quedar SIEMPRE por encima de cualquier otro
+   modal (modificar stock, editar pedido…), aunque esté antes en el documento. */
+#confirm-modal { z-index: 300; }
+.modal-box { background: #fff; border-radius: 12px; padding: 22px; width: 100%; max-width: 420px; box-shadow: 0 8px 30px rgba(0,0,0,.25); }
+.modal-box.edit-box { max-width: 620px; max-height: 90vh; overflow-y: auto; }
+.warn-box { background: #fdecea; border: 1px solid #f3c2bd; color: var(--danger); border-radius: 8px; padding: 10px; margin: 8px 0; font-size: 14px; }
+table.products tr.kt-group td { background: #f0f5f5; font-weight: 700; color: var(--teal); font-size: 14px; padding: 8px 10px; }
+.confirm-body { margin: 12px 0; max-height: 60vh; overflow-y: auto; }
+.confirm-row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px; }
+.obs-row { margin: 6px 0 12px; }
+.obs-input { width: 100%; }
+.time-split { display: flex; align-items: center; gap: 6px; }
+.time-split select { flex: 1; min-width: 60px; }
+
+/* ----- Cocina: cobrado (rojo/blanco) y entregado (tachado) ----- */
+.kitchen-table tr.paid td { background: #d93025; color: #fff; }
+.kitchen-table tr.done td { opacity: .55; }
+.kt-obs { font-weight: 700; margin-top: 3px; color: #b7791f; }
+.kitchen-table tr.paid .kt-obs { color: #ffe9a8; }
+
+/* ----- Vista Cobro ----- */
+.cobro-row { display: flex; align-items: center; gap: 12px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; background: #fff; }
+.cobro-row input { width: 20px; height: 20px; }
+.cobro-row .flex { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.cobro-obs { color: #b7791f; font-weight: 700; font-size: 14px; }
+.cobro-row.cobro-done .cobro-obs { color: #6b5d3f; }
+.cobro-num { font-weight: 700; color: var(--teal); min-width: 28px; }
+.cobro-row.cobro-done { text-decoration: line-through; opacity: .55; }
+.cobro-total { font-weight: 700; color: var(--teal); font-size: 17px; white-space: nowrap; }
+
+/* ----- Teléfono (pantallas estrechas) -----
+   En un móvil de 430 px hay filas que no caben: se ponen en una columna y los
+   campos ocupan todo el ancho, para que no se salga nada de la pantalla. */
+@media (max-width: 560px) {
+  /* Cobro: la fila se reparte en dos líneas (importe y botones abajo). */
+  .cobro-row { flex-wrap: wrap; gap: 8px 10px; }
+  .cobro-row .flex { flex: 1 1 100%; order: 3; }
+  .cobro-num { order: 1; }
+  .cobro-total { order: 2; margin-left: auto; }
+  .cobro-row .badge-web { order: 4; }
+  .cobro-row .btn { order: 5; }
+  .cobro-row input[type="checkbox"] { order: 0; }
+
+  /* Formularios y filas de botones: uno debajo de otro, a todo el ancho. */
+  .form-grid { grid-template-columns: 1fr; }
+  .op-add { flex-wrap: wrap; }
+  .op-add input, .op-add select, .op-add label, .op-add .btn { flex: 1 1 100%; min-width: 0; }
+  .inline-label { flex-wrap: wrap; width: 100%; }
+  .inline-label select, .inline-label input { flex: 1 1 100%; min-width: 0; max-width: 100%; }
+  select, input[type="text"], input[type="tel"], input[type="number"], input[type="date"], input[type="password"] { max-width: 100%; }
+  .admin-tools { flex-wrap: wrap; }
+
+  /* Estadísticas: el rango de fechas y las acciones de cada pedido se reparten. */
+  .stats-range { flex-wrap: wrap; }
+  .stats-range .inline-label { width: auto; }
+  .order .oactions { flex-wrap: wrap; }
+  .order-main { flex-wrap: wrap; }
+}
+
+/* ----- Calendario de recogida ----- */
+.date-picker { position: relative; }
+.date-btn { width: 100%; text-align: left; }
+.date-popup { position: absolute; z-index: 60; top: calc(100% + 6px); left: 0; background: #fff; border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); padding: 12px; width: min(280px, calc(100vw - 24px)); max-width: calc(100vw - 24px); }
+.date-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-weight: 600; }
+.date-nav { background: none; border: none; font-size: 20px; cursor: pointer; line-height: 1; }
+.date-weekdays, .date-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+.date-weekdays { color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+.date-grid button.day { border: none; background: #f2f4f5; border-radius: 6px; padding: 6px 0; cursor: pointer; font-size: 14px; }
+.date-grid button.day.sel { background: var(--teal); color: #fff; font-weight: 700; }
+.date-grid button.day.invalid { background: #fafafa; color: #c3c6ca; text-decoration: line-through; cursor: not-allowed; }
+
+/* ----- Heatmap productos libres ----- */
+.cap-table { border-collapse: collapse; font-size: 12px; }
+.cap-table th, .cap-table td { border: 1px solid #ddd; padding: 2px 4px; text-align: center; }
+.cap-cell { position: relative; width: 100%; height: 18px; background: #eee; }
+/* Las tablas de tramos se reparten TODO el ancho disponible (móvil o tablet): la
+   columna de la franja se queda estrecha y las de producto se reparten el resto, así
+   la tabla entra entera sin desplazar. Si un nombre no cabe, parte por sílabas. */
+.cap-table { width: 100%; table-layout: fixed; }
+.cap-table th:first-child, .cap-table td:first-child { width: 44px; }
+.cap-table th, .cap-table td { overflow-wrap: anywhere; }
+.cap-table th.cap-th-prod { hyphens: auto; -webkit-hyphens: auto; }
+/* Cabeceras de producto: una palabra por línea (el nombre ya trae los saltos), así la
+   columna se queda con el ancho de la palabra más ancha. */
+.cap-table th.cap-th-prod { white-space: normal; line-height: 1.15; font-weight: 700; }
+/* En móvil, la tabla de tramos se estrecha: menos relleno y casillas más cortas
+   (los números siguen entrando de sobra). */
+@media (max-width: 700px) {
+  .cap-table th, .cap-table td { padding: 2px 3px; }
+  .cap-table th.cap-th-prod { font-size: 11px; }
+  .cap-table th:first-child, .cap-table td:first-child { width: 40px; }
+  .cap-table th, .cap-table td { font-size: 11px; }
+}
+.cap-fill { height: 100%; }
+.cap-green { background: #4ade80; }
+.cap-amber { background: #fbbf24; }
+.cap-red { background: #ef4444; }
+.cap-cell span { position: absolute; inset: 0; text-align: center; font-size: 11px; line-height: 18px; font-weight: 600; }
+/* Producto sin máximo por tramo: no hay límite, se muestra lo pedido */
+.cap-sinmax { background: #f3f4f6; }
+.cap-sinmax span { color: #6b7280; }
+/* Tablas anchas (heatmap de tramos): se pueden desplazar en horizontal */
+.tabla-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+/* ----- Administración: dirección de la Pi ----- */
+.dir-linea { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin: 6px 0; }
+.dir-etq { color: var(--muted, #6b7280); font-size: 13px; min-width: 220px; }
+.dir-ip {
+  background: #f3f4f6; border: 1px solid #e5e7eb; border-radius: 6px;
+  padding: 3px 8px; font-size: 15px; font-weight: 700; color: #111827;
+  user-select: all; -webkit-user-select: all;
+}
+/* ----- Cocina: pendiente de entrega por tramo ----- */
+.pend-table td { padding: 2px 6px; }
+.pend-table .pend-hay { font-weight: 700; color: #b45309; }
+.pend-table .pend-cero { color: #cbd5e1; }
+.pend-table tr.pend-con-trabajo td { background: #fff7ed; }
+#brand-admin { cursor: pointer; }
+#brand-admin:hover h1 { color: var(--teal); }
+.kitchen-table tr.paid .kc-hour { color: #fff; }
+
+/* ----- Aviso de versión nueva (la aplicación se actualiza sola) ----- */
+.aviso-version {
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+  z-index: 200; display: flex; align-items: center; gap: 12px;
+  background: #111827; color: #fff; padding: 10px 16px; border-radius: 10px;
+  box-shadow: 0 10px 26px rgba(0,0,0,.35); font-size: 15px; max-width: calc(100vw - 24px);
+}
+.aviso-version .btn { padding: 6px 14px; white-space: nowrap; }
+
+/* La tabla lleva también la clase `kitchen-table` y las filas `paid`: hereda el
+   mismo color rojo con letra blanca que la tabla de «Pagados» de Cocina. */
+
+/* Título arriba; el selector de Día debajo y pegado a la izquierda, y los botones
+   a la derecha, con "Probar sonido" debajo de "Modificar Stock". */
+.admin-head.kitchen-head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: 'titulo titulo' 'dia botones';
+  align-items: start; /* el Día queda a la altura de "Modificar Stock" */
+  gap: 10px 12px;
+}
+.admin-head.kitchen-head h2 { grid-area: titulo; }
+.admin-head.kitchen-head .kitchen-day { grid-area: dia; justify-self: start; min-width: 0; }
+.admin-head.kitchen-head .kitchen-btns {
+  grid-area: botones; justify-self: end;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+}
+@media (max-width: 720px) {
+  .admin-head.kitchen-head { gap: 8px; }
+  .admin-head.kitchen-head .kitchen-btns .btn { padding: 8px 10px; font-size: 14px; }
+}
+
+.screen-state {
+  background: none; border: none; padding: 0; margin-top: 2px;
+  font: inherit; font-size: 13px; color: var(--teal); cursor: pointer;
+  text-align: right; max-width: 100%;
+}
+.screen-state.screen-off { color: var(--danger); font-weight: 700; }
+
+/* ----- Festivos y eventos ----- */
+/* Día festivo en el calendario de recogida: lleva un punto para verlo de un vistazo. */
+.date-grid button.day.festivo { position: relative; background: #fff7e6; }
+.date-grid button.day.festivo::after {
+  content: ''; position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%);
+  width: 5px; height: 5px; border-radius: 50%; background: #d97706;
+}
+.date-grid button.day.festivo.sel { background: var(--teal); color: #fff; }
+.date-grid button.day.festivo.sel::after { background: #fff; }
+.kitchen-holiday { margin-top: 4px; font-size: 15px; font-weight: 700; color: #b45309; }
+
+/* ----- Pedidos online (Administración y Cobro) ----- */
+.check-line { display: flex; align-items: center; gap: 8px; font-weight: 600; margin: 6px 0 12px; }
+.check-line input { width: 20px; height: 20px; margin: 0; }
+#web-estado { margin-top: 10px; }
+#web-estado.on { color: var(--teal); font-weight: 700; }
+#web-estado.off { color: var(--danger); font-weight: 700; }
+.badge-web {
+  background: #eaf5f3; color: var(--teal-oscuro); border: 1px solid #bfe3de;
+  border-radius: 6px; padding: 1px 6px; font-size: 12px; font-weight: 700; vertical-align: middle;
+}
+.cobro-row.cobro-done .badge-web { opacity: .7; }
+
+/* ----- Estadísticas: comparativas y canales ----- */
+.comp-fila {
+  border: 1px solid var(--border); border-radius: 10px;
+  padding: 10px 12px; margin-bottom: 8px; background: #fafbfc;
+}
+.comp-titulo { font-weight: 700; display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.comp-titulo .muted { font-weight: 400; font-size: 14px; }
+.comp-datos { display: flex; flex-wrap: wrap; gap: 14px; align-items: baseline; margin-top: 4px; }
+.comp-cifra { font-size: 20px; font-weight: 700; }
+.comp-var { font-weight: 700; }
+.var.sube { color: #15803d; }
+.var.baja { color: var(--danger); }
+.var.igual { color: var(--muted); }
+.var.nueva { color: #b45309; }
+.comp-antes { font-size: 13px; }
+
+/* Panadería · la columna de pendientes, en rojo cuando queda algo por entregar */
+#panaderia-body td.pend, #panaderia-body th.pend { font-weight: 700; color: #c62828; }
+#panaderia-body .pend.cero { font-weight: 400; color: #9e9e9e; }
+
+/* Previsión · ceros en gris y la columna de previsión destacada */
+#prevision-body td.cero { color: #9e9e9e; }
+#prevision-body td.prev { font-weight: 700; color: var(--teal); }
+
+
+/* Previsión · semanas anteriores: el año en curso en verde y los anteriores en negro */
+.azul-titulo { color: #263238; margin-top: 1.6rem; }
+.mes-titulo { text-align: center; margin: 1.1rem 0 .35rem; font-size: 1rem; }
+.mes-titulo.verde { color: #1b5e20; }
+.mes-titulo.negro { color: #263238; }
+table.products.verde thead th { background: #e8f5e9; color: #1b5e20; }
+table.products.verde td { color: #1b5e20; }
+table.products.negro thead th { background: #eceff1; color: #263238; }
+table.products.negro td { color: #263238; }
+table.products.verde td.cero { color: #a5d6a7; }
+table.products.negro td.cero { color: #b0bec5; }
+
+/* Previsión · iniciales de los días bajo la fecha de la semana */
+table.products .sem-dias { display: block; font-size: .72em; font-weight: 400; opacity: .8; letter-spacing: .03em; margin-top: 1px; }
+
+/* Comparativas · pestañas internas (stock / facturación) */
+.subtabs { display: flex; gap: .4rem; margin: .9rem 0 1rem; border-bottom: 1px solid #cfd8dc; flex-wrap: wrap; }
+.subtab { background: none; border: none; padding: .5rem .9rem; font: inherit; color: #546e7a; cursor: pointer; border-bottom: 3px solid transparent; }
+.subtab:hover { color: #00695c; }
+.subtab.active { color: #00695c; border-bottom-color: #00897b; font-weight: 700; }
+
+/* Comparativas · mapas de calor (meses × años) */
+.mapa-producto { margin-top: 1.2rem; }
+.mapa-producto h4 { margin: 0 0 .4rem; }
+table.products.mapa-calor td, table.products.mapa-calor th { padding: .25rem .4rem; font-size: .85rem; }
+table.products.mapa-calor td { text-align: center; border-bottom: 1px solid #fff; }
+table.products.mapa-calor td:first-child { text-align: left; color: #455a64; background: #fff !important; }
+table.products.mapa-calor .anio-sel { outline: 2px solid #263238; outline-offset: -2px; }
+
+/* Comparativas · que las columnas no se estrechen: la tabla ocupa su contenido y la
+   columna del mes queda con su hueco propio (no se come el último año) */
+table.products.mapa-calor { min-width: max-content; }
+table.products.mapa-calor td:last-child, table.products.mapa-calor th:last-child {
+  min-width: 3.4rem; padding-left: .7rem; border-left: 1px solid #e0e0e0; white-space: nowrap;
+}
+table.products.mapa-calor { table-layout: auto; }
+
+/* Celdas de los mapas: ancho mínimo para que los números no se corten */
+table.products.mapa-calor td, table.products.mapa-calor th { min-width: 3.1rem; white-space: nowrap; }
