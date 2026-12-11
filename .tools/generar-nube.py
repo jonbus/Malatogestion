@@ -696,6 +696,7 @@ HTML = """<!DOCTYPE html>
             text-transform:uppercase; margin-bottom:4px}
   .casc-fila{gap:6px}
   .casc-fila select{font-size:11.5px; padding:5px 6px}
+  .mover-dia{font-size:12px; padding:4px 9px; margin-top:4px}
   .extra-pasar{display:flex; align-items:center; gap:7px; flex-wrap:wrap;
                margin:5px 0 2px 27px}
   .extra-pasar .inp-enc{font-size:11.5px; padding:3px 6px; border-radius:6px;
@@ -1034,6 +1035,7 @@ let borradosVista = false;
 let encHoyMenu = "";       /* «Para hoy» en el menú: elegir, resumen o detalle (D-363) */
 let encHoyFecha = "";      /* el día que se mira en «Para hoy» ("" = hoy) (D-381) */
 let recuentoVer = "";      /* el recuento que se está mirando (D-388) */
+let encMoverAbierto = "";  /* qué tarea tiene abierto el «pasar a otro día» (D-391) */
 let llamNuevoAbierto = false;   /* el formulario de contacto nuevo (D-385) */
 let llamNuevoNombre = "", llamNuevoPersona = "", llamNuevoTel = "";
 let apBloque = "";        /* qué bloque de la apertura está abierto (D-372) */
@@ -6452,10 +6454,15 @@ function avisoExtras(sinTerminadas){
       `<div class="extra-pasar">` +
       `<span class="pista">${etiquetaCuando(e)} · la puso ${quienLaPuso}` +
       `${e.turno === "tarde" ? " · por la tarde" : e.turno === "manana" ? " · por la mañana" : ""}</span>` +
-      (hecho ? `<span class="pista">toca para destacharla</span>` :
-        `<span class="pista">si no da tiempo:</span>` +
-        `<input type="date" class="inp-enc" data-enc="${e.id}" min="${DIA}" ` +
-        `onchange="if(this.value) moverEncargo(this.dataset.enc, this.value)">`) +
+      (hecho ? `<span class="pista">toca para destacharla</span>`
+        : (encMoverAbierto === String(e.id)
+          ? `<span class="pista">pasar al…</span>` +
+            `<input type="date" class="inp-enc" data-enc="${e.id}" min="${DIA}" ` +
+            `onchange="if(this.value){ moverEncargo(this.dataset.enc, this.value); encMoverAbierto=''; }">` +
+            `<button class="btn-add-2" type="button" ` +
+            `onclick="encMoverAbierto=''; pinta()">✕</button>`
+          : `<button class="btn-add-2 mover-dia" type="button" ` +
+            `onclick="encMoverAbierto='${e.id}'; pinta()">📅 pasar a otro día</button>`)) +
       `</div>`;
   });
   if(pendientesLista.length) html += `</div>`;
