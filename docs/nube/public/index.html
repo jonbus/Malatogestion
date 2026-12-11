@@ -463,6 +463,30 @@
   .res-hoy-cant{font-size:16px; font-weight:800}
   .res-hoy-cli{display:flex; justify-content:space-between; padding:6px 4px 6px 22px;
                font-size:12.5px; color:#5A645E; border-bottom:1px dashed #F0EDE5}
+  /* cotejar la factura de Zuaza (D-395) */
+  .cotejo{width:100%; border-collapse:collapse; font-size:12.5px}
+  .cotejo th{font-size:10px; color:#7A837D; text-transform:uppercase; padding:4px 3px;
+             border-bottom:1px solid var(--borde); font-weight:800}
+  .cotejo td{padding:4px 3px; border-bottom:1px solid #F0EDE5; text-align:center}
+  .cotejo .cot-pan{text-align:left; font-weight:700}
+  .cotejo input{width:52px; padding:3px; text-align:center; font-size:13px;
+                border:1.5px solid var(--borde); border-radius:6px; font-family:inherit}
+  .cotejo input.cot-mal{border-color:#C62828; background:#FDECEC}
+  .cot-mal{color:#C62828; font-weight:800}
+  .cot-bien{color:#1E7A3C; font-weight:700}
+  .cot-imp{font-weight:700}
+  .cot-tot{display:flex; flex-direction:column; gap:3px; margin-top:10px; font-size:13px}
+  .cot-tot b{font-size:15px}
+  /* el resumen de Zuaza, por semanas (D-394) */
+  .res-zua th, .res-zua td{font-size:10.5px; padding:3px 2px}
+  .res-zua .res-pan-prod{width:78px; font-size:11px}
+  .res-zua .res-pan-dia{width:24px; font-size:10px}
+  .res-zua .res-pan-et{width:15px; font-size:10px}
+  .res-zua .res-pan-tot{width:30px; font-size:11px}
+  .res-zua .res-pan-vacia{width:24px}
+  .res-zua .res-zua-num{font-weight:400; font-size:10px; color:#7A837D}
+  .res-zua .res-pan-et{font-weight:800; color:#5A645E; text-align:center}
+  .res-zua .res-pan-vacia{background:#FAF8F2}
   .res-cuatro{border:1px solid var(--borde); border-radius:12px; background:#fff;
               padding:6px 12px; margin:8px 0; font-size:13px}
   .res-cuatro-fila{display:grid; grid-template-columns:1.5fr 1fr 1fr 1fr; gap:6px;
@@ -886,6 +910,11 @@ let borradosVista = false;
 let encHoyMenu = "";       /* «Para hoy» en el menú: elegir, resumen o detalle (D-363) */
 let encHoyFecha = "";      /* el día que se mira en «Para hoy» ("" = hoy) (D-381) */
 let recuentoVer = "";      /* el recuento que se está mirando (D-388) */
+let zuazaResumenMes = false;   /* el resumen del mes de Zuaza (D-394) */
+let zuazaMes = "";             /* el mes que se está mirando */
+let zuaCotejo = false;         /* la pantalla de cotejar la factura (D-395) */
+let zuaCotejoFecha = "";       /* la entrega que se coteja */
+let zuaFactura = {};           /* lo que dice la factura: {fecha|pan: {e, d}} */
 let encMoverAbierto = "";  /* qué tarea tiene abierto el «pasar a otro día» (D-391) */
 let cumplimientoVer = false; /* el detalle del cumplimiento (D-393) */
 let llamNuevoAbierto = false;   /* el formulario de contacto nuevo (D-385) */
@@ -4293,15 +4322,287 @@ async function guardarPlantilla(){
 let zuaza = {};
 
 const PANES_ZUAZA = [
-  ["casero", "Casero", "3,65"],
-  ["pasas_nueces", "Pasas/Nueces", "4,65"],
-  ["integral", "Integral", "3,15"],
-  ["txoripan", "Txoripan", "1,85"],
-  ["molde", "Molde", "3,65"],
-  ["barra_casera", "Barra Casera", "2,15"],
-  ["cereales", "Cereales", "3,85"],
-  ["maiz", "Maíz", "3,85"]
+  ["casero", "Casero", "2,80"],
+  ["pasas_nueces", "Pasas/Nueces", "3,41"],
+  ["integral", "Integral", "2,40"],
+  ["txoripan", "Txoripan", "1,25"],
+  ["molde", "Molde", "2,80"],
+  ["barra_casera", "Barra Casera", "1,56"],
+  ["cereales", "Cereales", "2,80"],
+  ["maiz", "Maíz", "2,80"]
 ];
+
+/* COTEJAR LA FACTURA DE ZUAZA (D-395)
+   Se elige una entrega (las facturas vienen por semanas), se teclean las
+   cantidades de la factura y la app enseña al momento la diferencia con lo
+   que hay apuntado. Y si no cuadra, se pasa la factura a la app en un toque. */
+function leerFacturaLocal(){
+  try{ zuaFactura = JSON.parse(localStorage.getItem("malato-factura-zuaza") || "{}"); }
+  catch(e){ zuaFactura = {}; }
+  /* no se guardan los que estén vacíos */
+}
+function guardarFacturaLocal(){
+  try{ localStorage.setItem("malato-factura-zuaza", JSON.stringify(zuaFactura)); }catch(e){}
+}
+function datoFactura(fecha, k){
+  return (zuaFactura[fecha + "|" + k] || { e: "", d: "" });
+}
+function ponerFactura(fecha, k, cual, valor){
+  const claveF = fecha + "|" + k;
+  const x = zuaFactura[claveF] || { e: "", d: "" };
+  x[cual] = valor;
+  zuaFactura[claveF] = x;
+  guardarFacturaLocal();
+  actualizarCotejo();
+}
+function numF(x){ const n = Number(String(x).replace(",", ".")); return Number.isFinite(n) ? n : 0; }
+
+function abrirCotejoZuaza(fecha){
+  leerFacturaLocal();
+  zuaCotejo = true;
+  zuaCotejoFecha = fecha || String(zuazaFechaInicial());
+  pinta();
+}
+function zuazaFechaInicial(){ return String(DIA); }
+
+function pintaCotejoZuaza(){
+  const f = zuaCotejoFecha || String(DIA);
+  const dia = (zuaza || {})[f] || {};
+  const ent = dia.entrada || {}, dev = dia.devolucion || {};
+
+  let html = `<div class="nueva-nota fila-tarea">` +
+    `<button class="btn-add-2" type="button" onclick="moverCotejo(-1)">◀ entrega anterior</button>` +
+    `<button class="btn-add-2" type="button" onclick="zuaCotejoFecha='${String(DIA)}'; pinta()">hoy</button>` +
+    `<button class="btn-add-2" type="button" onclick="moverCotejo(1)">entrega siguiente ▶</button>` +
+    `<button class="btn-add-2" type="button" onclick="zuaCotejo=false; pinta()">◀ Volver a Zuaza</button>` +
+    `</div>` +
+    `<h2 class="bloque">Cotejar la factura` +
+    `<small>${bonito(f)} · escribe lo que dice la factura</small></h2>` +
+    `<div class="lista"><div class="rec-ver">` +
+    `<table class="cotejo"><tr><th>Pan</th><th>App E</th><th>Factura E</th>` +
+    `<th>App D</th><th>Factura D</th><th>Importe</th></tr>`;
+
+  PANES_ZUAZA.forEach(([k, nombre, precio])=>{
+    const fac = datoFactura(f, k);
+    html += `<tr data-pan="${k}"><td class="cot-pan">${nombre}</td>` +
+      `<td id="cot-ae-${k}">${ent[k] === null || ent[k] === undefined ? "" : ent[k]}</td>` +
+      `<td><input type="number" min="0" step="1" inputmode="decimal" id="cot-fe-${k}" ` +
+      `value="${fac.e}" oninput="ponerFactura('${f}','${k}','e',this.value)"></td>` +
+      `<td id="cot-ad-${k}">${dev[k] === null || dev[k] === undefined ? "" : dev[k]}</td>` +
+      `<td><input type="number" min="0" step="1" inputmode="decimal" id="cot-fd-${k}" ` +
+      `value="${fac.d}" oninput="ponerFactura('${f}','${k}','d',this.value)"></td>` +
+      `<td id="cot-imp-${k}" class="cot-imp"></td></tr>`;
+  });
+
+  html += `</table>` +
+    `<div class="cot-tot">` +
+    `<span>Factura: <b id="cot-total">0,00 €</b></span>` +
+    `<span>App: <b id="cot-total-app">0,00 €</b></span>` +
+    `<span>Diferencia: <b id="cot-dif">0,00 €</b></span>` +
+    `</div>` +
+    `<p class="pista">Si la factura no cuadra con lo apuntado, ` +
+    `puedes pasar los números de la factura a la app de una vez.</p>` +
+    `<div class="nueva-nota fila-tarea">` +
+    `<button class="btn-add" type="button" onclick="pasarFacturaALaApp()">` +
+    `⬇ Pasar la factura a la app</button>` +
+    `<button class="btn-add-2" type="button" onclick="limpiarFactura()">🗑 borrar lo tecleado</button>` +
+    `</div></div></div>`;
+  return html;
+}
+
+function moverCotejo(n){
+  const f = zuaCotejoFecha || String(DIA);
+  /* de domingo a domingo (las entregas de Zuaza) */
+  const p = f.split("-").map(Number);
+  const d = new Date(p[0], p[1] - 1, p[2] + 7 * n);
+  zuaCotejoFecha = d.toLocaleDateString("en-CA");
+  pinta();
+}
+
+/* recalcula las diferencias sin volver a pintar (no se pierde el cursor) */
+function actualizarCotejo(){
+  const f = zuaCotejoFecha || String(DIA);
+  const dia = (zuaza || {})[f] || {};
+  const ent = dia.entrada || {}, dev = dia.devolucion || {};
+  let totalFac = 0, totalApp = 0;
+  PANES_ZUAZA.forEach(([k, nombre, precio])=>{
+    const fac = datoFactura(f, k);
+    const fe = numF(fac.e), fd = numF(fac.d);
+    const ae = numF(ent[k]), ad = numF(dev[k]);
+    const p = Number(String(precio).replace(",", ".")) || 0;
+    const impFac = (fe - fd) * p;
+    const impApp = (ae - ad) * p;
+    totalFac += impFac; totalApp += impApp;
+    const cImp = document.getElementById("cot-imp-" + k);
+    if(cImp) cImp.textContent = euros(impFac);
+    /* se marca lo que no cuadra */
+    const dE = document.getElementById("cot-ae-" + k);
+    const dD = document.getElementById("cot-ad-" + k);
+    if(dE) dE.className = (fe !== ae) ? "cot-mal" : "cot-bien";
+    if(dD) dD.className = (fd !== ad) ? "cot-mal" : "cot-bien";
+    const iE = document.getElementById("cot-fe-" + k);
+    const iD = document.getElementById("cot-fd-" + k);
+    if(iE) iE.className = (fe !== ae) ? "cot-mal" : "";
+    if(iD) iD.className = (fd !== ad) ? "cot-mal" : "";
+  });
+  const t1 = document.getElementById("cot-total");
+  const t2 = document.getElementById("cot-total-app");
+  const t3 = document.getElementById("cot-dif");
+  if(t1) t1.textContent = euros(totalFac);
+  if(t2) t2.textContent = euros(totalApp);
+  if(t3){
+    const d = totalFac - totalApp;
+    t3.textContent = euros(d);
+    t3.className = Math.abs(d) < 0.005 ? "cot-bien" : "cot-mal";
+  }
+}
+
+/* pasar los números de la factura a la app, de una vez */
+async function pasarFacturaALaApp(){
+  const f = zuaCotejoFecha || String(DIA);
+  const e = {}, d = {};
+  PANES_ZUAZA.forEach(([k])=>{
+    const fac = datoFactura(f, k);
+    e[k] = fac.e === "" || fac.e === undefined ? "" : fac.e;
+    d[k] = fac.d === "" || fac.d === undefined ? "" : fac.d;
+  });
+  ponerSync("trabajando", "Pasando la factura a la app…");
+  try{
+    for(const [cual, valores] of [["devolucion", d], ["entrada", e]]){
+      const r = await fetch("/api/zuaza", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fecha: f, cual: cual, quien: quien.id, valores: valores })
+      });
+      const j = await r.json();
+      if(!r.ok || !j.ok) throw new Error(j.error || ("HTTP " + r.status));
+      zuaza = j.zuaza || zuaza;
+    }
+    ponerSync("ok", "La factura está pasada a la app");
+  }catch(err){
+    ponerSync("error", "No se pudo: " + err.message);
+  }
+  pinta();
+}
+
+function limpiarFactura(){
+  const f = zuaCotejoFecha || String(DIA);
+  PANES_ZUAZA.forEach(([k])=>{ delete zuaFactura[f + "|" + k]; });
+  guardarFacturaLocal();
+  pinta();
+}
+
+/* EL RESUMEN DEL MES DE ZUAZA, POR SEMANAS DE LUNES A DOMINGO (D-394)
+   Cada semana: una columna por día, y por cada pan DOS filas: Entrada y Devolución. */
+function pintaResumenZuaza(){
+  const mes = (zuazaMes && /^[0-9]{4}-[0-9]{2}$/.test(zuazaMes)) ? zuazaMes : String(DIA).slice(0, 7);
+  const p = mes.split("-").map(Number);
+  const dias = new Date(p[0], p[1], 0).getDate();
+  const nombreMes = (MESES[p[1] - 1] || "");
+  const bonitoMes = nombreMes.charAt(0).toUpperCase() + nombreMes.slice(1) + " " + p[0];
+
+  const valor = (fecha, cual, k) => {
+    const d = (zuaza || {})[fecha] || {};
+    const v = (d[cual] || {})[k];
+    return (v === null || v === undefined || v === "") ? null : Number(v);
+  };
+
+  /* el lunes de la semana del día 1 */
+  const primero = new Date(p[0], p[1] - 1, 1);
+  const w1 = (primero.getDay() + 6) % 7;
+  const lunes0 = new Date(p[0], p[1] - 1, 1 - w1);
+
+  const semanas = [];
+  for(let s = 0; ; s++){
+    const lunes = new Date(lunes0);
+    lunes.setDate(lunes0.getDate() + s * 7);
+    if(lunes >= new Date(p[0], p[1], 1)) break;
+    const fechas = [];
+    for(let i = 0; i < 7; i++){
+      const d = new Date(lunes);
+      d.setDate(lunes.getDate() + i);
+      const dentro = (d.getMonth() === p[1] - 1 && d.getFullYear() === p[0]);
+      fechas.push({ fecha: d.toLocaleDateString("en-CA"), dia: d.getDate(), dentro: dentro });
+    }
+    semanas.push({ lunes: lunes.getTime(), fechas: fechas });
+  }
+
+  /* los totales del mes por pan, y del mes entero */
+  const totMes = {};
+  let granE = 0, granD = 0;
+  PANES_ZUAZA.forEach(([k]) => {
+    let e = 0, d = 0;
+    for(let d0 = 1; d0 <= dias; d0++){
+      const fecha = mes + "-" + String(d0).padStart(2, "0");
+      const a = valor(fecha, "entrada", k), b = valor(fecha, "devolucion", k);
+      if(a !== null) e += a;
+      if(b !== null) d += b;
+    }
+    totMes[k] = { e: e, d: d };
+    granE += e; granD += d;
+  });
+
+  const n = (x) => (x === null || x === undefined) ? "" : String(x);
+
+  let html = `<div class="nueva-nota fila-tarea">` +
+    `<button class="btn-add-2" type="button" onclick="moverMesZuaza(-1)">◀ mes</button>` +
+    `<button class="btn-add-2" type="button" onclick="zuazaMes='${String(DIA).slice(0,7)}'; pinta()">este mes</button>` +
+    `<button class="btn-add-2" type="button" onclick="moverMesZuaza(1)">mes ▶</button>` +
+    `<button class="btn-add-2" type="button" onclick="zuazaResumenMes=false; pinta()">◀ Volver al día</button>` +
+    `</div>` +
+    `<h2 class="bloque">Zuaza · ${bonitoMes}` +
+    `<small>por semanas · de lunes a domingo</small></h2>`;
+
+  semanas.forEach((sem, si) => {
+    const dentro = sem.fechas.filter(x => x.dentro);
+    const desde = dentro[0], hasta = dentro[dentro.length - 1];
+    html += `<h2 class="bloque">Semana ${si + 1}` +
+      `<small>del ${desde.dia} al ${hasta.dia} de ${nombreMes}</small></h2>` +
+      `<div class="res-pan-caja"><table class="res-pan res-zua">` +
+      `<tr><th class="res-pan-prod"></th><th class="res-pan-et"></th>` +
+      sem.fechas.map((x, i) => `<th class="res-pan-dia">${["L","M","X","J","V","S","D"][i]}` +
+        `<br><span class="res-zua-num">${x.dia}</span></th>`).join("") +
+      `<th class="res-pan-tot">Sem</th></tr>`;
+    PANES_ZUAZA.forEach(([k, nombre]) => {
+      const corto = nombre;
+      let eSem = 0, dSem = 0;
+      const fila = (cual) => sem.fechas.map(x => {
+        if(!x.dentro) return `<td class="res-pan-vacia"></td>`;
+        const v = valor(x.fecha, cual, k);
+        if(cual === "entrada" && v !== null) eSem += v;
+        if(cual === "devolucion" && v !== null) dSem += v;
+        return `<td>${n(v)}</td>`;
+      }).join("");
+      html += `<tr><th class="res-pan-prod" rowspan="2">${corto}</th>` +
+        `<td class="res-pan-et">E</td>` + fila("entrada") +
+        `<td class="res-pan-tot">${eSem || ""}</td></tr>` +
+        `<tr><td class="res-pan-et">D</td>` + fila("devolucion") +
+        `<td class="res-pan-tot">${dSem || ""}</td></tr>`;
+    });
+    html += `</table></div>`;
+  });
+
+  /* el total del mes, con la entrada y la devolución por separado */
+  html += `<h2 class="bloque">Total del mes` +
+    `<small>entrada y devolución, por separado</small></h2>` +
+    `<div class="res-cuatro">` +
+    `<div class="res-cuatro-fila res-cuatro-cab"><span>Pan</span>` +
+    `<span>Entrada</span><span>Devolución</span><span></span></div>`;
+  PANES_ZUAZA.forEach(([k, nombre]) => {
+    html += `<div class="res-cuatro-fila"><span>${nombre}</span>` +
+      `<span>${totMes[k].e || ""}</span><span>${totMes[k].d || ""}</span><span></span></div>`;
+  });
+  html += `<div class="res-cuatro-fila res-cuatro-total"><span>Total</span>` +
+    `<span>${granE || ""}</span><span>${granD || ""}</span><span></span></div></div>`;
+  return html;
+}
+
+function moverMesZuaza(n){
+  const base = (zuazaMes && /^[0-9]{4}-[0-9]{2}$/.test(zuazaMes)) ? zuazaMes : String(DIA).slice(0, 7);
+  const p = base.split("-").map(Number);
+  const d = new Date(p[0], p[1] - 1 + n, 1);
+  zuazaMes = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+  pinta();
+}
 
 function moverFechaZuaza(n){
   const d = new Date(fechaSel + "T12:00:00");
@@ -4318,6 +4619,18 @@ function hoyZuaza(){
 
 function pintaZuaza(){
   const c = document.getElementById("cuerpo");
+  if(zuaCotejo){
+    c.innerHTML = pintaCotejoZuaza();
+    const s0 = document.getElementById("sub");
+    if(s0) s0.textContent = "Registro de panes · Zuaza · cotejar la factura";
+    return;
+  }
+  if(zuazaResumenMes){
+    c.innerHTML = pintaResumenZuaza();
+    const s = document.getElementById("sub");
+    if(s) s.textContent = "Registro de panes · Zuaza · resumen por semanas";
+    return;
+  }
   const f = fechaPan();
   const dia = (zuaza || {})[f] || {};
   const dev = dia.devolucion || {};
@@ -4325,7 +4638,12 @@ function pintaZuaza(){
   const ped = dia.pedido || {};
   const v = (x)=> (x === null || x === undefined) ? "" : x;
 
-  let html = botonesPan() + `<h2 class="bloque">Zuaza<small>${bonito(f)}</small></h2>`;
+  let html = botonesPan() + `<h2 class="bloque">Zuaza<small>${bonito(f)}</small></h2>` +
+    `<div class="nueva-nota fila-tarea">` +
+    `<button class="btn-add-2" type="button" onclick="zuazaResumenMes=true; zuazaMes='${String(f).slice(0,7)}'; pinta()">` +
+    `📊 Resumen del mes</button>` +
+    `<button class="btn-add-2" type="button" onclick="abrirCotejoZuaza('${String(f)}')">` +
+    `🧾 Cotejar con la factura</button></div>`;
   /* pedir el pan de mañana desde aquí, sin esperar al aviso (D-350) */
   html += `<div class="nueva-nota fila-tarea">` +
     `<button class="btn-add" type="button" onclick="abrirPedidoPan()">` +
