@@ -2905,6 +2905,10 @@ function pedidoPanHecho(){
 function pedidoPanToca(){
   if(pedidoPanHecho()) return false;
   if(Date.now() < pedidoPanSnooze) return false;
+  /* solo sale si de verdad hay encargos de Zuaza para mañana (D-396) */
+  let r = null;
+  try{ r = resumenPedidoPan(); }catch(e){ r = null; }
+  if(!r || !r.hay) return false;
   const ahora = new Date().getHours();
   return ahora >= HORA_PEDIDO_PAN;
 }
