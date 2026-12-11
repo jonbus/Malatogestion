@@ -578,6 +578,15 @@ HTML = """<!DOCTYPE html>
                 font-weight:800; box-shadow:0 4px 12px rgba(198,40,40,.25)}
   /* los bloques de la apertura, en botones (D-372) */
   /* los botones de la apertura: una fila por bloque, con el número a la izquierda (D-375) */
+  /* la fila que se puede pinchar y el recuento a la vista (D-388) */
+  .viene-fila.toca{display:flex; width:100%; text-align:left; border:none; cursor:pointer;
+                   font-family:inherit; background:#fff; border-radius:12px; padding:10px 12px}
+  .viene-ojo{display:block; color:#1E6B3A; font-weight:700; font-size:11px; margin-top:2px}
+  .rec-ver{background:#fff; border-radius:12px; padding:12px}
+  .rec-ver-cifras{display:flex; flex-wrap:wrap; gap:10px 18px; margin-bottom:8px}
+  .rec-ver-cifra{display:flex; flex-direction:column; align-items:flex-start}
+  .rec-ver-cifra b{font-size:20px; color:#1F2A24}
+  .rec-ver-cifra small{font-size:11px; color:#7A837D}
   .ap-lista{display:flex; flex-direction:column; gap:9px; margin:8px 0 4px}
   .ap-fila{display:flex; align-items:center; gap:11px; text-align:left;
            padding:11px 12px; border-radius:13px; border:none; cursor:pointer;
@@ -1023,6 +1032,7 @@ let INICIALES = {};       // cómo se llama cada uno: op2 -> S.A. (D-367)
 let borradosVista = false;
 let encHoyMenu = "";       /* «Para hoy» en el menú: elegir, resumen o detalle (D-363) */
 let encHoyFecha = "";      /* el día que se mira en «Para hoy» ("" = hoy) (D-381) */
+let recuentoVer = "";      /* el recuento que se está mirando (D-388) */
 let llamNuevoAbierto = false;   /* el formulario de contacto nuevo (D-385) */
 let llamNuevoNombre = "", llamNuevoPersona = "", llamNuevoTel = "";
 let apBloque = "";        /* qué bloque de la apertura está abierto (D-372) */
@@ -1718,10 +1728,22 @@ function bloqueViene(desde, dias){
     `<div class="lista lista-viene">`;
   fut.forEach(e=>{
     const w = semanaDe(e.f);
-    html += `<div class="viene-fila">
-        <span class="viene-dia">${DIAS.find(x=>x[0]===w)[1].slice(0,3)} ${e.f.slice(8)}/${e.f.slice(5,7)}</span>
-        <span class="viene-que">${e.t}</span>
-        <span class="viene-quien">${NOMBRE_PUESTO[e.p] || e.p}</span></div>`;
+    const dia = `${DIAS.find(x=>x[0]===w)[1].slice(0,3)} ${e.f.slice(8)}/${e.f.slice(5,7)}`;
+    const quienVa = NOMBRE_PUESTO[e.p] || e.p;
+    /* si es «hacer los pedidos con el recuento», se pincha y se ve el recuento (D-388) */
+    const m = String(e.clave || "").match(/^recuento:([0-9]{4}-[0-9]{2}-[0-9]{2}):pedido$/);
+    if(m){
+      html += `<button class="viene-fila toca" type="button" ` +
+        `onclick="recuentoVer='${m[1]}'; pinta()">` +
+        `<span class="viene-dia">${dia}</span>` +
+        `<span class="viene-que">${e.t} <small class="viene-ojo">👁 ver el recuento</small></span>` +
+        `<span class="viene-quien">${quienVa}</span></button>`;
+    } else {
+      html += `<div class="viene-fila">
+          <span class="viene-dia">${dia}</span>
+          <span class="viene-que">${e.t}</span>
+          <span class="viene-quien">${quienVa}</span></div>`;
+    }
   });
   html += `</div>`;
   return html;
@@ -3077,6 +3099,26 @@ function htmlDetalleHoy(f){
 }
 
 /* el bloque de «Para hoy» en el menú: dos botones y lo que se elija (D-363) */
+/* EL RECUENTO, para verlo sin salir de donde estás (D-388) */
+function bloqueRecuentoVer(){
+  if(!recuentoVer) return "";
+  const r = (recuentos || {})[recuentoVer] || null;
+  const cifras = RECUENTO_CAMPOS.map(([campo, nombre]) => {
+    const v = r && r[campo] !== undefined && r[campo] !== null && r[campo] !== ""
+      ? r[campo] : "—";
+    return `<span class="rec-ver-cifra"><b>${v}</b><small>${nombre}</small></span>`;
+  }).join("");
+  const quien = r ? `apuntado a las ${r.h || ""} por ${nombreDe(r.q)}` +
+    (r.aprobado ? " · con visto bueno" : " · sin visto bueno") : "sin apuntar";
+  return `<h2 class="bloque">Recuento del ${ddmm(recuentoVer)}` +
+    `<small>lo que sobró del asador</small></h2>` +
+    `<div class="lista"><div class="rec-ver">` +
+    `<div class="rec-ver-cifras">${cifras}</div>` +
+    `<p class="pista">${quien}</p>` +
+    `<button class="btn-add-2" type="button" onclick="recuentoVer=''; pinta()">` +
+    `✕ cerrar el recuento</button></div></div>`;
+}
+
 function bloqueParaHoyMenu(){
   /* el día que se mira: hoy por defecto, y se puede cambiar (D-381) */
   const f = (encHoyFecha && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(encHoyFecha)) ? encHoyFecha : DIA;
@@ -6509,11 +6551,13 @@ function pintaGerencia(){
     sumar2(DATOS.gerencia.entrada, "ge");
     html += "";
     html += bloqueViene(fechaSel);
+    html += bloqueRecuentoVer();
     html += bloque("Lo de cada día", DATOS.gerencia.hoy, "gh");
     sumar2(DATOS.gerencia.hoy, "gh");
   } else {
     /* las extra van en su bloque, arriba: aqui no se repiten */
     html += bloqueViene(fechaSel);
+    html += bloqueRecuentoVer();
   }
 
   if(W === "LUN"){
@@ -6852,7 +6896,7 @@ function bandaPrestado(){
 function pintaMenu(){
   const c = document.getElementById("cuerpo");
   /* lo primero del menú: «Para hoy», con resumen y detalle (D-363) */
-  let html = bloqueParaHoyMenu();
+  let html = bloqueParaHoyMenu() + bloqueRecuentoVer();
   /* los avisos, siempre arriba (D-284) */
   html += panelPlantilla() + panelCascada() + panelEdicion() +
     bloqueEncargosAviso(true) + avisoExtras(true);
@@ -7003,6 +7047,7 @@ function pintaPantalla(){
       html += bloquePasadas();
       html += bloqueSinDia(pre);
       html += bloqueViene(fechaSel);
+      html += bloqueRecuentoVer();
       html += bloque("Antes de irse", P.antes, tab[0] + "a");
       sumar(P.rutina, tab[0] + "r"); sumar(P.porDia[W], pre); sumar(P.antes, tab[0] + "a");
       document.getElementById("sub").textContent =
@@ -7034,6 +7079,7 @@ function pintaPantalla(){
       html += bloquePasadas();
       html += bloqueSinDia("dd");
       html += bloqueViene(fechaSel);
+      html += bloqueRecuentoVer();
       sumar(DATOS.coordinacion.dia.rutina, "dr");
       sumar(DATOS.coordinacion.dia.porDia[W], "dd");
       document.getElementById("sub").textContent = "El día · " + NOMBRE_DIA + " " + bonito(fechaSel) +
