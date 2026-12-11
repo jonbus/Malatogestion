@@ -6623,7 +6623,9 @@ const FILA_DIA = {
 
 /* cuántas tareas extra quedan sin hacer para este puesto */
 function extrasPendientes(){
-  return (encargos || []).filter(e => !e.hecho && (e.diario || e.f === DIA) &&
+  /* cuenta TODO lo pendiente, aunque sea de días anteriores (D-387/D-392) */
+  return (encargos || []).filter(e => !e.hecho &&
+    (e.diario || e.f === DIA || !e.hecho) &&
     (e.p === "todos" || (quien.puesto === "gerencia" ? e.p === "gerencia" : e.p === quien.puesto))).length;
 }
 
@@ -6708,7 +6710,7 @@ function pintaMenu(){
   let html = bloqueParaHoyMenu() + bloqueRecuentoVer();
   /* los avisos, siempre arriba (D-284) */
   html += panelPlantilla() + panelCascada() + panelEdicion() +
-    bloqueEncargosAviso(true) + avisoExtras(true);
+    bloqueEncargosAviso(true);   /* las extra se ven entrando en su botón (D-392) */
   const lista = MENU_POR_PUESTO[quien.puesto] || [];
   const fila = FILA_DIA[quien.puesto] || [];
   const boton = ([k, n, dibujo])=>{
