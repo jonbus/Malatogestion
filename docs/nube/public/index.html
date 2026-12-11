@@ -398,6 +398,7 @@
   .ap-fila .ap-nombre{font-size:13.5px; font-weight:800; line-height:1.2}
   .ap-fila .ap-cuenta{font-size:11px; opacity:.92}
 
+  .btn-para-hoy.vacio{background:#6B7280; box-shadow:none; font-weight:700}
   .btn-para-hoy.todo{background:#1E7A3C; box-shadow:0 4px 12px rgba(30,122,60,.25)}
   .enc-lista-hechos{opacity:.75}
   .res-hoy-prov{margin-top:12px; font-size:12px; font-weight:800; color:#1F4A2E;
@@ -2922,21 +2923,25 @@ function bloqueParaHoyMenu(){
   const esHoy = f === DIA;
   const st = estadoParaHoy(f);
   const cuando = esHoy ? "Para hoy" : "Para el " + ddmm(f);
+  /* si hoy no hay nada, el botón no sale: no hay nada que mirar (D-364) */
+  if(!st.cuantos && esHoy) return "";
   const texto = !st.cuantos ? `📅 ${cuando} · no hay nada`
     : st.sin === 0 ? `✓ Todo entregado`
     : `🔴 ${cuando} · ${st.sin} ${st.sin === 1 ? "pendiente" : "pendientes"}`;
-  const clase = (!st.cuantos || st.sin > 0) ? "btn-para-hoy" : "btn-para-hoy todo";
+  const clase = !st.cuantos ? "btn-para-hoy vacio"
+    : st.sin === 0 ? "btn-para-hoy todo" : "btn-para-hoy";
   let html = `<div class="nueva-nota fila-tarea">` +
     `<button class="${clase}" type="button" onclick="encHoyMenu = encHoyMenu ? '' : 'elegir'; pinta()">` +
-    `${texto}</button></div>` +
-    `<div class="nueva-nota fila-tarea ap-fecha">` +
+    `${texto}</button></div>`;
+  if(!encHoyMenu) return html;
+  /* el «ver otro día» sale SOLO al entrar en el botón: suelto confunde (D-390) */
+  html += `<div class="nueva-nota fila-tarea ap-fecha">` +
     `<span class="pista">📅 ver otro día</span>` +
     `<input type="date" id="enc-hoy-fecha" value="${f}" ` +
     `onchange="encHoyFecha=this.value; encHoyMenu='resumen'; pinta()">` +
     (esHoy ? "" : `<button class="btn-add-2" type="button" ` +
       `onclick="encHoyFecha=''; pinta()">hoy</button>`) +
     `</div>`;
-  if(!encHoyMenu) return html;
   html += `<div class="nueva-nota fila-tarea">` +
     `<button class="btn-add-2${encHoyMenu === "resumen" ? " activo" : ""}" type="button" ` +
     `onclick="encHoyMenu='resumen'; pinta()">📋 Resumen</button>` +
