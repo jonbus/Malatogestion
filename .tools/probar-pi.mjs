@@ -236,16 +236,13 @@ try {
       .find(x => /Calendario laboral/.test(x.textContent || ''));
     r.hayBoton = !!b;
     /* la fila del día, con tres botones, y la agenda abajo a la derecha (D-324) */
-    const fila = document.querySelector('#cuerpo .menu-grupo.menu-fila');
-    r.filaDia = fila ? [...fila.querySelectorAll('button')]
-      .map(x => (x.textContent || '').trim()) : [];
-    const der = document.querySelector('#cuerpo .menu-grupo.menu-der');
-    r.agendaDer = der ? /Calendario laboral/.test(der.textContent || '') : false;
-    r.grupos = [...document.querySelectorAll('#cuerpo .menu-grupo')].length;
-    r.agendaUltima = (() => {
-      const gs = [...document.querySelectorAll('#cuerpo .menu-grupo')];
-      return gs.length > 0 && /Calendario laboral/.test(gs[gs.length - 1].textContent || '');
-    })();
+    /* el menu nuevo (D-393): los bloques del dia y el calendario abajo */
+    r.filaDia = [...document.querySelectorAll('#cuerpo .mn-bloque')]
+      .map(x => (x.textContent || '').trim());
+    const abajo = document.querySelector('#cuerpo .mn-abajo');
+    r.agendaDer = !!abajo && /Calendario laboral/.test(abajo.textContent || '');
+    r.grupos = [...document.querySelectorAll('#cuerpo .mn-card')].length;
+    r.agendaUltima = !!abajo && /Calendario laboral/.test(abajo.textContent || '');
     if (b) { b.click(); await espera(350); }
     r.casillas = document.querySelectorAll('#cuerpo .lab-dia').length;
     r.semanas = textos('#cuerpo .lab-num');
@@ -430,6 +427,9 @@ try {
     quien = { puesto: 'coordinacion', numero: 2, id: 'co2' };
     prestado = ''; tab = 'menu'; pintaTabs(); pinta(); await espera(250);
     r.coordinacionVeTienda = document.getElementById('cuerpo').innerHTML.includes('Hacer de Tienda');
+    /* «Hacer de» viene plegado: se abre como lo haria alguien (D-393) */
+    const pliegue = document.querySelector('#cuerpo .mn-plegable');
+    if (pliegue) { pliegue.click(); await espera(300); }
     const b = boton(/abrirDeOtro\\('tienda','manana'\\)/);
     r.hayBotonTienda = !!b;
     if (b) { b.click(); await espera(300); }
@@ -446,6 +446,8 @@ try {
     quien = { puesto: 'gerencia', numero: 1, id: 'ge1' };
     prestado = ''; tab = 'menu'; pintaTabs(); pinta(); await espera(250);
     r.jefaVeCoordinacion = document.getElementById('cuerpo').innerHTML.includes('Hacer de Coordinación');
+    const pliegue2 = document.querySelector('#cuerpo .mn-plegable');
+    if (pliegue2) { pliegue2.click(); await espera(300); }
     const b2 = boton(/abrirDeOtro\\('coordinacion','dia'\\)/);
     r.hayBotonCoordinacion = !!b2;
     if (b2) { b2.click(); await espera(300); }

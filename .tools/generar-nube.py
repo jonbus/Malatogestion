@@ -587,7 +587,61 @@ HTML = """<!DOCTYPE html>
   .rec-ver-cifra{display:flex; flex-direction:column; align-items:flex-start}
   .rec-ver-cifra b{font-size:20px; color:#1F2A24}
   .rec-ver-cifra small{font-size:11px; color:#7A837D}
-  .ap-lista{display:flex; flex-direction:column; gap:9px; margin:8px 0 4px}
+  /* --------------------------------------------------- el menú nuevo (D-393) */
+  .mn-fila{display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin:8px 0}
+  .mn-card{position:relative; display:flex; flex-direction:column; align-items:center;
+           justify-content:center; gap:6px; padding:12px 8px; min-height:92px;
+           border-radius:14px; border:1.5px solid var(--borde); background:#fff;
+           cursor:pointer; font-family:inherit; color:var(--tinta); font-size:13px}
+  .mn-card b{font-size:13px; line-height:1.2; text-align:center}
+  .mn-dib{font-size:22px; line-height:1}
+  .mn-num{position:absolute; top:6px; right:8px; background:#6B21A8; color:#fff;
+          border-radius:999px; min-width:20px; height:20px; font-size:11px;
+          display:flex; align-items:center; justify-content:center; font-weight:800}
+  .mn-fecha{display:flex; flex-direction:column; align-items:center; line-height:1;
+            border:2px solid #C62828; border-radius:8px; padding:2px 8px 3px; min-width:42px}
+  .mn-mes{background:#C62828; color:#fff; font-size:9px; font-weight:800; letter-spacing:.06em;
+          width:calc(100% + 16px); margin:-2px -8px 2px; border-radius:5px 5px 0 0; text-align:center}
+  .mn-fecha b{font-size:19px; color:#C62828}
+  .mn-hoy{position:absolute; top:-9px; left:50%; transform:translateX(-50%);
+          background:#1E7A3C; color:#fff; font-size:8.5px; font-weight:800;
+          padding:1px 6px; border-radius:999px; letter-spacing:.04em}
+  .mn-rejilla{display:grid; grid-template-columns:1.5fr 1fr 1fr; gap:8px; margin:10px 0}
+  .mn-rutinas{display:flex; align-items:center; justify-content:center;
+              background:#FBF3DC; border:1.5px solid #F0DCA8; border-radius:16px;
+              padding:14px 10px; min-height:150px; cursor:pointer; font-family:inherit;
+              color:#8A5A00}
+  .mn-rutinas-tit{font-size:19px; font-weight:800; line-height:1.15; text-align:center}
+  .mn-col{display:flex; flex-direction:column; gap:6px}
+  .mn-bloque{display:flex; flex-direction:column; align-items:flex-start; justify-content:center;
+             gap:1px; flex:1; min-height:42px; padding:7px 10px; border-radius:12px;
+             border:1.5px solid #F0B860; background:#FBE3BC; color:#8A5A00;
+             font-family:inherit; font-size:12.5px; font-weight:700; cursor:pointer; text-align:left}
+  .mn-bloque.ahora{background:#F57C00; border-color:#F57C00; color:#fff}
+  .mn-bloque small{font-size:10px; font-weight:600; opacity:.9}
+  .mn-cump{display:flex; flex-direction:column; align-items:stretch; gap:2px;
+           background:#fff; border:1.5px solid var(--borde); border-radius:14px;
+           padding:8px 9px; cursor:pointer; font-family:inherit; color:var(--tinta);
+           min-height:150px}
+  .mn-cump-cab{font-size:8.5px; font-weight:800; letter-spacing:.05em; color:#7A837D}
+  .mn-cump-pct{font-size:26px; font-weight:800; color:#1E7A3C; line-height:1}
+  .mn-cump-sub{font-size:9.5px; color:#8A938F}
+  .mn-barras{display:flex; align-items:flex-end; gap:4px; height:26px; margin-top:auto}
+  .mn-barras i{flex:1; background:#CBE7D3; border-radius:2px}
+  .mn-barras i.hoy{background:#1E7A3C}
+  .mn-cump-mas{font-size:9.5px; color:#2E7D4F; font-weight:700; text-align:right; margin-top:3px}
+  .mn-cump-dias{display:flex; gap:14px; margin-bottom:6px}
+  .mn-cump-dia{display:flex; flex-direction:column; align-items:center}
+  .mn-cump-dia b{font-size:18px}
+  .mn-cump-dia small{font-size:10.5px; color:#7A837D}
+  .mn-plegable{display:flex; align-items:center; gap:8px; width:100%; margin:10px 0 4px;
+               padding:11px 13px; border-radius:12px; border:1.5px solid #F0DCA8;
+               background:#FBF3DC; cursor:pointer; font-family:inherit;
+               color:#8A5A00; font-size:13.5px; text-align:left}
+  .mn-plegable small{margin-left:auto; font-size:11px; font-weight:400; color:#A07500}
+  .mn-flecha{color:#A07500; font-size:13px}
+  .mn-abajo{grid-template-columns:1fr}
+    .ap-lista{display:flex; flex-direction:column; gap:9px; margin:8px 0 4px}
   .ap-fila{display:flex; align-items:center; gap:11px; text-align:left;
            padding:11px 12px; border-radius:13px; border:none; cursor:pointer;
            font-family:inherit; background:#F57C00; color:#fff;
@@ -1036,6 +1090,7 @@ let encHoyMenu = "";       /* «Para hoy» en el menú: elegir, resumen o detall
 let encHoyFecha = "";      /* el día que se mira en «Para hoy» ("" = hoy) (D-381) */
 let recuentoVer = "";      /* el recuento que se está mirando (D-388) */
 let encMoverAbierto = "";  /* qué tarea tiene abierto el «pasar a otro día» (D-391) */
+let cumplimientoVer = false; /* el detalle del cumplimiento (D-393) */
 let llamNuevoAbierto = false;   /* el formulario de contacto nuevo (D-385) */
 let llamNuevoNombre = "", llamNuevoPersona = "", llamNuevoTel = "";
 let apBloque = "";        /* qué bloque de la apertura está abierto (D-372) */
@@ -6909,60 +6964,188 @@ function bandaPrestado(){
 
 function pintaMenu(){
   const c = document.getElementById("cuerpo");
-  /* lo primero del menú: «Para hoy», con resumen y detalle (D-363) */
+
+  /* ---------------------------------------------------------------- avisos
+     «Para hoy» (D-363) y el recuento a la vista (D-388) van los primeros. */
   let html = bloqueParaHoyMenu() + bloqueRecuentoVer();
-  /* los avisos, siempre arriba (D-284) */
+  /* los paneles de siempre y los pedidos que hay que hacer hoy (D-284) */
   html += panelPlantilla() + panelCascada() + panelEdicion() +
     bloqueEncargosAviso(true);   /* las extra se ven entrando en su botón (D-392) */
+
   const lista = MENU_POR_PUESTO[quien.puesto] || [];
   const fila = FILA_DIA[quien.puesto] || [];
-  const boton = ([k, n, dibujo])=>{
-    const cuantas = k === "extra" ? extrasPendientes() : 0;
-    return `<button class="menu-btn${cuantas ? " con-pendientes" : ""}" ` +
-      `type="button" onclick="abrirSeccion('${k}')">` +
-      `<span class="menu-dibujo">${dibujo || ""}</span>` +
-      `<b>${n}</b>` +
-      (cuantas ? `<span class="menu-num">${cuantas}</span>` : "") +
-      `</button>`;
-  };
   const generales = lista.filter(x => x[0] !== "laboral" && fila.indexOf(x[0]) < 0);
   const delDia = fila.map(k => lista.find(x => x[0] === k)).filter(Boolean);
   const agenda = lista.find(x => x[0] === "laboral");
-  /* 1 · lo general */
-  html += `<div class="menu-grupo">` + generales.map(boton).join("") + `</div>`;
-  /* 2 · la fila del día: Apertura · Día · Cierre (o Mañana · Tarde · Cierre) */
-  if(delDia.length){
-    const extremos = (delDia.length === 2) ? " menu-extremos" : "";
-    html += `<div class="menu-grupo menu-fila${extremos}">` + delDia.map(boton).join("") + `</div>`;
-  }
 
-  /* --- hacer de…: las tareas del otro puesto, con el tick en SU lista --- */
-  const OTRO = { tienda: "coordinacion", coordinacion: "tienda", gerencia: "coordinacion" }[quien.puesto];
+  /* --------------------------------------------------- 1 · las tres tarjetas */
+  html += `<div class="mn-fila">`;
+  generales.forEach(([k, n, dibujo])=>{
+    const cuantas = k === "extra" ? extrasPendientes() : 0;
+    const esAgenda = (k === "calendario");
+    const d = new Date(fechaSel + "T12:00:00");
+    const numDia = d.getDate();
+    const mes = ["ENE","FEB","MAR","ABR","MAY","JUN","JUL","AGO","SEP","OCT","NOV","DIC"][d.getMonth()];
+    html += `<button class="mn-card${esAgenda ? " mn-agenda" : ""}" type="button" ` +
+      `onclick="abrirSeccion('${k}')">` +
+      (esAgenda
+        ? `<span class="mn-fecha"><span class="mn-mes">${mes}</span><b>${numDia}</b>` +
+          (fechaSel === DIA ? `<span class="mn-hoy">HOY</span>` : "") + `</span>`
+        : `<span class="mn-dib">${dibujo || ""}</span>`) +
+      `<b>${n}</b>` +
+      (cuantas ? `<span class="mn-num">${cuantas}</span>` : "") +
+      `</button>`;
+  });
+  html += `</div>`;
+
+  /* ------------------------------- 2 · rutinas del día + bloques + cumplimiento */
   const BOTONES_OTRO = {
     coordinacion: [["apertura", "Apertura", "🔑"], ["dia", "El día", "📋"],
                    ["cierre", "Cierre", "🌙"]],
     tienda: [["manana", "Mañana", "☀️"], ["tarde", "Tarde", "🌤"],
              ["cierre", "Cierre", "🌙"]]
   };
+  /* ¿qué bloque toca ahora? (por la hora) */
+  const ahora = (() => {
+    const h = Number(String(DIA).slice(0, 0) + new Date().getHours());
+    if(quien.puesto === "tienda") return h < 15 ? "manana" : (h < 20 ? "tarde" : "cierre");
+    if(quien.puesto === "coordinacion") return h < 8 ? "apertura" : (h < 14 ? "dia" : "cierre");
+    return "general";
+  })();
+  const rutinas = (() => {
+    if(quien.puesto === "gerencia") return "general";
+    if(quien.puesto === "tienda") return ahora === "cierre" ? "cierre" : ahora;
+    return "dia";
+  })();
+
+  html += `<div class="mn-rejilla">` +
+    /* la tarjeta grande: las rutinas del día */
+    `<button class="mn-rutinas" type="button" onclick="abrirSeccion('${rutinas}')">` +
+    `<span class="mn-rutinas-tit">Rutinas<br>del día</span></button>` +
+    /* la columna de bloques, con «Ahora» en el que toca */
+    `<div class="mn-col">`;
+  delDia.forEach(([k, n, dibujo])=>{
+
+    const esAhora = (k === ahora);
+    html += `<button class="mn-bloque${esAhora ? " ahora" : ""}" type="button" ` +
+      `onclick="abrirSeccion('${k}')">` +
+      `<span>${n}</span>${esAhora ? `<small>Ahora</small>` : ""}</button>`;
+  });
+  html += `</div>`;
+
+  /* el cumplimiento: hoy de verdad, y los últimos días de un vistazo */
+  const cump = cumplimientoHoy();
+  const barras = barrasUltimos5();
+  const alto = Math.max.apply(null, barras.concat([1]));
+  html += `<button class="mn-cump" type="button" onclick="verCumplimiento()">` +
+    `<span class="mn-cump-cab">CUMPLIMIENTO</span>` +
+    `<b class="mn-cump-pct">${cump.pct}%</b>` +
+    `<span class="mn-cump-sub">Últimos 5 días</span>` +
+    `<span class="mn-barras">` +
+    barras.map((v, i) => `<i style="height:${Math.max(6, Math.round(24 * v / alto))}px"` +
+      `${i === barras.length - 1 ? ' class="hoy"' : ""}></i>`).join("") +
+    `</span>` +
+    `<span class="mn-cump-mas">Ampliar ▸</span></button>` +
+    `</div>`;
+  if(cumplimientoVer) html += bloqueCumplimiento();
+
+  /* ------------------------------------- 3 · hacer de…: plegado, en una fila */
+  const OTRO = { tienda: "coordinacion", coordinacion: "tienda", gerencia: "coordinacion" }[quien.puesto];
   if(OTRO){
-    html += `<h2 class="bloque bloque-otro">Hacer de ${NOMBRE_PUESTO[OTRO]}` +
-      `<small>lo que tickees queda en su lista, con tu nombre</small></h2>` +
-      `<div class="menu-grupo de-otro">`;
-    (BOTONES_OTRO[OTRO] || []).forEach(([k, n, dibujo])=>{
-      html += `<button class="menu-btn" type="button" onclick="abrirDeOtro('${OTRO}','${k}')">` +
-        `<span class="menu-dibujo">${dibujo}</span><b>${n}</b></button>`;
-    });
-    html += `</div>`;
+    const abierto = PLEGADOS["menu-otro-" + quien.puesto] === false;
+    html += `<button class="mn-plegable" type="button" onclick="plegar('menu-otro-${quien.puesto}')">` +
+      `<b>Hacer de ${NOMBRE_PUESTO[OTRO]}</b>` +
+      `<small>lo que tickees queda en su lista, con tu nombre</small>` +
+      `<span class="mn-flecha">${abierto ? "▾" : "▸"}</span></button>`;
+    if(abierto){
+      html += `<div class="menu-grupo de-otro">`;
+      (BOTONES_OTRO[OTRO] || []).forEach(([k, n, dibujo])=>{
+        html += `<button class="menu-btn" type="button" onclick="abrirDeOtro('${OTRO}','${k}')">` +
+          `<span class="menu-dibujo">${dibujo}</span><b>${n}</b></button>`;
+      });
+      html += `</div>`;
+    }
   }
 
-  /* 3 · y al final de todo, abajo a la derecha, la agenda (D-324) */
+  /* 4 · el calendario laboral, abajo */
   if(agenda){
-    html += `<div class="menu-grupo menu-der">` + boton(agenda) + `</div>`;
+    html += `<div class="mn-fila mn-abajo">` +
+      `<button class="mn-card" type="button" onclick="abrirSeccion('${agenda[0]}')">` +
+      `<span class="mn-dib">${agenda[2] || ""}</span><b>${agenda[1]}</b></button>` +
+      `</div>`;
   }
 
   c.innerHTML = html;
   const s = document.getElementById("sub");
   if(s) s.textContent = NOMBRE_PUESTO[quien.puesto] + " · " + bonito(fechaSel);
+}
+
+/* EL CUMPLIMIENTO DEL DÍA: cuántas tareas llevas hechas de las que te tocan */
+function cumplimientoHoy(){
+  let tot = 0, hec = 0;
+  const sumar = (tareas, pre) => {
+    const x = cuentaBloque(tareas, pre);
+    tot += x.tot; hec += x.hec;
+  };
+  try{
+    if(quien.puesto === "gerencia"){
+      sumar(DATOS.gerencia.entrada, "ge");
+      sumar(DATOS.gerencia.hoy, "gh");
+    } else if(quien.puesto === "coordinacion"){
+      const pat = DATOS.coordinacion.apertura[patron];
+      (pat.bloques || []).forEach((b, bi) => sumar(b.tareas, patron + bi + "_"));
+      sumar(DATOS.coordinacion.dia.rutina, "dr");
+      sumar(DATOS.coordinacion.dia.porDia[semanaDe(fechaSel)] || [], "dd");
+      (DATOS.coordinacion.cierre || []).forEach((s, si) => sumar(s.tareas, "c" + si + "_"));
+    } else {
+      const P = DATOS.tienda[(tab === "tarde") ? "tarde" : "manana"];
+      sumar(P.rutina, (tab === "tarde" ? "ta" : "ma") + "r");
+      sumar(P.porDia[semanaDe(fechaSel)] || [], (tab === "tarde" ? "ta" : "ma") + "d");
+    }
+  }catch(e){}
+  const pct = tot ? Math.round(100 * hec / tot) : 0;
+  return { pct: pct, hec: hec, tot: tot };
+}
+
+/* las tareas hechas en los últimos 5 días, para las barritas */
+function barrasUltimos5(){
+  const pref = prefijoPuesto();
+  const salida = [];
+  for(let i = 4; i >= 0; i--){
+    const f = sumarDias(DIA, -i);
+    let n = 0;
+    for(const k of Object.keys(marcas || {})){
+      const trozos = String(k).split("|");
+      if(trozos[0] === f && trozos[1] === pref) n++;
+    }
+    salida.push(n);
+  }
+  return salida;
+}
+
+/* el detalle del cumplimiento, al pulsar «Ampliar» */
+function bloqueCumplimiento(){
+  const cump = cumplimientoHoy();
+  const barras = barrasUltimos5();
+  let html = `<h2 class="bloque">Cumplimiento` +
+    `<small>hoy ${cump.hec} de ${cump.tot} · ${cump.pct} %</small></h2>` +
+    `<div class="lista"><div class="rec-ver"><div class="mn-cump-dias">`;
+  for(let i = 4; i >= 0; i--){
+    const f = sumarDias(DIA, -i);
+    const n = barras[4 - i];
+    const w = semanaDe(f);
+    html += `<span class="mn-cump-dia"><b>${n}</b>` +
+      `<small>${DIAS.find(x => x[0] === w)[1].slice(0, 3)} ${f.slice(8)}</small></span>`;
+  }
+  html += `</div><p class="pista">Tareas hechas cada uno de los últimos 5 días.</p>` +
+    `<button class="btn-add-2" type="button" onclick="cumplimientoVer=false; pinta()">` +
+    `✕ cerrar</button></div></div>`;
+  return html;
+}
+
+function verCumplimiento(){
+  cumplimientoVer = !cumplimientoVer;
+  pinta();
 }
 
 /* la sección «Registro de panes»: aquí vive el pan, no dentro de apertura ni cierre */
