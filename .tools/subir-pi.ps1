@@ -186,3 +186,15 @@ Write-Host ""
 Write-Host "  TODO BIEN: la Pi sirve las notas. $($estado.notas.Count) nota(s)." -ForegroundColor Green
 if ($html -match 'v-\d{4}-\d{2}-\d{2}-\d+') { Write-Host "  version: $($Matches[0])" -ForegroundColor Green }
 Write-Host ""
+
+# ------------------------------------- 4 · guardar y subir a GitHub (D-389)
+# Lo que se despliega queda apuntado en GitHub: si fallara, solo avisa.
+Write-Host ""
+Write-Host "  guardando en GitHub" -ForegroundColor Cyan
+$sinc = Join-Path $PSScriptRoot 'sincronizar-github.ps1'
+if (Test-Path $sinc) {
+  & pwsh -NoProfile -File $sinc
+  if ($LASTEXITCODE -ne 0) {
+    Write-Host "  OJO: no se pudo subir a GitHub (el despliegue si esta hecho)" -ForegroundColor Yellow
+  }
+}
