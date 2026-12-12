@@ -54,7 +54,6 @@ __pycache__/
 MalatoNuevo/
 
 # --- copia de trabajo y estado del sincronizador con la Orange ---
-gestion-local/
 .gestion-sync/
 tmp_old/
 docs/gestion-*.log

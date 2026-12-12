@@ -1,0 +1,7 @@
+<script>
+try{
+  localStorage.setItem("malato-entrado", "1");
+  localStorage.setItem("tienda-quien", JSON.stringify({puesto:"gerencia", numero:1, id:"ge1"}));
+}catch(e){}
+location.replace("/_harness_vista.html?v=" + (new URLSearchParams(location.search)).get("v"));
+</script>

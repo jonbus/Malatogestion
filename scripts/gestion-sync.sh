@@ -8,7 +8,7 @@
 set -euo pipefail
 
 BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-LOCAL="${MALATO_LOCAL:-$BASE/gestion-local}"
+LOCAL="${MALATO_LOCAL:-$BASE/app-gestion}"
 STATE="${MALATO_STATE:-$BASE/.gestion-sync}"
 PI="${MALATO_PI:-jonserver@100.120.34.2}"
 KEY="${MALATO_KEY:-$HOME/.ssh/id_ed25519_pi}"

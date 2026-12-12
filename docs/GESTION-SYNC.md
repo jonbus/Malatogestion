@@ -5,7 +5,7 @@
 El código de la app antigua se trabaja en:
 
 ```text
-gestion-local/
+app-gestion/
 ```
 
 No se edita directamente `/opt/malato-gestion` desde dos máquinas.
@@ -61,7 +61,7 @@ Simulación sin subir nada:
 ./scripts/gestion-sync.sh vigilar
 ```
 
-Vigila `gestion-local/` cada 2 segundos. Cuando detecta un cambio:
+Vigila `app-gestion/` cada 2 segundos. Cuando detecta un cambio:
 
 - Espera 2 segundos para no publicar un fichero a medio guardar.
 - Publica automáticamente.
@@ -71,7 +71,7 @@ Vigila `gestion-local/` cada 2 segundos. Cuando detecta un cambio:
 
 ```bash
 ./scripts/gestion-sync.sh bajar
-# editar en gestion-local/
+# editar en app-gestion/
 ./scripts/gestion-sync.sh publicar
 ```
 
@@ -80,7 +80,7 @@ O, para trabajar con publicación automática:
 ```bash
 ./scripts/gestion-sync.sh bajar
 ./scripts/gestion-sync.sh vigilar
-# editar en gestion-local/
+# editar en app-gestion/
 ```
 
 ## Qué no se toca nunca
@@ -103,3 +103,35 @@ Cada publicación crea:
 ## Límite importante
 
 Esto evita pisar cambios si se comprueba el estado antes de publicar, pero no sustituye a Git. Si dos personas editan a la vez, la segunda debe bajar y mezclar antes de publicar.
+
+## Versión base en Git
+
+La carpeta `app-gestion/` está versionada en el repositorio. Es la base oficial de la app antigua.
+
+Cualquier otro PC debe:
+
+```bash
+git clone git@github.com:jonbus/Malatogestion.git
+cd Malatogestion
+git pull --rebase
+```
+
+Después edita en `app-gestion/`, no en la Orange.
+
+Para publicar:
+
+```bash
+git add app-gestion
+git commit -m "descripción del cambio"
+git push
+./scripts/gestion-sync.sh publicar
+```
+
+Si el otro PC publica primero, este PC debe hacer:
+
+```bash
+git pull --rebase
+./scripts/gestion-sync.sh bajar
+```
+
+La comprobación de la Orange impide que una copia antigua pise cambios ya publicados.
