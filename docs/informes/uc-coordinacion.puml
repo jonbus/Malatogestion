@@ -1,0 +1,56 @@
+@startuml
+left to right direction
+skinparam dpi 170
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam usecaseBackgroundColor #FBF7FF
+skinparam usecaseBorderColor #A855F7
+skinparam usecaseFontColor #3B1B5C
+skinparam usecaseFontSize 15
+skinparam actorBackgroundColor #F3E8FF
+skinparam actorBorderColor #7E22CE
+skinparam actorFontColor #3B1B5C
+skinparam actorFontSize 16
+skinparam packageBackgroundColor #FBF8F0
+skinparam packageBorderColor #D8B4FE
+skinparam packageFontColor #6B21A8
+skinparam packageFontSize 15
+title Coordinación · casos de uso principales
+actor "Coordinación\n2 personas" as C
+rectangle "MalatoGestión · Coordinación" {
+  package "Acceso" {
+    usecase "Entrar y elegir persona" as A1
+  }
+  package "Apertura y cierre" {
+    usecase "Ejecutar apertura A/B\ny cierre de coordinación" as R1
+  }
+  package "Rutina y tareas" {
+    usecase "Ejecutar rutina y tareas\ndel día" as R2
+    usecase "Marcar tareas y subtareas" as D1
+    usecase "Añadir notas e incidencias" as D2
+  }
+  package "Operación" {
+    usecase "Preparar y pasar pedidos" as O1
+    usecase "Registrar pan, encargos\ny recuento" as O2
+  }
+  package "Seguimiento" {
+    usecase "Consultar cumplimiento\ny calendario" as S1
+    usecase "Hacer de tienda" as X1
+    usecase "Editar plantillas de tareas" as X2
+  }
+}
+C --> A1
+C --> R1
+C --> R2
+C --> D1
+C --> D2
+C --> O1
+C --> O2
+C --> S1
+C --> X1
+C --> X2
+note bottom of R1
+  A = lunes a sábado; B = domingos/festivos.
+  La apertura se divide en bloques.
+end note
+@enduml

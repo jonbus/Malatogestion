@@ -1,0 +1,63 @@
+@startuml
+left to right direction
+skinparam dpi 170
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam usecaseBackgroundColor #FFF9EE
+skinparam usecaseBorderColor #D9A94C
+skinparam usecaseFontColor #4A2A00
+skinparam usecaseFontSize 15
+skinparam actorBackgroundColor #FFF1D6
+skinparam actorBorderColor #B7791F
+skinparam actorFontColor #4A2A00
+skinparam actorFontSize 16
+skinparam packageBackgroundColor #FBF8F0
+skinparam packageBorderColor #EBCB91
+skinparam packageFontColor #8A4B00
+skinparam packageFontSize 15
+title Jefa / Gerencia · casos de uso principales
+actor "Jefa / Gerencia" as J
+rectangle "MalatoGestión · Jefatura" {
+  package "Acceso" {
+    usecase "Entrar, elegir persona\ny apoyar en tienda" as A1
+  }
+  package "Rutina" {
+    usecase "Consultar y ejecutar\ntareas de jefatura" as R1
+    usecase "Mirar bancos y hacer caja" as R2
+    usecase "Dar entrada a mercancía" as R3
+  }
+  package "Compras" {
+    usecase "Gestionar pedidos y proveedores" as P1
+    usecase "Actualizar precios, etiquetas\ny ofertas" as P2
+  }
+  package "Administración" {
+    usecase "Facturas, asesorías, hipoteca\ny extracto" as M1
+    usecase "Personal, turnos y ausencias" as M2
+  }
+  package "Seguimiento" {
+    usecase "Consultar cumplimiento\ny calendario" as S1
+    usecase "Hacer de coordinación" as X1
+    usecase "Editar plantillas e historial" as X2
+  }
+}
+J --> A1
+J --> R1
+J --> R2
+J --> R3
+J --> P1
+J --> P2
+J --> M1
+J --> M2
+J --> S1
+J --> X1
+J --> X2
+note bottom of P1
+  Incluye Cofresa, Digasa,
+  pedido de planta/DiTrans,
+  encargos y frutas.
+end note
+note bottom of M1
+  Incluye horas, asesoría fiscal,
+  hipoteca y cotejo bancario.
+end note
+@enduml
