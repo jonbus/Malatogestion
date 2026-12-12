@@ -37,7 +37,7 @@ function horaLocal(zona) {
 
 function estadoVacio() {
   return { version: 0, marcas: {}, fichajes: [], traslados: {}, notas: [],
-             encargos: [], recuentos: {}, tahona: {}, zuaza: {}, encargosFecha: [], cascadas: {}, nombres: [], proveedores: [], plantilla: {}, borrados: [], ventanas: {} };
+             encargos: [], recuentos: {}, tahona: {}, zuaza: {}, encargosFecha: [], cascadas: {}, nombres: [], proveedores: [], plantilla: {}, borrados: [], ventanas: {}, registro: [] };
 }
 
 /* ------------------------------------------------------------- las notas
@@ -169,6 +169,12 @@ function podar(estado, zona) {
     plantilla: estado.plantilla || {},
     nombres: estado.nombres || [],
     /* las ventanas del mes: se guardan 400 días, para saber cuándo se hizo cada una */
+    /* el registro de actividades: quién, cuándo y cuál (400 días, máx. 3000) */
+    registro: (() => {
+      const lista = (estado.registro || []).filter(x =>
+        String((x || {}).fecha || '') >= desdeRec);
+      return lista.slice(-3000);
+    })(),
     ventanas: (() => {
       const out = {};
       const v = estado.ventanas || {};
@@ -269,6 +275,7 @@ function crearManejador(opciones) {
       /* las cuatro ventanas del mes: cuándo se tickearon (D-359) */
       ventanas: guardado.ventanas && typeof guardado.ventanas === 'object'
         ? guardado.ventanas : {},
+      registro: Array.isArray(guardado.registro) ? guardado.registro : [],
       /* la papelera: los encargos borrados, del más reciente al más viejo */
       borrados: Array.isArray(guardado.borrados) ? guardado.borrados : [],
       cascadas: guardado.cascadas && typeof guardado.cascadas === 'object'
@@ -325,7 +332,7 @@ function crearManejador(opciones) {
         encargos: estado.encargos, recuentos: estado.recuentos,
         tahona: estado.tahona, zuaza: estado.zuaza,
         encargosFecha: estado.encargosFecha,
-        borrados: estado.borrados, ventanas: estado.ventanas,
+        borrados: estado.borrados, ventanas: estado.ventanas, registro: estado.registro,
         cascadas: estado.cascadas, nombres: estado.nombres,
         proveedores: estado.proveedores, plantilla: estado.plantilla
       }};
@@ -721,6 +728,27 @@ function crearManejador(opciones) {
       return { status: 200, body: { ok: true, encargo: vuelta,
                                     encargosFecha: podado.encargosFecha,
                                     borrados: podado.borrados } };
+    }
+
+    /* -------- apuntar una actividad hecha: quién, cuándo y cuál (D-401) */
+    if (ruta.endsWith('/registro') && metodo === 'POST') {
+      const c = cuerpo || {};
+      const fecha = String(c.fecha || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+        return { status: 400, body: { ok: false, error: 'fecha no válida' } };
+      }
+      if (!marca) return { status: 400, body: { ok: false, error: 'falta quién' } };
+      const estado = await leer();
+      if (!Array.isArray(estado.registro)) estado.registro = [];
+      const tarea = String(c.tarea || '').trim().slice(0, 140);
+      const k = String(c.clave || '').trim().slice(0, 80);
+      const hecho = c.hecho !== false;
+      estado.registro.push({ fecha: fecha, hora: hora, q: marca,
+        puesto: String(c.puesto || '').slice(0, 20), k: k,
+        t: tarea, hecho: hecho });
+      const podado = podar(estado, zona);
+      await escribir(podado);
+      return { status: 200, body: { ok: true, registro: podado.registro } };
     }
 
     /* -------- añadir un contacto a la agenda de llamadas (D-385) */

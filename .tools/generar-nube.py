@@ -673,6 +673,16 @@ HTML = """<!DOCTYPE html>
   .res-hoy-cant{font-size:16px; font-weight:800}
   .res-hoy-cli{display:flex; justify-content:space-between; padding:6px 4px 6px 22px;
                font-size:12.5px; color:#5A645E; border-bottom:1px dashed #F0EDE5}
+  /* el historial de actividades (D-401) */
+  .hist-dia{font-size:11.5px; font-weight:800; color:#1E6B3A; text-transform:uppercase;
+            letter-spacing:.03em; margin:10px 0 4px}
+  .hist-linea{display:flex; align-items:center; gap:8px; padding:7px 4px;
+              border-bottom:1px solid #F0EDE5; font-size:13px}
+  .hist-hora{flex:0 0 46px; color:#7A837D; font-size:12px}
+  .hist-t{flex:1 1 auto; min-width:0}
+  .hist-q{flex:0 0 auto; font-size:11.5px; font-weight:700; color:#1F4A2E}
+  .hist-quitada .hist-t{text-decoration:line-through; color:#9AA39D}
+  .hist-x{font-size:10px; color:#C62828; font-weight:800}
   /* cotejar la factura de Zuaza (D-395) */
   .cotejo{width:100%; border-collapse:collapse; font-size:12.5px}
   .cotejo th{font-size:10px; color:#7A837D; text-transform:uppercase; padding:4px 3px;
@@ -1127,6 +1137,9 @@ let zuaCotejoFecha = "";       /* la entrega que se coteja */
 let zuaFactura = {};           /* lo que dice la factura: {fecha|pan: {e, d}} */
 let encMoverAbierto = "";  /* qué tarea tiene abierto el «pasar a otro día» (D-391) */
 let cumplimientoVer = false; /* el detalle del cumplimiento (D-393) */
+const NOMBRES_K = {};           /* el nombre de cada tarea, por su clave (D-401) */
+let registroActividades = [];   /* quién hizo qué y cuándo (D-401) */
+let registroVer = false;         /* la pantalla del historial (D-401) */
 let llamNuevoAbierto = false;   /* el formulario de contacto nuevo (D-385) */
 let llamNuevoNombre = "", llamNuevoPersona = "", llamNuevoTel = "";
 let apBloque = "";        /* qué bloque de la apertura está abierto (D-372) */
@@ -1337,6 +1350,7 @@ async function cargar(){
       encargosFecha = d.encargosFecha || [];
       borradosEnc = d.borrados || [];
       ventanas = d.ventanas || {};
+      registroActividades = d.registro || [];
       proveedores = d.proveedores || [];
       cascadas = d.cascadas || {};
       zuaza = d.zuaza || {};
@@ -1459,6 +1473,19 @@ async function lanzarCascada(tarea, fecha){
   }catch(e){ /* si falla, no se rompe la tarea que sí se marcó */ }
 }
 
+/* dejar constancia de quién hace cada actividad, con día y hora (D-401) */
+function apuntarEnRegistro(k, hecho, tarea){
+  try{
+    fetch("/api/registro", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fecha: fechaSel, clave: k, tarea: tarea || k,
+                             puesto: quien.puesto, hecho: hecho, quien: quien.id })
+    }).then(r => r.ok ? r.json() : null).then(d => {
+      if(d && d.ok) registroActividades = d.registro || registroActividades;
+    }).catch(() => {});
+  }catch(e){}
+}
+
 function tocar(k, valor){
   /* ¿de qué tarea es esta casilla? las partes se llaman «k.0», «k.1»… */
   let claveTarea = k, t = REG[k];
@@ -1473,6 +1500,7 @@ function tocar(k, valor){
   /* cómo estaba ANTES de este toque, para lanzar la cascada sólo al acabar */
   const antes = enteraHecha();
   tocarEn(fechaSel, k, valor);
+  apuntarEnRegistro(k, valor !== false, (t && t.t) || NOMBRES_K[k] || "");
   /* si esta tarea tiene cascada y se acaba de terminar, nacen las siguientes.
      Vale también para las tareas con partes: cuando cae la última (D-313). */
   if(valor && t && !antes && enteraHecha()) lanzarCascada(t.t, fechaSel);
@@ -1757,7 +1785,7 @@ function bloque(titulo, tareas, pre, extra, abierto){
   html += cerrado ? MARCA : `<div class="lista">`;
   tareas.forEach((t, i)=>{
     if(t.aviso){ html += `<div class="aviso-item">${t.aviso}</div>`; return; }
-    const k = pre + i; REG[k] = t;
+    const k = pre + i; REG[k] = t; NOMBRES_K[k] = String(t.t || '');
     /* el Recuento Asador: la tarea abre la pantalla del recuento (D-302) */
     if(t.recuento){ html += filaRecuento(k, t); return; }
     const partes = t.partes || [];
@@ -7194,6 +7222,9 @@ const MENU_POR_PUESTO = {
     ["calendario", "Agenda", "🗓"],
     ["panes", "Registro de panes", "🍞"],
     ["extra", "Tareas", "📌"],
+    ["actividades", "Actividades", "🧩"],
+    ["informes", "Informes", "📊"],
+    ["historial", "Historial", "🕘"],
     ["general", "El día", "📋"],
     ["turno", "Turno", "📅"],
     ["laboral", "Calendario laboral", "🗓"]
@@ -7549,6 +7580,80 @@ function pinta(){
   aplicarIrACampo();
 }
 
+/* EL HISTORIAL: quién hizo cada actividad, con día y hora (D-401) */
+function nombreDeQuien(q){
+  const n = { op1:"Tienda 1", op2:"Tienda 2", op3:"Tienda 3",
+              co1:"Coordinación 1", co2:"Coordinación 2", ge1:"Jefa" };
+  return n[q] || (typeof nombreDe === "function" ? nombreDe(q) : q) || q;
+}
+
+function pintaHistorial(){
+  const c = document.getElementById("cuerpo");
+  const lista = (registroActividades || []).slice().sort((a, b) =>
+    String(b.fecha + " " + b.hora).localeCompare(String(a.fecha + " " + a.hora)));
+  let html = `<h2 class="bloque">Historial de actividades` +
+    `<small>${lista.length} apuntes · quién, qué día y a qué hora</small></h2>` +
+    `<div class="nueva-nota fila-tarea">` +
+    `<button class="btn-add-2" type="button" onclick="registroVer=false; pinta()">` +
+    `◀ Volver al menú</button></div>`;
+  if(!lista.length){
+    html += `<div class="lista"><div class="aviso-item">Todavía no hay nada apuntado. ` +
+      `Cada vez que se tica una tarea queda aquí, con su día y su hora.</div></div>`;
+  } else {
+    let diaVisto = "";
+    html += `<div class="lista">`;
+    lista.slice(0, 200).forEach(r=>{
+      if(r.fecha !== diaVisto){
+        diaVisto = r.fecha;
+        html += `<div class="hist-dia">${bonito(diaVisto)}</div>`;
+      }
+      html += `<div class="hist-linea${r.hecho === false ? " hist-quitada" : ""}">` +
+        `<span class="hist-hora">${escapaTexto(r.hora || "")}</span>` +
+        `<span class="hist-t">${escapaTexto(r.t || r.k || "")}</span>` +
+        `<span class="hist-q">${escapaTexto(nombreDeQuien(r.q))}</span>` +
+        `${r.hecho === false ? `<span class="hist-x">quitada</span>` : ""}` +
+        `</div>`;
+    });
+    html += `</div>`;
+  }
+  c.innerHTML = html;
+  const s = document.getElementById("sub");
+  if(s) s.textContent = "Historial · quién hizo cada actividad";
+}
+
+/* las pantallas que pinta el panel de actividades (D-400) */
+function pintaGestorActividades(){
+  const c = document.getElementById("cuerpo");
+  const sub = document.getElementById("sub");
+  if(typeof window.pintaActividades === "function"){
+    try{
+      window.pintaActividades();
+      if(sub) sub.textContent = "Actividades · Jefa";
+      return;
+    }catch(e){}
+  }
+  c.innerHTML = `<h2 class="bloque">Actividades<small>no se ha podido abrir</small></h2>` +
+    `<div class="lista"><div class="aviso-item">El panel de actividades no está cargado en este ` +
+    `dispositivo. Recarga la página; si sigue igual, avisa.</div></div>`;
+  if(sub) sub.textContent = "Actividades";
+}
+
+function pintaInformesJefa(){
+  const c = document.getElementById("cuerpo");
+  const sub = document.getElementById("sub");
+  if(typeof window.pintaInformeJefe === "function"){
+    try{
+      window.pintaInformeJefe();
+      if(sub) sub.textContent = "Informes de actividades · Jefa";
+      return;
+    }catch(e){}
+  }
+  c.innerHTML = `<h2 class="bloque">Informes<small>no se ha podido abrir</small></h2>` +
+    `<div class="lista"><div class="aviso-item">El informe no está cargado en este ` +
+    `dispositivo. Recarga la página; si sigue igual, avisa.</div></div>`;
+  if(sub) sub.textContent = "Informes";
+}
+
 function pintaPantalla(){
   /* el marco naranja de la pantalla cuando se hacen las tareas de otro puesto */
   try{ document.body.classList.toggle("haciendo-de", !!prestado); }catch(e){}
@@ -7561,6 +7666,9 @@ function pintaPantalla(){
   if(tab === "panes"){ pintaPanes(); return; }
   if(tab === "laboral"){ pintaLaboral(); return; }
   if(tab === "extra"){ pintaExtra(); return; }
+  if(tab === "actividades"){ pintaGestorActividades(); return; }
+  if(tab === "informes"){ pintaInformesJefa(); return; }
+  if(tab === "historial"){ pintaHistorial(); return; }
   /* la pestaña «General» es de tienda y coordinación; la Jefa tiene la suya */
   if(tab === "general" && quien.puesto !== "gerencia"){ pintaTurnos(); return; }
   if(tab === "calendario"){ pintaCalendario(); return; }
@@ -7590,18 +7698,23 @@ function pintaPantalla(){
     } else {
       const pre = tab[0] + "d";
       html += bloqueArreglar();
-      html += bloque("Lo de siempre · en este orden", P.rutina, tab[0] + "r");
-      html += bloque("Lo de hoy · " + NOMBRE_DIA, P.porDia[W] || [], pre,
-                     "");
+      /* las tareas de la tienda, en bloques numerados como la apertura (D-400) */
+      const listaTienda = [
+        { sec: "Lo de siempre · en este orden", tareas: P.rutina, pre: tab[0] + "r" },
+        { sec: "Lo de hoy · " + NOMBRE_DIA, tareas: P.porDia[W] || [], pre: pre },
+        { sec: "Antes de irse", tareas: P.antes, pre: tab[0] + "a" }
+      ];
+      const vTienda = vistaBloques(listaTienda, "tienda-" + tab);
+      html += vTienda.html;
       html += bloquePasadas();
       html += bloqueSinDia(pre);
       html += bloqueViene(fechaSel);
       html += bloqueRecuentoVer();
-      html += bloque("Antes de irse", P.antes, tab[0] + "a");
-      sumar(P.rutina, tab[0] + "r"); sumar(P.porDia[W], pre); sumar(P.antes, tab[0] + "a");
+      listaTienda.forEach(b => sumar(b.tareas, b.pre));
       document.getElementById("sub").textContent =
         (tab === "manana" ? "Mañana" : "Tarde") + " · " + NOMBRE_DIA + " " + bonito(fechaSel) +
-        (ES_HOY ? "" : "  (no es hoy)");
+        (ES_HOY ? "" : "  (no es hoy)") +
+        (vTienda.abierto ? " · bloque " + (Number(bloquesAbierto["tienda-" + tab]) + 1) : "");
     }
   } else {
     if(tab === "apertura"){
