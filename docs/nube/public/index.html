@@ -7203,6 +7203,14 @@ function pintaMenu(){
   c.innerHTML = html;
   const s = document.getElementById("sub");
   if(s) s.textContent = NOMBRE_PUESTO[quien.puesto] + " · " + bonito(fechaSel);
+  /* la barra de arriba enseña lo mismo que la tarjeta de cumplimiento (D-398) */
+  const cu = cumplimientoHoy();
+  const pt = document.getElementById("ptxt");
+  const pp = document.getElementById("ppct");
+  const pb = document.getElementById("pbar");
+  if(pt) pt.textContent = cu.hec + " de " + cu.tot;
+  if(pp) pp.textContent = cu.pct + " %";
+  if(pb) pb.style.width = cu.pct + "%";
 }
 
 /* EL CUMPLIMIENTO DEL DÍA: cuántas tareas llevas hechas de las que te tocan */
@@ -7223,9 +7231,13 @@ function cumplimientoHoy(){
       sumar(DATOS.coordinacion.dia.porDia[semanaDe(fechaSel)] || [], "dd");
       (DATOS.coordinacion.cierre || []).forEach((s, si) => sumar(s.tareas, "c" + si + "_"));
     } else {
-      const P = DATOS.tienda[(tab === "tarde") ? "tarde" : "manana"];
-      sumar(P.rutina, (tab === "tarde" ? "ta" : "ma") + "r");
-      sumar(P.porDia[semanaDe(fechaSel)] || [], (tab === "tarde" ? "ta" : "ma") + "d");
+      /* las claves de la pantalla de tienda son mr/md/ma o tr/td/ta (D-398) */
+      const esTarde = (tab === "tarde");
+      const P = DATOS.tienda[esTarde ? "tarde" : "manana"];
+      const pre = esTarde ? "t" : "m";
+      sumar(P.rutina, pre + "r");
+      sumar(P.porDia[semanaDe(fechaSel)] || [], pre + "d");
+      sumar(P.antes || [], pre + "a");
     }
   }catch(e){}
   const pct = tot ? Math.round(100 * hec / tot) : 0;
