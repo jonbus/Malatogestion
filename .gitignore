@@ -57,3 +57,6 @@ MalatoNuevo/
 .gestion-sync/
 tmp_old/
 docs/gestion-*.log
+
+# entorno virtual para generar documentos
+.venv-docx/
