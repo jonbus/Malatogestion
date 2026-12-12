@@ -2963,9 +2963,24 @@ function textoPedidoPan(){
   if(!r.hay) return "";
   const SALTO = String.fromCharCode(10);
   const partes = ["Kaixo, el pedido del pan para mañana:", ""];
+  /* UN renglon por tipo de pan, con el total sumado (D-403) */
+  const porPan = new Map();
   for(const l of r.lineas){
     if(l.observacion) continue;      /* las observaciones del encargo no se mandan */
-    partes.push(cantidadTexto(l) + " " + l.nombre + (l.nota ? " (" + l.nota + ")" : ""));
+    const n = String(l.nombre || "").trim();
+    if(!n) continue;
+    const c = Number(String(l.cantidad === null || l.cantidad === undefined ? "" : l.cantidad)
+      .replace(",", "."));
+    const x = porPan.get(n) || { cant: 0, notas: [] };
+    x.cant += Number.isFinite(c) ? c : 0;
+    const nota = String(l.nota || "").trim();
+    if(nota && x.notas.indexOf(nota) < 0) x.notas.push(nota);
+    porPan.set(n, x);
+  }
+  for(const par of porPan){
+    const nombre = par[0], x = par[1];
+    partes.push(x.cant + " " + nombre +
+      (x.notas.length ? " (" + x.notas.join(", ") + ")" : ""));
   }
   partes.push("", "Mila esker,", "Malato");
   return partes.join(SALTO);
