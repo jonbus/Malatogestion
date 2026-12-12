@@ -60,3 +60,6 @@ docs/gestion-*.log
 
 # entorno virtual para generar documentos
 .venv-docx/
+
+# otro proyecto que cayó en esta carpeta por error (no es de Malato)
+surdo_44/
