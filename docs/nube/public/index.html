@@ -7259,7 +7259,7 @@ function bloqueCumplimiento(){
     if(perfil && typeof window.cumplimientoPerfilDias === "function") historial = window.cumplimientoPerfilDias(perfil, 5);
   }catch(e){}
   let html = `<h2 class="bloque">Cumplimiento` +
-    `<small>hoy ${cump.hec} de ${cump.tot} · ${cump.pct} %</small></h2>` +
+    `<small>${fechaSel === DIA ? "hoy" : "el " + ddmm(fechaSel)} ${cump.hec} de ${cump.tot} · ${cump.pct} %</small></h2>` +
     `<div class="lista"><div class="rec-ver"><div class="mn-cump-dias">`;
   for(let i = 4; i >= 0; i--){
     const f = sumarDias(DIA, -i);
