@@ -431,6 +431,12 @@
   .mn-cump-dia{display:flex; flex-direction:column; align-items:center}
   .mn-cump-dia b{font-size:18px}
   .mn-cump-dia small{font-size:10.5px; color:#7A837D}
+  .mn-cump-dia em{font-style:normal; font-size:10px; color:#1E9A45; font-weight:800; margin-top:1px}
+  /* el menú de coordinación va en morado (D-397) */
+  .mn-rejilla.rol-coordinacion .mn-rutinas{background:#F3E8FF; border-color:#D8B4FE; color:#6B21A8}
+  .mn-rejilla.rol-coordinacion .mn-rutinas-tit{color:#6B21A8}
+  .mn-rejilla.rol-coordinacion .mn-bloque{background:#F3E8FF; border-color:#D8B4FE; color:#6B21A8}
+  .mn-rejilla.rol-coordinacion .mn-bloque.ahora{background:#A855F7; border-color:#A855F7; color:#fff}
   .mn-plegable{display:flex; align-items:center; gap:8px; width:100%; margin:10px 0 4px;
                padding:11px 13px; border-radius:12px; border:1.5px solid #F0DCA8;
                background:#FBF3DC; cursor:pointer; font-family:inherit;
@@ -7137,7 +7143,7 @@ function pintaMenu(){
     return "dia";
   })();
 
-  html += `<div class="mn-rejilla">` +
+  html += `<div class="mn-rejilla${quien.puesto === "coordinacion" ? " rol-coordinacion" : ""}">` +
     /* la tarjeta grande: las rutinas del día */
     `<button class="mn-rutinas" type="button" onclick="abrirSeccion('${rutinas}')">` +
     `<span class="mn-rutinas-tit">Rutinas<br>del día</span></button>` +
@@ -7246,14 +7252,25 @@ function barrasUltimos5(){
 function bloqueCumplimiento(){
   const cump = cumplimientoHoy();
   const barras = barrasUltimos5();
+  /* si el panel de actividades aporta el histórico por perfil, se usa (D-397) */
+  const perfil = {gerencia:"Jefa", coordinacion:"Coordinadoras general", tienda:"Tienda general"}[quien.puesto] || "";
+  let historial = [];
+  try{
+    if(perfil && typeof window.cumplimientoPerfilDias === "function") historial = window.cumplimientoPerfilDias(perfil, 5);
+  }catch(e){}
   let html = `<h2 class="bloque">Cumplimiento` +
     `<small>hoy ${cump.hec} de ${cump.tot} · ${cump.pct} %</small></h2>` +
     `<div class="lista"><div class="rec-ver"><div class="mn-cump-dias">`;
   for(let i = 4; i >= 0; i--){
     const f = sumarDias(DIA, -i);
     const n = barras[4 - i];
+    const info = historial[4 - i];
+    const hec = info ? info.hechas : n;
+    const tot = info ? info.total : null;
+    const pct = info ? info.pct : null;
     const w = semanaDe(f);
-    html += `<span class="mn-cump-dia"><b>${n}</b>` +
+    html += `<span class="mn-cump-dia"><b>${pct !== null ? pct + "%" : n}</b>` +
+      `<em>${tot !== null ? hec + "/" + tot : "—"}</em>` +
       `<small>${DIAS.find(x => x[0] === w)[1].slice(0, 3)} ${f.slice(8)}</small></span>`;
   }
   html += `</div><p class="pista">Tareas hechas cada uno de los últimos 5 días.</p>` +
