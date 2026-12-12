@@ -7495,7 +7495,8 @@ function pintaPantalla(){
     } else {
       const pre = tab[0] + "d";
       html += bloqueArreglar();
-      /* las tareas de la tienda, en bloques numerados como la apertura (D-400) */
+      /* las tareas de la tienda, en bloques numerados como la apertura (D-400).
+         El Recuento Asador NO se esconde en un bloque: va siempre a la vista. */
       const listaTienda = [
         { sec: "Lo de siempre · en este orden", tareas: P.rutina, pre: tab[0] + "r" },
         { sec: "Lo de hoy · " + NOMBRE_DIA, tareas: P.porDia[W] || [], pre: pre },
@@ -7503,6 +7504,16 @@ function pintaPantalla(){
       ];
       const vTienda = vistaBloques(listaTienda, "tienda-" + tab);
       html += vTienda.html;
+      /* lo que no puede esconderse: el recuento del asador (D-402) */
+      listaTienda.forEach((b, bi)=>{
+        (b.tareas || []).forEach((ta, i)=>{
+          if(ta && ta.recuento){
+            const k = b.pre + i;
+            REG[k] = ta; NOMBRES_K[k] = String(ta.t || "");
+            html += `<div class="enc-lista-cal">` + filaRecuento(k, ta) + `</div>`;
+          }
+        });
+      });
       html += bloquePasadas();
       html += bloqueSinDia(pre);
       html += bloqueViene(fechaSel);
