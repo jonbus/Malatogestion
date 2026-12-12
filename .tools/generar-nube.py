@@ -1821,9 +1821,9 @@ function bloque(titulo, tareas, pre, extra, abierto){
         : "No se ha hecho nunca"}</span>` : "");
     html += `<div class="item ${completa?"hecha":""} ${abierta?"abierta":""}" data-k="${k}">
         <div class="cab-item"><span class="caja ${parcial?"parcial":""}"></span>
-        <span class="txt"><b>${t.t}</b>${tag}${n}${quienMarco}</span></div>${sub}` + lineaCascada(k, t.t) + `<div class="casc-linea">` +
-           `<button class="btn-add-2" type="button" onclick="abrirPlantilla('${k}')">` +
-           `✎ cambiar</button></div>` + `</div>`;
+        <span class="txt"><b>${t.t}</b>${tag}${n}${quienMarco}</span></div>${sub}` +
+        /* las tareas NO se editan desde aquí: solo la Jefa, en Actividades (D-402) */
+        `</div>`;
   });
   /* si el bloque está cerrado, se corta por la marca: solo queda el título */
   if(cerrado){
@@ -4238,6 +4238,7 @@ function panelCascada(){
 
 /* el botoncito que va en cada tarea */
 function lineaCascada(k, texto){
+  return "";   /* las cascadas se montan desde Actividades (D-402) */
   const hijos = cascadaDe(texto);
   const puedeMontar = (quien.puesto === "coordinacion" || quien.puesto === "gerencia");
   if(!puedeMontar) return "";
