@@ -55,7 +55,8 @@
   .quien b{font-size:13px; display:block}
   .quien button{background:rgba(255,255,255,.22); border:none; color:#fff; border-radius:8px;
                 padding:4px 9px; font-size:11px; margin-top:4px; cursor:pointer}
-  .prog{margin-top:10px}
+  .prog{display:none}   /* la barra de arriba sobra: el cumplimiento se ve abajo (D-399) */
+  .prog-viejo{margin-top:10px}
   .prog .txt{display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px; opacity:.95}
   .prog .barra{height:8px; background:rgba(255,255,255,.28); border-radius:5px; overflow:hidden}
   .prog .barra i{display:block; height:100%; background:#fff; width:0; transition:width .3s; border-radius:5px}
@@ -7163,13 +7164,13 @@ function pintaMenu(){
   const barras = barrasUltimos5();
   const alto = Math.max.apply(null, barras.concat([1]));
   html += `<button class="mn-cump" type="button" onclick="verCumplimiento()">` +
-    `<span class="mn-cump-cab">CUMPLIMIENTO</span>` +
+    `<span class="mn-cump-cab">CUMPLIMIENTO HOY</span>` +
     `<b class="mn-cump-pct">${cump.pct}%</b>` +
-    `<span class="mn-cump-sub">Últimos 5 días</span>` +
     `<span class="mn-barras">` +
     barras.map((v, i) => `<i style="height:${Math.max(6, Math.round(24 * v / alto))}px"` +
       `${i === barras.length - 1 ? ' class="hoy"' : ""}></i>`).join("") +
     `</span>` +
+    `<span class="mn-cump-sub">Últimos 5 días</span>` +
     `<span class="mn-cump-mas">Ampliar ▸</span></button>` +
     `</div>`;
   if(cumplimientoVer) html += bloqueCumplimiento();
