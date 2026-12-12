@@ -2856,14 +2856,25 @@ function textoPedidoProveedor(prov){
   if(!lista.length) return "";
   const SALTO = String.fromCharCode(10);
   const partes = ["Kaixo, tenemos encargado para mañana:", ""];
+  /* UN renglon por pan, con el total sumado (D-404): vale para Tahona y Zuaza */
+  const porPan = new Map();
   for(const e of lista){
-    /* un encargo puede llevar varios productos: una línea por producto */
     for(const p of productosDeE(e)){
-      /* la nota de CADA producto sí va (D-351) */
-      partes.push(cantidadTexto(p) + " " + p.nombre +
-        (p.nota ? " (" + p.nota + ")" : ""));
+      const n = String(p.nombre || "").trim();
+      if(!n) continue;
+      const c = Number(String(p.cantidad === null || p.cantidad === undefined ? "" : p.cantidad)
+        .replace(",", "."));
+      const x = porPan.get(n) || { cant: 0, notas: [] };
+      x.cant += Number.isFinite(c) ? c : 0;
+      const nota = String(p.nota || "").trim();
+      if(nota && x.notas.indexOf(nota) < 0) x.notas.push(nota);
+      porPan.set(n, x);
     }
-    /* la observación del encargo NO se manda */
+  }
+  for(const par of porPan){
+    const nombre = par[0], x = par[1];
+    partes.push(x.cant + " " + nombre +
+      (x.notas.length ? " (" + x.notas.join(", ") + ")" : ""));
   }
   partes.push("", "Mila esker,", "Malato");
   return partes.join(SALTO);
