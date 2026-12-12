@@ -6870,8 +6870,11 @@ function avisoExtras(sinTerminadas){
       `onclick="encargoHecho('${e.id}', ${hecho ? "true" : "false"})">` +
       `<span class="caja"></span><span class="extra-txt">` +
       (e.tipo === "llamada" ? "📞 " : "") + `${e.t}</span>${etiqueta}</div>` +
-      `<div class="casc-linea"><button class="btn-add-2" type="button" ` +
-      `onclick="abrirEdicion('${e.id}')">✎ modificar</button></div>` +
+      /* «modificar» es cosa de la Jefa: en tienda y coordinación no sale (D-405) */
+      (quien.puesto === "gerencia"
+        ? `<div class="casc-linea"><button class="btn-add-2" type="button" ` +
+          `onclick="abrirEdicion('${e.id}')">✎ modificar</button></div>`
+        : "") +
       lineaCascada("e_" + e.id, e.t) +
       (e.tipo === "llamada" && e.tel
         ? `<div class="extra-pasar"><a class="btn-llamar" href="tel:${e.tel}" ` +
