@@ -108,8 +108,8 @@ print('  tahona %d · zuaza %d · marcas %d' % tuple(
 PY
 
 echo "  instalando"
-install -m 644 /tmp/nucleo-nuevo.js "$D/netlify/functions/nucleo.js"
-install -m 644 /tmp/index-nuevo.html "$D/public/index.html"
+printf '%s\n' "$1" | sudo -S -p '' install -m 644 /tmp/nucleo-nuevo.js "$D/netlify/functions/nucleo.js"
+printf '%s\n' "$1" | sudo -S -p '' install -m 644 /tmp/index-nuevo.html "$D/public/index.html"
 
 echo "  reiniciando malato-gestion"
 sudo_arrancar "$1" || volver "$1"
