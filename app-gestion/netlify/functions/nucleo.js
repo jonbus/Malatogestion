@@ -1,0 +1,1199 @@
+/* =========================================================================
+   Tienda Malato · núcleo
+   La lógica de guardar las marcas y los fichajes, SIN depender de Netlify.
+   Se prueba en local y el adaptador (api.mjs) solo la enchufa.
+
+   El almacén tiene que ofrecer:
+     store.get(clave, { type: 'json' })  -> objeto o null
+     store.setJSON(clave, objeto)        -> nada
+
+   Forma de lo guardado:
+     {
+       version: 12,
+       marcas:  { "2026-10-22|md0.1": { q: "op1", h: "17:03" } },
+       fichajes: [ { q:"op1", p:"tienda", e:"16:58", s:null, dia:"2026-10-22" } ]
+     }
+
+   Las MARCAS son COMPARTIDAS por día: si una marca algo, las demás lo ven.
+   El FICHAJE es de cada persona.
+   ========================================================================= */
+'use strict';
+
+const CLAVE = 'estado';
+const DIAS_QUE_SE_GUARDAN = 30;
+
+/* ---------------------------------------------------------------- utilidades */
+function hoyISO(zona) {
+  /* La fecha del día en la zona de la tienda, no la del servidor. */
+  const f = new Date().toLocaleDateString('en-CA', { timeZone: zona || 'Europe/Madrid' });
+  return f; // en-CA da AAAA-MM-DD
+}
+
+function horaLocal(zona) {
+  return new Date().toLocaleTimeString('es-ES', {
+    timeZone: zona || 'Europe/Madrid', hour: '2-digit', minute: '2-digit'
+  });
+}
+
+function estadoVacio() {
+  return { version: 0, marcas: {}, fichajes: [], traslados: {}, notas: [],
+             encargos: [], recuentos: {}, tahona: {}, zuaza: {}, encargosFecha: [], cascadas: {}, nombres: [], proveedores: [], plantilla: {}, borrados: [], ventanas: {} };
+}
+
+/* ------------------------------------------------------------- las notas
+   Una nota del calendario:
+     { id, texto, fecha, tipo: 'general'|'personal', quien, para, hecha }
+   · fecha es el día en que se puso y NO cambia nunca.
+   · El ARRASTRE es VISUAL: no se copia nada de un día a otro. La pantalla
+     enseña las del día y las pendientes de días anteriores.
+   · Al tickear no se borran: cambia `hecha`.
+   · `quien` es la persona que la escribió (op1, co1, ge1), como en todo lo
+     demás; `para` es el PUESTO destinatario (tienda · coordinacion ·
+     gerencia), igual que el `p` de los encargos. */
+const PUESTOS_VALIDOS = ['tienda', 'coordinacion', 'gerencia'];
+/* una PERSONA concreta: op1, co2, ge1 (D-319) */
+const esPersona = (x) => /^(op|co|ge)\d+$/.test(String(x || ''));
+
+function puestoDeId(id) {
+  const s = String(id || '');
+  if (/^ge/.test(s)) return 'gerencia';
+  if (/^co/.test(s)) return 'coordinacion';
+  if (/^op/.test(s)) return 'tienda';
+  return '';
+}
+
+function idNota() {
+  return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+}
+
+/* Lee las notas guardadas: la LISTA de ahora o el objeto por día que se
+   guardaba antes (así las que ya hubiera no se pierden al cambiar). */
+function normalizaNotas(x) {
+  const salida = [];
+  const meter = (n, fecha) => {
+    if (!n || typeof n !== 'object') return;
+    const f = String(fecha || n.fecha || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(f)) return;
+    const texto = String(n.texto || n.t || '').trim().slice(0, 500);
+    if (!texto) return;
+    const tipo = (n.tipo || n.a) === 'personal' ? 'personal' : 'general';
+    let para = String(n.para || n.p || '').slice(0, 20);
+    if (!PUESTOS_VALIDOS.includes(para) && !esPersona(para)) para = tipo === 'personal'
+      ? puestoDeId(n.quien || n.q) : '';
+    salida.push({
+      id: String(n.id || idNota()).slice(0, 40),
+      texto: texto,
+      fecha: f,
+      tipo: tipo,
+      quien: String(n.quien || n.q || '').slice(0, 20),
+      para: para || null,
+      hecha: n.hecha === true,
+      hora: String(n.hora || n.h || '').slice(0, 5),
+      qHecha: n.qHecha ? String(n.qHecha).slice(0, 20) : undefined,
+      hHecha: n.hHecha ? String(n.hHecha).slice(0, 5) : undefined,
+      /* el DÍA en que se tickeó: lo pide el histórico (D-317) */
+      fHecha: /^\d{4}-\d{2}-\d{2}$/.test(String(n.fHecha || '')) ? String(n.fHecha) : undefined
+    });
+  };
+  if (Array.isArray(x)) {
+    for (const n of x) meter(n);
+  } else if (x && typeof x === 'object') {
+    for (const f of Object.keys(x)) {
+      for (const n of (Array.isArray(x[f]) ? x[f] : [])) meter(n, f);
+    }
+  }
+  return salida;
+}
+
+/* Se queda con los últimos N días y con los fichajes de esos días. */
+function podar(estado, zona) {
+  const limite = new Date();
+  limite.setDate(limite.getDate() - DIAS_QUE_SE_GUARDAN);
+  const desde = limite.toLocaleDateString('en-CA', { timeZone: zona || 'Europe/Madrid' });
+
+  const marcas = {};
+  for (const k of Object.keys(estado.marcas)) {
+    const dia = k.split('|')[0];
+    if (dia >= desde) marcas[k] = estado.marcas[k];
+  }
+  /* Los traslados se guardan por día de ORIGEN: cuando el origen es viejo,
+     el traslado ya no sirve para nada. */
+  const traslados = {};
+  for (const k of Object.keys(estado.traslados || {})) {
+    if (k.split('|')[0] >= desde) traslados[k] = estado.traslados[k];
+  }
+  /* Las notas son una LISTA. Las PENDIENTES no caducan nunca: se arrastran
+     para siempre, que es lo que pidió la propiedad. Solo se tiran las hechas
+     cuando ya tienen 60 días: a partir de ahí no le dicen nada a nadie. */
+  const limiteNotas = new Date();
+  limiteNotas.setDate(limiteNotas.getDate() - 60);
+  const desdeNotas = limiteNotas.toLocaleDateString('en-CA',
+    { timeZone: zona || 'Europe/Madrid' });
+  const notas = normalizaNotas(estado.notas).filter(n => !n.hecha || n.fecha >= desdeNotas);
+  /* Los encargos NO caducan mientras no se hagan: se quitan hasta que alguien
+     los cierre. Solo se tiran los ya hechos, pasados 60 días. */
+  const encargos = (estado.encargos || []).filter(e => {
+    if (!e.hecho) return true;
+    return String(e.diaHecho || e.dia || '') >= desdeNotas;
+  });
+  /* Los recuentos del lunes se guardan mucho más tiempo: son el histórico
+     con el que se hacen los pedidos. */
+  const limiteRec = new Date();
+  limiteRec.setDate(limiteRec.getDate() - 400);
+  const desdeRec = limiteRec.toLocaleDateString('en-CA',
+    { timeZone: zona || 'Europe/Madrid' });
+  const recuentos = {};
+  for (const f of Object.keys(estado.recuentos || {})) {
+    if (f >= desdeRec) recuentos[f] = estado.recuentos[f];
+  }
+  /* el pan de la tahona: se guarda dos años, para poder cotejar facturas */
+  const tahona = {};
+  for (const f of Object.keys(estado.tahona || {})) {
+    if (f >= desdeRec) tahona[f] = estado.tahona[f];
+  }
+  /* el pan de Zuaza, igual: se guarda para poder cuadrar las facturas */
+  const zuaza = {};
+  for (const f of Object.keys(estado.zuaza || {})) {
+    if (f >= desdeRec) zuaza[f] = estado.zuaza[f];
+  }
+  return {
+    version: estado.version,
+    marcas: marcas,
+    recuentos: recuentos,
+    tahona: tahona,
+    zuaza: zuaza,
+    /* los encargos no caducan: se quedan hasta que se reciben */
+    cascadas: estado.cascadas || {},
+    /* los proveedores no caducan: son una agenda */
+    proveedores: estado.proveedores || [],
+    plantilla: estado.plantilla || {},
+    nombres: estado.nombres || [],
+    /* las ventanas del mes: se guardan 400 días, para saber cuándo se hizo cada una */
+    ventanas: (() => {
+      const out = {};
+      const v = estado.ventanas || {};
+      for (const k of Object.keys(v)) {
+        const dia = String((v[k] || {}).dia || '').slice(0, 10);
+        if (!dia || dia >= desdeRec) out[k] = v[k];
+      }
+      return out;
+    })(),
+    /* la papelera de encargos: se guarda 60 días, del más reciente al más viejo */
+    borrados: (estado.borrados || []).filter(x =>
+      String(x.borradoEl || '').slice(0, 10) >= desdeNotas).slice(0, 60),
+    encargosFecha: (estado.encargosFecha || []).filter(x => {
+      const fin = x.hasta || x.desde || '';
+      return fin >= desdeNotas || !x.recibido;
+    }),
+    traslados: traslados,
+    notas: notas,
+    encargos: encargos,
+    fichajes: (estado.fichajes || []).filter(f => String(f.dia || '') >= desde)
+  };
+}
+
+/* Los campos de un encargo, limpios. Sirve para crearlo y para modificarlo:
+   así lo que se puede guardar es lo mismo por los dos caminos. */
+function camposEncargo(c) {
+  const que = String(c.que || '').trim().slice(0, 200);
+  if (!que) return { error: 'falta qué es' };
+  const tipo = ['dia', 'rango', 'semana'].includes(c.tipo) ? c.tipo : 'dia';
+  const desde = String(c.desde || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(desde)) return { error: 'fecha no válida' };
+  let hasta = String(c.hasta || desde);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(hasta) || hasta < desde) hasta = desde;
+  if (tipo === 'dia') hasta = desde;
+  const dias = Array.isArray(c.dias)
+    ? c.dias.map(Number).filter(n => n >= 0 && n <= 6) : [];
+  if (tipo === 'semana' && !dias.length) return { error: 'elige al menos un día' };
+  const antelacion = Number.isFinite(Number(c.antelacion))
+    ? Math.max(0, Math.min(60, Number(c.antelacion))) : 0;
+  /* Un encargo puede llevar VARIOS productos: [{nombre, cantidad, nota}].
+     El de antes (uno solo) se sigue aceptando: producto + cantidad. */
+  let productos = [];
+  if (Array.isArray(c.productos)) {
+    productos = c.productos
+      .filter(x => x && String(x.nombre || '').trim())
+      .slice(0, 20)
+      .map(x => {
+        const nombre = String(x.nombre).trim().slice(0, 60);
+        const n = Number(x.cantidad);
+        const nota = String(x.nota || '').trim().slice(0, 200);
+        return { nombre: nombre,
+                 cantidad: Number.isFinite(n) ? Math.max(0, Math.min(9999, n)) : null,
+                 nota: nota || undefined };
+      });
+  }
+  const primero = productos[0] || null;
+  return { campos: {
+    que: que,
+    producto: primero ? primero.nombre
+      : (c.producto ? String(c.producto).slice(0, 40) : undefined),
+    cantidad: primero ? (primero.cantidad === null ? undefined : primero.cantidad)
+      : (Number.isFinite(Number(c.cantidad)) ? Number(c.cantidad) : undefined),
+    productos: productos.length ? productos : undefined,
+    nota: c.nota ? String(c.nota).slice(0, 300) : undefined,
+    cliente: String(c.cliente || '').trim().slice(0, 60),
+    tipo: tipo, desde: desde, hasta: hasta, dias: dias,
+    antelacion: antelacion,
+    quienPide: String(c.quienPide || 'coordinacion').slice(0, 20),
+    quienRecibe: String(c.quienRecibe || 'coordinacion').slice(0, 20)
+  }};
+}
+
+/* ------------------------------------------------------------------ manejador */
+function crearManejador(opciones) {
+  const store = opciones.store;
+  const zona = opciones.zona || 'Europe/Madrid';
+  const quien = opciones.quien || '';        /* qué número ha entrado, si se sabe */
+
+  async function leer() {
+    const guardado = await store.get(CLAVE, { type: 'json' });
+    if (!guardado || typeof guardado !== 'object') return estadoVacio();
+    return {
+      version: Number(guardado.version) || 0,
+      marcas: guardado.marcas && typeof guardado.marcas === 'object' ? guardado.marcas : {},
+      traslados: guardado.traslados && typeof guardado.traslados === 'object'
+        ? guardado.traslados : {},
+      notas: normalizaNotas(guardado.notas),
+      encargos: Array.isArray(guardado.encargos) ? guardado.encargos : [],
+      fichajes: Array.isArray(guardado.fichajes) ? guardado.fichajes : [],
+      /* se guardaba, pero aquí se olvidaba: se escribía y no se leía nunca */
+      recuentos: guardado.recuentos && typeof guardado.recuentos === 'object'
+        ? guardado.recuentos : {},
+      tahona: guardado.tahona && typeof guardado.tahona === 'object'
+        ? guardado.tahona : {},
+      zuaza: guardado.zuaza && typeof guardado.zuaza === 'object'
+        ? guardado.zuaza : {},
+      encargosFecha: Array.isArray(guardado.encargosFecha) ? guardado.encargosFecha : [],
+      /* las cuatro ventanas del mes: cuándo se tickearon (D-359) */
+      ventanas: guardado.ventanas && typeof guardado.ventanas === 'object'
+        ? guardado.ventanas : {},
+      /* la papelera: los encargos borrados, del más reciente al más viejo */
+      borrados: Array.isArray(guardado.borrados) ? guardado.borrados : [],
+      cascadas: guardado.cascadas && typeof guardado.cascadas === 'object'
+        ? guardado.cascadas : {},
+      /* la memoria de los nombres: no caduca nunca */
+      nombres: Array.isArray(guardado.nombres) ? guardado.nombres : [],
+      proveedores: Array.isArray(guardado.proveedores) ? guardado.proveedores : [],
+      plantilla: guardado.plantilla && typeof guardado.plantilla === 'object'
+        ? guardado.plantilla : {}
+    };
+  }
+
+  async function escribir(estado) {
+    estado.version = (Number(estado.version) || 0) + 1;
+    await store.setJSON(CLAVE, estado);
+    return estado;
+  }
+
+  /* Acepta una lista de cambios y los aplica sobre lo que haya guardado.
+     Nunca escribe el estado entero que manda el cliente: eso pisaría lo que
+     hayan hecho las demás mientras tanto. */
+  function aplicar(estado, cambios, marca, hora) {
+    let n = 0;
+    for (const clave of Object.keys(cambios || {})) {
+      if (!/^\d{4}-\d{2}-\d{2}\|/.test(clave)) continue;   /* tiene que llevar fecha */
+      const valor = cambios[clave];
+      if (valor) {
+        estado.marcas[clave] = { q: marca, h: hora };
+        n++;
+      } else {
+        if (estado.marcas[clave]) { delete estado.marcas[clave]; n++; }
+      }
+    }
+    return n;
+  }
+
+  return async function manejar(peticion) {
+    const metodo = String(peticion.metodo || 'GET').toUpperCase();
+    const ruta = String(peticion.ruta || '/');
+    let cuerpo = null;
+    try { cuerpo = peticion.cuerpo ? JSON.parse(peticion.cuerpo) : null; } catch (e) { cuerpo = null; }
+
+    const marca = (cuerpo && String(cuerpo.quien || '').slice(0, 20)) || quien;
+    const hora = horaLocal(zona);
+    const dia = hoyISO(zona);
+
+    /* -------- estado */
+    if (ruta.endsWith('/estado') && metodo === 'GET') {
+      const estado = podar(await leer(), zona);
+      return { status: 200, body: {
+        ok: true, dia: dia, version: estado.version,
+        marcas: estado.marcas, traslados: estado.traslados,
+        notas: estado.notas, fichajes: estado.fichajes,
+        encargos: estado.encargos, recuentos: estado.recuentos,
+        tahona: estado.tahona, zuaza: estado.zuaza,
+        encargosFecha: estado.encargosFecha,
+        borrados: estado.borrados, ventanas: estado.ventanas,
+        cascadas: estado.cascadas, nombres: estado.nombres,
+        proveedores: estado.proveedores, plantilla: estado.plantilla
+      }};
+    }
+
+    /* -------- encargos: tareas que alguien manda a otro puesto */
+    if (ruta.endsWith('/encargo') && metodo === 'POST') {
+      const c = cuerpo || {};
+      const texto = String(c.t || '').trim().slice(0, 300);
+      const puesto = String(c.p || '').slice(0, 20);
+      const clave = c.clave ? String(c.clave).slice(0, 60) : '';
+      if (!texto || !puesto) {
+        return { status: 400, body: { ok: false, error: 'falta el texto o el puesto' } };
+      }
+      const estado = await leer();
+      /* si lleva clave y ya existe sin hacer, no se duplica */
+      if (clave && estado.encargos.some(e => e.clave === clave && !e.hecho)) {
+        return { status: 200, body: { ok: true, yaEstaba: true, encargos: estado.encargos } };
+      }
+      /* la memoria de los nombres: solo el texto, sin fechas ni cantidades, y no caduca */
+      estado.nombres = estado.nombres || [];
+      if (!estado.nombres.includes(texto)) {
+        estado.nombres.push(texto);
+        if (estado.nombres.length > 500) estado.nombres.shift();
+      }
+      estado.encargos.push({
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        t: texto, p: puesto, q: marca,
+        /* el pedido de Zuaza: el producto del desplegable y la cantidad.
+           Si no vienen, no se guardan (undefined no se escribe en el JSON). */
+        producto: c.producto ? String(c.producto).slice(0, 40) : undefined,
+        cantidad: Number.isFinite(Number(c.cantidad)) ? Number(c.cantidad) : undefined,
+        /* la observación: texto libre, lo que haga falta escribir */
+        nota: c.nota ? String(c.nota).slice(0, 300) : undefined,
+        f: /^\d{4}-\d{2}-\d{2}$/.test(String(c.f || '')) ? String(c.f) : null,
+        diario: c.diario === true,
+        turno: ['manana','tarde'].includes(c.turno) ? c.turno : null,
+        /* extra = cuando se pueda · urgente = hoy y ya */
+        /* extra = cuando se pueda · urgente = hoy y ya ·
+           arreglar = algo que hay que reparar (lo apunta cualquiera, no caduca) */
+        tipo: ['urgente', 'arreglar', 'llamada'].includes(c.tipo) ? c.tipo : 'extra',
+        /* una llamada puede ser urgente, sin dejar de ser llamada */
+        urgente: c.urgente === true,
+        /* si es una llamada: a qué número y por qué */
+        tel: c.tel ? String(c.tel).replace(/[^0-9]/g, '').slice(0, 15) : null,
+        motivo: c.motivo ? String(c.motivo).slice(0, 200) : null,
+        /* la respuesta de la llamada, si se apunta al meterla (D-340) */
+        respuesta: c.respuesta ? String(c.respuesta).slice(0, 400) : undefined,
+        antesDe: c.antesDe ? String(c.antesDe).slice(0, 5) : null,
+        opciones: Array.isArray(c.opciones) ? c.opciones.slice(0, 40).map(String) : null,
+        /* los sub-pasos: sin esto, un encargo con pasos los perdía */
+        partes: Array.isArray(c.partes) ? c.partes.slice(0, 20).map(String) : null,
+        que: c.que ? String(c.que).slice(0, 60) : null,
+        clave: clave || null,
+        /* lo que hay que crear cuando este se haga (la cascada) */
+        cascada: Array.isArray(c.cascada) ? c.cascada.slice(0, 10) : null,
+        h: hora, hecho: false
+      });
+      /* si la llamada es a alguien de fuera de la agenda, se guarda para la próxima (D-341) */
+      if (c.tipo === 'llamada' && c.contactoNuevo === true) {
+        const nombre = String(c.nombreContacto || '').trim().slice(0, 80);
+        const tel = String(c.tel || '').replace(/[^0-9]/g, '').slice(0, 15);
+        if (nombre) {
+          estado.proveedores = Array.isArray(estado.proveedores) ? estado.proveedores : [];
+          let prov = estado.proveedores.find(p =>
+            String(p.n || '').toUpperCase() === nombre.toUpperCase());
+          if (!prov) {
+            prov = { n: nombre, cs: [] };
+            estado.proveedores.push(prov);
+            estado.proveedores.sort((x, y) => String(x.n || '')
+              .localeCompare(String(y.n || ''), 'es'));
+          }
+          prov.cs = Array.isArray(prov.cs) ? prov.cs : [];
+          if (tel && !prov.cs.some(x => String(x.t || '') === tel)) {
+            prov.cs.push({ p: '', t: tel });
+          }
+        }
+      }
+      const podado = podar(estado, zona);
+      await escribir(podado);
+      return { status: 200, body: { ok: true, version: podado.version,
+                                    encargos: podado.encargos } };
+    }
+
+    /* -------- un encargo hecho (y por tanto desaparece de la lista) */
+    if (ruta.endsWith('/encargo-hecho') && metodo === 'POST') {
+      if (!cuerpo || !cuerpo.id) {
+        return { status: 400, body: { ok: false, error: 'falta el id' } };
+      }
+      const estado = await leer();
+      const e = estado.encargos.find(x => x.id === String(cuerpo.id));
+      if (!e) return { status: 404, body: { ok: false, error: 'no existe ese encargo' } };
+      /* se puede marcar y DESMARCAR: si alguien le dio sin querer, se deshace */
+      if (cuerpo.deshacer) {
+        e.hecho = false;
+        delete e.qHecho; delete e.hHecho; delete e.diaHecho;
+      } else {
+        e.hecho = true; e.qHecho = marca; e.hHecho = hora; e.diaHecho = hoyISO(zona);
+      }
+      if (cuerpo.que) e.que = String(cuerpo.que).slice(0, 60);
+
+      /* LA CASCADA, AQUÍ MISMO: la lanza el servidor, no la pantalla.
+         Así da igual quién la tache y desde dónde. */
+      if (e.hecho) {
+        const claveCasc = String(e.t || '')
+          .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+          .replace(/\s+/g, ' ').trim().slice(0, 120);
+        const hijos = (estado.cascadas && estado.cascadas[claveCasc]) || [];
+        const hoyC = hoyISO(zona);
+        for (const h of hijos) {
+          const clave = 'cascada:' + claveCasc + ':' +
+            String(h.que || '').toLowerCase().trim() + ':' + hoyC;
+          if ((estado.encargos || []).some(x => x.clave === clave && !x.hecho)) continue;
+          estado.encargos.push({
+            id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+            t: String(h.que || '').slice(0, 300),
+            p: ['tienda', 'coordinacion', 'gerencia'].includes(h.p) ? h.p : 'tienda',
+            f: hoyC, turno: h.turno || null, diario: false, tipo: 'extra',
+            clave: clave, deCascada: claveCasc, q: marca, h: hora, hecho: false
+          });
+        }
+      }
+
+      /* LA CASCADA: al terminar este, nacen los siguientes.
+         Y no nacen antes: hasta que este no se hace, los otros NO EXISTEN. */
+      let nacidos = 0;
+      for (const hijo of (e.cascada || [])) {
+        if (!hijo || !hijo.t || !hijo.p) continue;
+        const k = hijo.clave ? String(hijo.clave).slice(0, 60) : '';
+        if (k && estado.encargos.some(x => x.clave === k && !x.hecho)) continue;  // ya está
+        estado.encargos.push({
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + nacidos,
+          t: String(hijo.t).slice(0, 300),
+          p: String(hijo.p).slice(0, 20),
+          q: e.q,                       /* la pone quien la mandó */
+          f: /^\d{4}-\d{2}-\d{2}$/.test(String(hijo.f || '')) ? String(hijo.f) : null,
+          diario: hijo.diario === true,
+          partes: Array.isArray(hijo.partes) ? hijo.partes.slice(0, 20).map(String) : null,
+          clave: k || null,
+          vieneDe: e.id,
+          h: hora, hecho: false
+        });
+        nacidos++;
+      }
+
+      const podado = podar(estado, zona);
+      await escribir(podado);
+      return { status: 200, body: { ok: true, version: podado.version,
+                                    nacidos: nacidos, encargos: podado.encargos } };
+    }
+
+    /* -------- borrar un encargo (solo lo hace la gerencia) */
+    if (ruta.endsWith('/encargo-borrar') && metodo === 'POST') {
+      if (!cuerpo || !cuerpo.id) {
+        return { status: 400, body: { ok: false, error: 'falta el id' } };
+      }
+      const estado = await leer();
+      const antes = estado.encargos.length;
+      estado.encargos = estado.encargos.filter(x => x.id !== String(cuerpo.id));
+      const n = antes - estado.encargos.length;
+      if (n) await escribir(podar(estado, zona));
+      return { status: 200, body: { ok: true, borrados: n,
+                                    encargos: podar(estado, zona).encargos } };
+    }
+
+    /* -------- el recuento del lunes: lo que sobró del asador el fin de semana.
+       Es el stock inicial antes de hacer los pedidos. */
+    if (ruta.endsWith('/recuento') && metodo === 'POST') {
+      if (!cuerpo) return { status: 400, body: { ok: false, error: 'faltan los datos' } };
+      const fecha = String(cuerpo.fecha || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+        return { status: 400, body: { ok: false, error: 'fecha no válida' } };
+      }
+      if (!marca) return { status: 400, body: { ok: false, error: 'falta quién lo apunta' } };
+      const v = cuerpo.valores || {};
+      const num = (x) => {
+        const n = Number(x);
+        return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : 0;
+      };
+      const estado = await leer();
+      if (!estado.recuentos) estado.recuentos = {};
+      const antes = estado.recuentos[fecha] || {};
+      estado.recuentos[fecha] = {
+        pollos: num(v.pollos), codillos: num(v.codillos),
+        patatas: num(v.patatas), bravas: num(v.bravas),
+        q: marca, h: hora,
+        /* si lo cambia coordinación, se entiende aprobado */
+        aprobado: marca.startsWith('co') ? true : false,
+        qAprueba: marca.startsWith('co') ? marca : null
+      };
+      const podado = podar(estado, zona);
+      await escribir(podado);
+      return { status: 200, body: { ok: true, version: podado.version,
+                                    recuentos: podado.recuentos } };
+    }
+
+    /* -------- sugerencias: lo que ya se ha escrito alguna vez */
+    if (ruta.endsWith('/sugerencias') && metodo === 'POST') {
+      const busca = String((cuerpo && cuerpo.q) || '')
+        .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+      const estado = await leer();
+      const todos = estado.nombres || [];
+      let salida;
+      if (!busca) {
+        salida = todos.slice(-12).reverse();
+      } else {
+        salida = todos
+          .filter(n => n.toLowerCase().normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '').includes(busca))
+          .slice(-12);
+      }
+      return { status: 200, body: { ok: true, sugerencias: salida } };
+    }
+
+    /* -------- las cascadas: una tarea que, al hacerse, hace nacer la siguiente */
+    const limpiaTarea = (x) => String(x || '')
+      .toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/\s+/g, ' ').trim().slice(0, 120);
+
+    /* solo coordinación y la Jefa montan cascadas */
+    const puedeCascada = (quien) => /^(co|ge)/.test(String(quien || ''));
+
+    if (ruta.endsWith('/cascada') && metodo === 'POST') {
+      if (!cuerpo || !puedeCascada(cuerpo.quien)) {
+        return { status: 403, body: { ok: false, error: 'solo coordinación y la Jefa' } };
+      }
+      const tarea = limpiaTarea(cuerpo.tarea);
+      if (!tarea) return { status: 400, body: { ok: false, error: 'falta la tarea' } };
+      const hijos = (Array.isArray(cuerpo.hijos) ? cuerpo.hijos : [])
+        .map(h => ({
+          que: String((h && h.que) || '').trim().slice(0, 200),
+          p: ['tienda', 'coordinacion', 'gerencia'].includes(h && h.p) ? h.p : 'tienda',
+          turno: ['manana', 'tarde'].includes(h && h.turno) ? h.turno : null,
+          cuando: Number.isFinite(Number(h && h.cuando)) ? Math.max(0, Math.min(30, Number(h.cuando))) : 0
+        }))
+        .filter(h => h.que);
+      const estado = await leer();
+      if (!estado.cascadas) estado.cascadas = {};
+      if (!hijos.length) delete estado.cascadas[tarea];
+      else estado.cascadas[tarea] = hijos;
+      const podado = podar(estado, zona);
+      await escribir(podado);
+      return { status: 200, body: { ok: true, cascadas: podado.cascadas } };
+    }
+
+    /* lanzar la cascada: se llama al terminar una tarea */
+    if (ruta.endsWith('/cascada-lanzar') && metodo === 'POST') {
+      const tarea = limpiaTarea(cuerpo && cuerpo.tarea);
+      const fecha = String((cuerpo && cuerpo.fecha) || '');
+      if (!tarea || !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+        return { status: 400, body: { ok: false, error: 'faltan datos' } };
+      }
+      const estado = await leer();
+      const hijos = (estado.cascadas && estado.cascadas[tarea]) || [];
+      if (!hijos.length) return { status: 200, body: { ok: true, nacidos: [] } };
+
+      const hoy = hoyISO(zona);
+      const creados = [];
+      for (const h of hijos) {
+        /* la fecha del hijo: nunca en el pasado */
+        let f = fecha;
+        if (h.cuando > 0) {
+          const d = new Date(fecha + 'T12:00:00Z');
+          d.setUTCDate(d.getUTCDate() + h.cuando);
+          f = d.toISOString().slice(0, 10);
+        }
+        if (f < hoy) f = hoy;
+        /* si ya está puesto para ese día, no se duplica */
+        const clave = 'cascada:' + tarea + ':' + limpiaTarea(h.que) + ':' + f;
+        const ya = (estado.encargos || []).some(x =>
+          x.clave === clave && !x.hecho);
+        if (ya) continue;
+        const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        estado.encargos.push({
+          id: id, t: h.que, p: h.p, f: f, turno: h.turno,
+          diario: false, tipo: 'extra', clave: clave,
+          deCascada: tarea, q: marca, h: hora, hecho: false
+        });
+        creados.push({ id: id, t: h.que, p: h.p, f: f, turno: h.turno });
+      }
+      const podado = podar(estado, zona);
+      await escribir(podado);
+      return { status: 200, body: { ok: true, nacidos: creados, encargos: podado.encargos } };
+    }
+
+    /* -------- encargos: lo que hay que tener un día y hay que pedir antes */
+    if (ruta.endsWith('/encargo-fecha') && metodo === 'POST') {
+      const c = cuerpo || {};
+      const f = camposEncargo(c);
+      if (f.error) return { status: 400, body: { ok: false, error: f.error } };
+      const estado = await leer();
+      if (!estado.encargosFecha) estado.encargosFecha = [];
+      const e = Object.assign({
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        q: marca, h: hora,
+        pedidos: {},      /* por fecha de entrega: true cuando se pidió */
+        recibidos: {},    /* por fecha de entrega: true cuando llegó */
+        entregados: {}    /* por fecha de entrega: true cuando se lo llevaron */
+      }, f.campos);
+      estado.encargosFecha.push(e);
+      const podado = podar(estado, zona);
+      await escribir(podado);
+      return { status: 200, body: { ok: true, version: podado.version,
+                                    encargo: e, encargosFecha: podado.encargosFecha } };
+    }
+
+    /* -------- modificar un encargo: lo mismo, sobre el que ya está.
+       No toca lo apuntado (pedido, recibido, entregado). */
+    if (ruta.endsWith('/encargo-fecha-editar') && metodo === 'POST') {
+      const c = cuerpo || {};
+      const id = String(c.id || '');
+      if (!id) return { status: 400, body: { ok: false, error: 'falta el id' } };
+      const f = camposEncargo(c);
+      if (f.error) return { status: 400, body: { ok: false, error: f.error } };
+      const estado = await leer();
+      const e = (estado.encargosFecha || []).find(x => String(x.id) === id);
+      if (!e) return { status: 404, body: { ok: false, error: 'no existe ese encargo' } };
+      Object.assign(e, f.campos);
+      e.qEdit = marca || null;
+      e.hEdit = hora;
+      const podado = podar(estado, zona);
+      await escribir(podado);
+      return { status: 200, body: { ok: true, version: podado.version,
+                                    encargo: e, encargosFecha: podado.encargosFecha } };
+    }
+
+    /* -------- marcar un encargo: pedido, recibido o entregado, en una fecha */
+    if (ruta.endsWith('/encargo-fecha-hecho') && metodo === 'POST') {
+      const c = cuerpo || {};
+      const fecha = String(c.fecha || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+        return { status: 400, body: { ok: false, error: 'fecha no válida' } };
+      }
+      const CUALES = { pedido: 'pedidos', recibido: 'recibidos', entregado: 'entregados' };
+      const cual = CUALES[String(c.cual || '')] || 'pedidos';
+      const estado = await leer();
+      const e = (estado.encargosFecha || []).find(x => String(x.id) === String(c.id));
+      if (!e) return { status: 404, body: { ok: false, error: 'no existe ese encargo' } };
+      if (!e[cual]) e[cual] = {};
+      if (c.valor === false) delete e[cual][fecha];
+      else e[cual][fecha] = marca || true;
+      const podado = podar(estado, zona);
+      await escribir(podado);
+      return { status: 200, body: { ok: true, cual: cual,
+                                    encargosFecha: podado.encargosFecha } };
+    }
+
+    /* -------- borrar un encargo */
+    if (ruta.endsWith('/encargo-fecha-borrar') && metodo === 'POST') {
+      const estado = await leer();
+      const idBorrar = String((cuerpo && cuerpo.id) || '');
+      const antes = (estado.encargosFecha || []).length;
+      /* la PAPELERA (D-333): se guarda una copia antes de quitarlo, para
+         poder recuperarlo si alguien lo borra sin querer. */
+      const quitado = (estado.encargosFecha || []).find(x => String(x.id) === idBorrar);
+      estado.encargosFecha = (estado.encargosFecha || [])
+        .filter(x => String(x.id) !== idBorrar);
+      if (estado.encargosFecha.length === antes) {
+        return { status: 404, body: { ok: false, error: 'no existe ese encargo' } };
+      }
+      if (quitado) {
+        if (!Array.isArray(estado.borrados)) estado.borrados = [];
+        estado.borrados.unshift(Object.assign({}, quitado, {
+          borradoPor: marca || null,
+          borradoEl: dia + ' ' + hora
+        }));
+        estado.borrados = estado.borrados.slice(0, 60);
+      }
+      const podado = podar(estado, zona);
+      await escribir(podado);
+      return { status: 200, body: { ok: true,
+                                    encargosFecha: podado.encargosFecha,
+                                    borrados: podado.borrados } };
+    }
+
+    /* -------- sacar un encargo de la papelera (D-333) */
+    if (ruta.endsWith('/encargo-fecha-recuperar') && metodo === 'POST') {
+      const id = String((cuerpo && cuerpo.id) || '');
+      if (!id) return { status: 400, body: { ok: false, error: 'falta el id' } };
+      const estado = await leer();
+      if (!Array.isArray(estado.borrados)) estado.borrados = [];
+      const i = estado.borrados.findIndex(x => String(x.id) === id);
+      if (i < 0) return { status: 404, body: { ok: false, error: 'no está en la papelera' } };
+      const copia = estado.borrados.splice(i, 1)[0];
+      const vuelta = Object.assign({}, copia);
+      delete vuelta.borradoPor;
+      delete vuelta.borradoEl;
+      if (!Array.isArray(estado.encargosFecha)) estado.encargosFecha = [];
+      estado.encargosFecha.push(vuelta);
+      const podado = podar(estado, zona);
+      await escribir(podado);
+      return { status: 200, body: { ok: true, encargo: vuelta,
+                                    encargosFecha: podado.encargosFecha,
+                                    borrados: podado.borrados } };
+    }
+
+    /* -------- añadir un contacto a la agenda de llamadas (D-385) */
+    if (ruta.endsWith('/contacto') && metodo === 'POST') {
+      const c = cuerpo || {};
+      const nombre = String(c.nombre || '').trim().slice(0, 80);
+      const persona = String(c.persona || '').trim().slice(0, 60);
+      const tel = String(c.telefono || '').replace(/[^0-9]/g, '').slice(0, 15);
+      if (!nombre) {
+        return { status: 400, body: { ok: false, error: 'falta el nombre' } };
+      }
+      const estado = await leer();
+      estado.proveedores = Array.isArray(estado.proveedores) ? estado.proveedores : [];
+      let prov = estado.proveedores.find(p =>
+        String(p.n || '').toUpperCase() === nombre.toUpperCase());
+      if (!prov) {
+        prov = { n: nombre, cs: [] };
+        estado.proveedores.push(prov);
+        estado.proveedores.sort((x, y) => String(x.n || '')
+          .localeCompare(String(y.n || ''), 'es'));
+      }
+      prov.cs = Array.isArray(prov.cs) ? prov.cs : [];
+      if (tel) {
+        const ya = prov.cs.find(x => String(x.t || '') === tel);
+        if (ya) { if (persona) ya.p = persona; }
+        else prov.cs.push({ p: persona, t: tel });
+      }
+      const podado = podar(estado, zona);
+      await escribir(podado);
+      return { status: 200, body: { ok: true, proveedores: podado.proveedores } };
+    }
+
+    /* -------- las cuatro ventanas del mes: tickearlas (D-359) */
+    if (ruta.endsWith('/ventana') && metodo === 'POST') {
+      const c = cuerpo || {};
+      const clave = String(c.clave || '').slice(0, 40);
+      if (!/^\d{4}-\d{2}\|[a-z]+$/.test(clave)) {
+        return { status: 400, body: { ok: false, error: 'clave no válida' } };
+      }
+      const estado = await leer();
+      if (!estado.ventanas || typeof estado.ventanas !== 'object') estado.ventanas = {};
+      if (c.deshacer === true) {
+        delete estado.ventanas[clave];
+      } else {
+        const hasta = String(c.hasta || '');
+        estado.ventanas[clave] = {
+          q: marca || null,
+          h: hora,
+          dia: dia + ' ' + hora,
+          hasta: /^\d{4}-\d{2}-\d{2}$/.test(hasta) ? hasta : null
+        };
+      }
+      const podado = podar(estado, zona);
+      await escribir(podado);
+      return { status: 200, body: { ok: true, ventanas: podado.ventanas } };
+    }
+
+    /* -------- el visto bueno de coordinación al recuento del lunes */
+    if (ruta.endsWith('/recuento-aprobar') && metodo === 'POST') {
+      const fecha = String((cuerpo && cuerpo.fecha) || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+        return { status: 400, body: { ok: false, error: 'fecha no válida' } };
+      }
+      if (!marca) return { status: 400, body: { ok: false, error: 'falta quién' } };
+      const estado = await leer();
+      const r = estado.recuentos && estado.recuentos[fecha];
+      if (!r) return { status: 404, body: { ok: false, error: 'no hay recuento ese día' } };
+      r.aprobado = true;
+      r.qAprueba = marca;
+      r.hAprueba = hora;
+      const podado = podar(estado, zona);
+      await escribir(podado);
+      return { status: 200, body: { ok: true, recuentos: podado.recuentos } };
+    }
+
+    /* -------- borrar un recuento (para las pruebas y para deshacer un error) */
+    if (ruta.endsWith('/recuento-borrar') && metodo === 'POST') {
+      const fecha = String((cuerpo && cuerpo.fecha) || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+        return { status: 400, body: { ok: false, error: 'fecha no válida' } };
+      }
+      const estado = await leer();
+      if (estado.recuentos && estado.recuentos[fecha]) {
+        delete estado.recuentos[fecha];
+        const podado = podar(estado, zona);
+        await escribir(podado);
+        return { status: 200, body: { ok: true, recuentos: podado.recuentos } };
+      }
+      return { status: 200, body: { ok: true, recuentos: estado.recuentos || {} } };
+    }
+
+    /* -------- borrar el pan de un día */
+    if (ruta.endsWith('/tahona-borrar') && metodo === 'POST') {
+      const fecha = String((cuerpo && cuerpo.fecha) || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+        return { status: 400, body: { ok: false, error: 'fecha no válida' } };
+      }
+      const estado = await leer();
+      if (estado.tahona && estado.tahona[fecha]) {
+        delete estado.tahona[fecha];
+        const podado = podar(estado, zona);
+        await escribir(podado);
+        return { status: 200, body: { ok: true, tahona: podado.tahona } };
+      }
+      return { status: 200, body: { ok: true, tahona: estado.tahona || {} } };
+    }
+
+    /* -------- el pan de la tahona: entrada por la mañana, devolución por la noche */
+    if (ruta.endsWith('/tahona') && metodo === 'POST') {
+      if (!cuerpo) return { status: 400, body: { ok: false, error: 'faltan los datos' } };
+      const fecha = String(cuerpo.fecha || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+        return { status: 400, body: { ok: false, error: 'fecha no válida' } };
+      }
+      if (!marca) return { status: 400, body: { ok: false, error: 'falta quién lo apunta' } };
+      const cual = cuerpo.cual === 'devolucion' ? 'devolucion' : 'entrada';
+      const PANES = ['txapata', 'txapatita', 'barra', 'cuarto', 'txoripan'];
+      const v = cuerpo.valores || {};
+      const num = (x) => {
+        if (x === '' || x === null || x === undefined) return null;
+        const n = Number(x);
+        return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null;
+      };
+      const limpio = {};
+      for (const pan of PANES) limpio[pan] = num(v[pan]);
+      const estado = await leer();
+      if (!estado.tahona) estado.tahona = {};
+      const dia = estado.tahona[fecha] || {};
+      dia[cual] = limpio;
+      dia.q = marca; dia.h = hora;
+      estado.tahona[fecha] = dia;
+      const podado = podar(estado, zona);
+      await escribir(podado);
+      return { status: 200, body: { ok: true, version: podado.version,
+                                    tahona: podado.tahona } };
+    }
+
+    /* -------- borrar el pan de Zuaza de un día */
+    if (ruta.endsWith('/zuaza-borrar') && metodo === 'POST') {
+      const fecha = String((cuerpo && cuerpo.fecha) || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+        return { status: 400, body: { ok: false, error: 'fecha no válida' } };
+      }
+      const estado = await leer();
+      if (estado.zuaza && estado.zuaza[fecha]) {
+        delete estado.zuaza[fecha];
+        const podado = podar(estado, zona);
+        await escribir(podado);
+        return { status: 200, body: { ok: true, zuaza: podado.zuaza } };
+      }
+      return { status: 200, body: { ok: true, zuaza: estado.zuaza || {} } };
+    }
+
+    /* -------- el pan de Zuaza: PRIMERO la devolución, después la entrada */
+    if (ruta.endsWith('/zuaza') && metodo === 'POST') {
+      if (!cuerpo) return { status: 400, body: { ok: false, error: 'faltan los datos' } };
+      const fecha = String(cuerpo.fecha || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+        return { status: 400, body: { ok: false, error: 'fecha no válida' } };
+      }
+      if (!marca) return { status: 400, body: { ok: false, error: 'falta quién lo apunta' } };
+      const cual = (cuerpo.cual === 'entrada' || cuerpo.cual === 'pedido')
+        ? cuerpo.cual : 'devolucion';
+      const PANES = ['casero', 'barra_casera', 'molde', 'integral',
+                     'cereales', 'maiz', 'pasas_nueces', 'txoripan'];
+      const v = cuerpo.valores || {};
+      const num = (x) => {
+        if (x === '' || x === null || x === undefined) return null;
+        const n = Number(x);
+        return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null;
+      };
+      const limpio = {};
+      for (const pan of PANES) limpio[pan] = num(v[pan]);
+      const estado = await leer();
+      if (!estado.zuaza) estado.zuaza = {};
+      const dia = estado.zuaza[fecha] || {};
+      dia[cual] = limpio;
+      dia.q = marca; dia.h = hora;
+      estado.zuaza[fecha] = dia;
+      const podado = podar(estado, zona);
+      await escribir(podado);
+      return { status: 200, body: { ok: true, version: podado.version,
+                                    zuaza: podado.zuaza } };
+    }
+
+    /* -------- cambiar el texto o la nota de una tarea del guion */
+    if (ruta.endsWith('/plantilla') && metodo === 'POST') {
+      const c = cuerpo || {};
+      const clave = String(c.clave || '')
+        .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/\s+/g, ' ').trim().slice(0, 120);
+      if (!clave) return { status: 400, body: { ok: false, error: 'falta la tarea' } };
+      const estado = await leer();
+      if (!estado.plantilla) estado.plantilla = {};
+      const t2 = String(c.t || '').trim().slice(0, 300);
+      const n2 = c.n === undefined ? undefined : String(c.n || '').trim().slice(0, 300);
+      if (!t2) {
+        delete estado.plantilla[clave];
+      } else {
+        const antes = estado.plantilla[clave] || {};
+        estado.plantilla[clave] = {
+          t: t2,
+          n: n2 === undefined ? (antes.n || null) : (n2 || null),
+          q: marca, h: hora
+        };
+      }
+      const podado = podar(estado, zona);
+      await escribir(podado);
+      return { status: 200, body: { ok: true, plantilla: podado.plantilla } };
+    }
+
+    /* -------- modificar una tarea extra ya creada */
+    if (ruta.endsWith('/encargo-editar') && metodo === 'POST') {
+      const c = cuerpo || {};
+      if (!c.id) return { status: 400, body: { ok: false, error: 'falta el id' } };
+      const estado = await leer();
+      const e = estado.encargos.find(x => String(x.id) === String(c.id));
+      if (!e) return { status: 404, body: { ok: false, error: 'no existe esa tarea' } };
+      if (c.t !== undefined) {
+        const txt = String(c.t || '').trim().slice(0, 300);
+        if (txt) e.t = txt;
+      }
+      if (c.p !== undefined && ['tienda', 'coordinacion', 'gerencia'].includes(c.p)) e.p = c.p;
+      if (c.turno !== undefined) e.turno = ['manana', 'tarde'].includes(c.turno) ? c.turno : null;
+      if (c.tipo !== undefined) {
+        e.tipo = ['extra', 'urgente', 'arreglar', 'llamada'].includes(c.tipo) ? c.tipo : 'extra';
+      }
+      if (c.f !== undefined && /^\d{4}-\d{2}-\d{2}$/.test(String(c.f))) e.f = String(c.f);
+      if (c.motivo !== undefined) e.motivo = String(c.motivo || '').slice(0, 200) || null;
+      e.qEditado = marca; e.hEditado = hora;
+      const podado = podar(estado, zona);
+      await escribir(podado);
+      return { status: 200, body: { ok: true, encargos: podado.encargos } };
+    }
+
+    /* -------- la respuesta de una llamada (y cuándo se llamó) */
+    if (ruta.endsWith('/encargo-respuesta') && metodo === 'POST') {
+      const c = cuerpo || {};
+      if (!c.id) return { status: 400, body: { ok: false, error: 'falta el id' } };
+      const estado = await leer();
+      const e = estado.encargos.find(x => String(x.id) === String(c.id));
+      if (!e) return { status: 404, body: { ok: false, error: 'no existe esa tarea' } };
+      if (c.llamado === true && !e.llamadoEn) { e.llamadoEn = hora; }
+      if (c.respuesta !== undefined) {
+        e.respuesta = String(c.respuesta || '').slice(0, 500) || null;
+        e.qRespuesta = marca; e.hRespuesta = hora;
+      }
+      const podado = podar(estado, zona);
+      await escribir(podado);
+      return { status: 200, body: { ok: true, encargos: podado.encargos } };
+    }
+
+    /* -------- mover una tarea extra a otro día (o dejarla sin día) */
+    if (ruta.endsWith('/encargo-mover') && metodo === 'POST') {
+      if (!cuerpo || !cuerpo.id) {
+        return { status: 400, body: { ok: false, error: 'falta el id' } };
+      }
+      const estado = await leer();
+      const e = estado.encargos.find(x => String(x.id) === String(cuerpo.id));
+      if (!e) return { status: 404, body: { ok: false, error: 'no existe esa tarea' } };
+      const f = cuerpo.f;
+      if (f && !/^\d{4}-\d{2}-\d{2}$/.test(String(f))) {
+        return { status: 400, body: { ok: false, error: 'fecha no válida' } };
+      }
+      e.f = f ? String(f) : null;
+      e.diario = false;
+      const podado = podar(estado, zona);
+      await escribir(podado);
+      return { status: 200, body: { ok: true, version: podado.version,
+                                    encargos: podado.encargos } };
+    }
+
+    /* -------- las notas del calendario: crear
+       Una nota es: texto · fecha (el día en que se puso, y NO cambia) · tipo
+       (general o personal) · quien (quien la escribió) · para (el puesto
+       destinatario, solo si es personal) · hecha.
+       El ARRASTRE no se guarda: se calcula al pintar con fecha < día y sin
+       hacer. Así no hay copias y siempre se sabe de cuándo viene. */
+    if (ruta.endsWith('/nota') && metodo === 'POST') {
+      if (!cuerpo) return { status: 400, body: { ok: false, error: 'falta la nota' } };
+      const texto = String(cuerpo.texto || '').trim().slice(0, 500);
+      if (!texto) return { status: 400, body: { ok: false, error: 'la nota está vacía' } };
+      const tipo = (cuerpo.tipo === 'personal' || cuerpo.ambito === 'personal')
+        ? 'personal' : 'general';
+      /* una personal SIN destinatario no se guarda: lo pidió la propiedad */
+      const pedido = String(cuerpo.para || '');
+      if (tipo === 'personal' && !PUESTOS_VALIDOS.includes(pedido) && !esPersona(pedido)) {
+        return { status: 400, body: { ok: false,
+          error: 'una nota personal necesita destinatario (puesto o persona)' } };
+      }
+      if (!marca) {
+        return { status: 400, body: { ok: false, error: 'falta quién la escribe' } };
+      }
+      const fecha = String(cuerpo.fecha || dia);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+        return { status: 400, body: { ok: false, error: 'fecha no válida' } };
+      }
+      const estado = await leer();
+      const nota = {
+        id: idNota(),
+        texto: texto,
+        fecha: fecha,
+        tipo: tipo,
+        quien: marca,
+        para: tipo === 'personal' ? pedido : null,
+        hecha: false,
+        hora: hora
+      };
+      estado.notas = normalizaNotas(estado.notas).concat([nota]);
+      const podado = podar(estado, zona);
+      await escribir(podado);
+      return { status: 200, body: { ok: true, version: podado.version,
+                                    nota: nota, notas: podado.notas } };
+    }
+
+    /* -------- tickear una nota: NO se borra, cambia `hecha`.
+       General: la tickea cualquiera que la vea.
+       Personal: solo el puesto destinatario, y la Jefa. */
+    if (ruta.endsWith('/nota-hecha') && metodo === 'POST') {
+      const id = String((cuerpo && cuerpo.id) || '');
+      if (!id) return { status: 400, body: { ok: false, error: 'falta el id' } };
+      const estado = await leer();
+      const lista = normalizaNotas(estado.notas);
+      const n = lista.find(x => x.id === id);
+      if (!n) return { status: 404, body: { ok: false, error: 'no existe esa nota' } };
+      const puesto = puestoDeId(marca);
+      if (n.tipo === 'personal' && puesto !== 'gerencia' &&
+          n.para !== puesto && n.para !== marca) {
+        return { status: 403, body: { ok: false, error: 'esa nota no es tuya' } };
+      }
+      /* se puede deshacer: si alguien tickea sin querer, se destickea */
+      const querer = (cuerpo && typeof cuerpo.hecha === 'boolean')
+        ? cuerpo.hecha === true : !n.hecha;
+      n.hecha = querer;
+      /* también el DÍA en que se tickeó: hace falta para el histórico (D-317) */
+      if (querer) { n.qHecha = marca || null; n.hHecha = hora; n.fHecha = hoyISO(zona); }
+      else { delete n.qHecha; delete n.hHecha; delete n.fHecha; }
+      estado.notas = lista;
+      const podado = podar(estado, zona);
+      await escribir(podado);
+      return { status: 200, body: { ok: true, version: podado.version,
+                                    nota: n, notas: podado.notas } };
+    }
+
+    /* -------- borrar una nota: solo quien la escribió o la Jefa */
+    if (ruta.endsWith('/nota-borrar') && metodo === 'POST') {
+      const id = String((cuerpo && cuerpo.id) || '');
+      if (!id) return { status: 400, body: { ok: false, error: 'falta el id' } };
+      const estado = await leer();
+      const lista = normalizaNotas(estado.notas);
+      const n = lista.find(x => x.id === id);
+      if (!n) return { status: 404, body: { ok: false, error: 'no existe esa nota' } };
+      if (puestoDeId(marca) !== 'gerencia' && n.quien !== String(marca || '')) {
+        return { status: 403, body: { ok: false,
+          error: 'solo puede borrarla quien la escribió, o la Jefa' } };
+      }
+      estado.notas = lista.filter(x => x.id !== id);
+      const podado = podar(estado, zona);
+      await escribir(podado);
+      return { status: 200, body: { ok: true, borrada: 1, notas: podado.notas } };
+    }
+
+    /* -------- pasar una tarea a otro día (o dejarla sin día) */
+    if (ruta.endsWith('/trasladar') && metodo === 'POST') {
+      if (!cuerpo || !cuerpo.clave) {
+        return { status: 400, body: { ok: false, error: 'falta la clave' } };
+      }
+      if (!/^\d{4}-\d{2}-\d{2}\|/.test(String(cuerpo.clave))) {
+        return { status: 400, body: { ok: false, error: 'la clave tiene que llevar fecha' } };
+      }
+      const estado = await leer();
+      const k = String(cuerpo.clave);
+      const d = cuerpo.destino;
+      /* la app manda la fecha suelta; antes solo se aceptaba un objeto,
+         así que «pasar a otro día» no funcionaba y no daba la cara. */
+      const esFecha = (x) => /^\d{4}-\d{2}-\d{2}$/.test(String(x || ''));
+      if (!d) {
+        delete estado.traslados[k];            /* se deja como estaba: sin día */
+      } else if (esFecha(d)) {
+        estado.traslados[k] = { f: String(d) };
+      } else if (d.proxima) {
+        estado.traslados[k] = { proxima: true, q: marca || String(d.q || '') };
+      } else {
+        if (!esFecha(d.f)) {
+          return { status: 400, body: { ok: false, error: 'fecha de destino no válida' } };
+        }
+        const t = String(d.t || '').slice(0, 12);
+        estado.traslados[k] = t ? { f: String(d.f), t: t } : { f: String(d.f) };
+      }
+      const podado = podar(estado, zona);
+      await escribir(podado);
+      return { status: 200, body: {
+        ok: true, version: podado.version, traslados: podado.traslados
+      }};
+    }
+
+    /* -------- guardar marcas */
+    if (ruta.endsWith('/marcas') && metodo === 'POST') {
+      if (!cuerpo || !cuerpo.cambios) {
+        return { status: 400, body: { ok: false, error: 'faltan los cambios' } };
+      }
+      const estado = await leer();
+      const n = aplicar(estado, cuerpo.cambios, marca, hora);
+      const podado = podar(estado, zona);
+      if (n > 0) await escribir(podado);
+      return { status: 200, body: {
+        ok: true, aplicados: n, version: podado.version, hora: hora
+      }};
+    }
+
+    /* -------- fichar: entrar o salir */
+    if (ruta.endsWith('/fichar') && metodo === 'POST') {
+      if (!cuerpo || !cuerpo.quien || !cuerpo.puesto) {
+        return { status: 400, body: { ok: false, error: 'falta quién o el puesto' } };
+      }
+      const estado = await leer();
+      const q = String(cuerpo.quien).slice(0, 20);
+      const p = String(cuerpo.puesto).slice(0, 20);
+      /* ¿tenía un fichaje abierto de hoy? */
+      const abierto = estado.fichajes.find(f => f.q === q && f.dia === dia && !f.s);
+      if (cuerpo.salir) {
+        if (abierto) { abierto.s = hora; await escribir(podar(estado, zona)); }
+        return { status: 200, body: { ok: true, salida: hora } };
+      }
+      if (abierto) {
+        return { status: 200, body: { ok: true, yaEstaba: true, entrada: abierto.e } };
+      }
+      estado.fichajes.push({ q: q, p: p, e: hora, s: null, dia: dia });
+      await escribir(podar(estado, zona));
+      return { status: 200, body: { ok: true, entrada: hora, dia: dia } };
+    }
+
+    /* -------- entrar en gerencia: la clave se comprueba AQUÍ, no en el móvil */
+    if (ruta.endsWith('/entrar') && metodo === 'POST') {
+      const esperado = String(opciones.pinGerencia || '');
+      if (!esperado) {
+        return { status: 503, body: { ok: false,
+          error: 'gerencia no está configurada' } };
+      }
+      const dado = String((cuerpo && cuerpo.pin) || '').trim();
+      /* comparación de tiempo constante, para no filtrar por el tiempo */
+      const a = Buffer.from(dado.padEnd(esperado.length, ' ').slice(0, esperado.length));
+      const b = Buffer.from(esperado);
+      const igual = a.length === b.length && require('node:crypto').timingSafeEqual(a, b);
+      if (!igual) {
+        return { status: 401, body: { ok: false, error: 'clave incorrecta' } };
+      }
+      return { status: 200, body: { ok: true, puesto: 'gerencia' } };
+    }
+
+    /* -------- olvidar un fichaje concreto (para las pruebas y los errores) */
+    if (ruta.endsWith('/olvidar') && metodo === 'POST') {
+      if (!cuerpo || !cuerpo.fichaje) {
+        return { status: 400, body: { ok: false, error: 'falta el fichaje' } };
+      }
+      const f = cuerpo.fichaje;
+      const estado = await leer();
+      const antes = estado.fichajes.length;
+      estado.fichajes = estado.fichajes.filter(x =>
+        !(x.q === f.q && x.dia === f.dia && x.e === f.e));
+      const n = antes - estado.fichajes.length;
+      if (n) await escribir(podar(estado, zona));
+      return { status: 200, body: { ok: true, borrados: n } };
+    }
+
+    /* -------- quién tengo delante */
+    if (ruta.endsWith('/estado-fichajes') && metodo === 'GET') {
+      const estado = podar(await leer(), zona);
+      return { status: 200, body: { ok: true, dia: dia, fichajes: estado.fichajes } };
+    }
+
+    return { status: 404, body: { ok: false, error: 'no existe: ' + metodo + ' ' + ruta } };
+  };
+}
+
+module.exports = { crearManejador, estadoVacio, podar, hoyISO, horaLocal };

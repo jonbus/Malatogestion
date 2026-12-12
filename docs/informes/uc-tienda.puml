@@ -1,0 +1,55 @@
+@startuml
+left to right direction
+skinparam dpi 170
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam usecaseBackgroundColor #F7FDF9
+skinparam usecaseBorderColor #1E9A45
+skinparam usecaseFontColor #13251A
+skinparam usecaseFontSize 15
+skinparam actorBackgroundColor #EEE9DC
+skinparam actorBorderColor #146B30
+skinparam actorFontColor #13251A
+skinparam actorFontSize 16
+skinparam packageBackgroundColor #FBF8F0
+skinparam packageBorderColor #D6EDDD
+skinparam packageFontColor #146B30
+skinparam packageFontSize 15
+title Tienda · casos de uso principales
+actor "Tienda\n3 personas" as T
+rectangle "MalatoGestión · Tienda" {
+  package "Acceso" {
+    usecase "Entrar y elegir persona" as A1
+  }
+  package "Turno" {
+    usecase "Ejecutar rutinas y tareas\ndel turno (mañana/tarde/cierre)" as R1
+  }
+  package "Registro" {
+    usecase "Marcar tareas y subtareas" as D1
+    usecase "Añadir notas e incidencias" as D2
+  }
+  package "Operación" {
+    usecase "Registrar pan, encargos\ny recuento del asador" as O1
+  }
+  package "Seguimiento" {
+    usecase "Consultar cumplimiento\ny calendario" as S1
+    usecase "Hacer de coordinación" as X1
+  }
+}
+T --> A1
+T --> R1
+T --> D1
+T --> D2
+T --> O1
+T --> S1
+T --> X1
+note bottom of R1
+  Incluye: abrir mañana/tarde,
+  rutina diaria, tareas del día,
+  antes de irse y cierre.
+end note
+note bottom of O1
+  Incluye: pan de Zuaza, pedidos,
+  encargos, recepción y recuento.
+end note
+@enduml
