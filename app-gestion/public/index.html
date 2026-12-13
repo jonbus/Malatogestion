@@ -713,9 +713,34 @@
   .menu-grupo.de-otro .menu-btn{border-color:#F59E0B; background:#FFF7E6}
   .menu-grupo.de-otro .menu-btn b{color:#8A4B00}
   h2.bloque.bloque-otro{color:#C2410C; border-bottom-color:#D97706}
+  /* modo prueba aislado */
+  #banda-prueba{position:relative; z-index:99985; background:#6B21A8; color:#fff;
+    text-align:center; font-size:11px; font-weight:850; padding:6px 10px;
+    letter-spacing:.03em}
+  #banda-prueba[hidden]{display:none}
+  .modo-prueba-link{display:block; margin:14px auto 0; background:none; border:0;
+    color:var(--gris); font-size:12px; text-decoration:underline; cursor:pointer}
+  #caja-prueba{position:fixed; inset:0; z-index:99996; background:rgba(19,37,26,.55);
+    display:none; align-items:center; justify-content:center; padding:16px}
+  #caja-prueba.on{display:flex}
+  #caja-prueba .prueba-panel{background:#fff; border-radius:16px; padding:16px;
+    width:100%; max-width:380px; box-shadow:0 18px 50px rgba(0,0,0,.3)}
+  #caja-prueba h2{margin:0 0 3px; font-size:19px; color:#6B21A8}
+  #caja-prueba p{margin:0 0 10px; font-size:11px; color:var(--gris)}
+  #caja-prueba label{display:block; font-size:9px; font-weight:850; text-transform:uppercase;
+    color:var(--gris); margin:8px 0 3px}
+  #caja-prueba input,#caja-prueba select{width:100%; border:1px solid var(--borde);
+    border-radius:8px; padding:9px; font-size:13px; background:#fff; color:var(--tinta)}
+  #caja-prueba .prueba-acciones{display:flex; gap:7px; margin-top:12px}
+  #caja-prueba .prueba-acciones button{flex:1; border:0; border-radius:8px;
+    padding:10px; font-weight:850; cursor:pointer}
+  #caja-prueba #prueba-entrar{background:#6B21A8; color:#fff}
+  #caja-prueba #prueba-cancelar{background:#F1F4F2; color:var(--gris)}
+  #prueba-aviso{font-size:11px; color:#B03030; min-height:14px; margin-top:6px}
 </style>
 </head>
 <body>
+<div id="banda-prueba" hidden>MODO PRUEBA · los cambios no se guardan en el registro real</div>
 
 <!-- AVISO: si esta página se abre desde la nube, no es la aplicación buena -->
 <!-- LA PUERTA: contraseña para entrar -->
@@ -822,11 +847,13 @@ function abrirPuerta(){
     </div>
 
     <button class="entrar" id="btn-entrar" disabled>Entrar</button>
+    <button class="modo-prueba-link" id="btn-modo-prueba" type="button">Modo prueba</button>
     <p class="aviso-mini" id="aviso-pin"></p>
     <p class="aviso-mini">Lo que marques lo verán las demás al momento.</p>
   </div>
 </section>
 
+<div id="caja-prueba"><div class="prueba-panel"><h2>Modo prueba</h2><p>Entra como una persona de Tienda o Coordinación. Los cambios van a un estado de pruebas y no se registran en el historial real.</p><label>Clave maestra de prueba</label><input id="prueba-clave" type="password" autocomplete="off" placeholder="Clave"><label>Entrar como</label><select id="prueba-persona"><option value="">Cargando personas…</option></select><div id="prueba-aviso"></div><div class="prueba-acciones"><button id="prueba-cancelar" type="button">Cancelar</button><button id="prueba-entrar" type="button">Entrar en modo prueba</button></div></div></div>
 <section id="app" hidden>
   <header>
     <div class="fila-sup">
@@ -895,6 +922,7 @@ let marcas = {};           // lo que hay guardado (compartido)
 let estados = {};          // estados opcionales de cada tarea
 let avisos = {};           // avisos configurados por la Jefa
 let avisosSonados = {};    // control local para no vibrar sin parar
+let MODO_PRUEBA = false;  // sesión aislada de pruebas, sin registro
 let traslados = {};        // claves con «para cuándo»
 let notas = [];            // las notas: lista de {id,texto,fecha,tipo,quien,para,hecha}
 let formNota = false;      // ¿está abierto el formulario de escribir una nota?
@@ -1068,6 +1096,54 @@ document.getElementById("btn-entrar").addEventListener("click", async ()=>{
   }
 });
 
+/* ---------------------------------------------- modo prueba aislado */
+async function abrirModoPrueba(){
+  const caja = document.getElementById('caja-prueba');
+  const sel = document.getElementById('prueba-persona');
+  const av = document.getElementById('prueba-aviso');
+  av.textContent = '';
+  sel.innerHTML = '<option value="">Cargando personas…</option>';
+  caja.classList.add('on');
+  document.getElementById('prueba-clave').value = '';
+  try{
+    const r = await fetch('api/trabajadores', {cache:'no-store'});
+    const d = await r.json();
+    const personas = Object.entries(d.trabajadores || {})
+      .filter(([id,p]) => p.puesto !== 'gerencia')
+      .map(([id,p]) => ({id, ini:p.ini || id, puesto:p.puesto}));
+    sel.innerHTML = personas.length ? personas.map(p =>
+      `<option value="${p.id}">${p.ini} · ${p.puesto === 'tienda' ? 'Tienda' : 'Coordinación'}</option>`).join('')
+      : '<option value="">No hay personas</option>';
+    document.getElementById('prueba-clave').focus();
+  }catch(e){ sel.innerHTML = '<option value="">Error al cargar</option>'; }
+}
+async function entrarModoPrueba(){
+  const clave = document.getElementById('prueba-clave').value;
+  const id = document.getElementById('prueba-persona').value;
+  const av = document.getElementById('prueba-aviso');
+  if(!clave || !id){ av.textContent = 'Pon la clave y elige una persona.'; return; }
+  document.getElementById('prueba-entrar').disabled = true;
+  try{
+    const r = await fetch('api/entrar', {method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({prueba:clave,id:id})});
+    const d = await r.json();
+    if(!r.ok){ av.textContent = d.error || 'No se pudo entrar'; return; }
+    MODO_PRUEBA = true;
+    quien = {puesto:d.puesto,numero:d.numero,id:d.id,ini:d.ini||'',prueba:true};
+    try{ localStorage.removeItem('tienda-quien'); }catch(e){}
+    document.getElementById('caja-prueba').classList.remove('on');
+    document.getElementById('prueba-clave').value = '';
+    entrar();
+    guardaVista();
+  }catch(e){ av.textContent = 'Sin conexión.'; }
+  finally{ document.getElementById('prueba-entrar').disabled = false; }
+}
+document.getElementById('btn-modo-prueba').addEventListener('click', abrirModoPrueba);
+document.getElementById('prueba-cancelar').addEventListener('click', ()=>document.getElementById('caja-prueba').classList.remove('on'));
+document.getElementById('prueba-entrar').addEventListener('click', entrarModoPrueba);
+document.getElementById('prueba-clave').addEventListener('keydown', e=>{if(e.key==='Enter'){e.preventDefault();entrarModoPrueba();}});
+document.getElementById('caja-prueba').addEventListener('click', e=>{if(e.target.id==='caja-prueba')e.currentTarget.classList.remove('on');});
+
 /* ---------------------------------------------- la puerta escondida del logo */
 document.getElementById("logo-login").addEventListener("click", ()=>{
   /* si ya se metió la clave y no ha pasado la semana, no se vuelve a pedir */
@@ -1123,6 +1199,8 @@ document.getElementById("btn-salir").addEventListener("click", async ()=>{
   try { await fetch("api/salir", { method: "POST" }); } catch(e){}
   if(quien && quien.puesto === "gerencia") recordarGerencia(false);
   try { localStorage.removeItem("tienda-quien"); } catch(e){}
+  MODO_PRUEBA = false;
+  const bp = document.getElementById("banda-prueba"); if(bp) bp.hidden = true;
   quien = null; document.getElementById("app").hidden = true;
   document.getElementById("login").hidden = false; pintarLogin();
 });
@@ -1416,6 +1494,7 @@ async function lanzarCascada(tarea, fecha){
 
 /* dejar constancia de quién hace cada actividad, con día y hora (D-401) */
 function apuntarEnRegistro(k, hecho, tarea){
+  if(MODO_PRUEBA) return;
   try{
     fetch("/api/registro", {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -7871,6 +7950,8 @@ async function trasladar(claveCompleta, destino){
 async function entrar(){
   document.getElementById("login").hidden = true;
   document.getElementById("app").hidden = false;
+  const bp = document.getElementById("banda-prueba");
+  if(bp) bp.hidden = !MODO_PRUEBA;
   /* el nombre de quien entra: antes solo había dos casos y la Jefa
      caía en «Coordinadora». Ahora tiene el suyo. */
   const COMO_SE_LLAMA = { tienda: "Tienda ", coordinacion: "Coordinadora ", gerencia: "Jefa" };
@@ -8005,8 +8086,9 @@ pintarLogin();
     if(!r.ok) return;
     const d = await r.json();
     if(!d || !d.ok) return;
-    quien = { puesto: d.puesto, numero: d.numero, id: d.id, ini: d.ini || "" };
-    try { localStorage.setItem("tienda-quien", JSON.stringify(quien)); } catch(e){}
+    MODO_PRUEBA = !!d.prueba;
+    quien = { puesto: d.puesto, numero: d.numero, id: d.id, ini: d.ini || "", prueba: !!d.prueba };
+    if(!MODO_PRUEBA){ try { localStorage.setItem("tienda-quien", JSON.stringify(quien)); } catch(e){} }
     entrar();
     guardaVista();
   }catch(e){}
