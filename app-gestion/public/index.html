@@ -1337,15 +1337,23 @@ async function configurarAviso(k){
     delete avisos[c];
     await enviarEstadoTarea({}, {[c]: null});
     pinta();
+    toast('Aviso quitado');
     return;
   }
   if(!/^\d{2}:\d{2}$/.test(hora.trim())){
     toast('Hora no válida. Usa HH:MM', true); return;
   }
-  avisos[c] = { hora: hora.trim(), repetir: 5, activo: true, q: quien.id };
+  const repetir = prompt('¿Cada cuántos minutos debe repetir? (1 a 60)',
+                         String((actual && actual.repetir) || 5));
+  if(repetir === null) return;
+  const min = Number(repetir);
+  if(!Number.isFinite(min) || min < 1 || min > 60){
+    toast('Periodicidad no válida. Usa de 1 a 60 minutos.', true); return;
+  }
+  avisos[c] = { hora: hora.trim(), repetir: Math.round(min), activo: true, q: quien.id };
   await enviarEstadoTarea({}, {[c]: avisos[c]});
   pinta();
-  toast('Aviso puesto a las ' + hora.trim());
+  toast('Aviso: ' + hora.trim() + ' · cada ' + Math.round(min) + ' min');
 }
 function mostrarAvisoCritico(c, k){
   if(document.getElementById('aviso-critico')) return;
@@ -1764,7 +1772,7 @@ function bloque(titulo, tareas, pre, extra, abierto){
       ['pendiente','encurso','hecha','bloqueada','noaplica'].map(x=>`<option value="${x}"${x===est?' selected':''}>${TEXTO_ESTADO[x]}</option>`).join('') +
       `</select>` +
       (quien.puesto === 'gerencia'
-        ? `<button class="aviso-btn${avisos[clave(k)]?' activo':''}" type="button" data-aviso="${k}" onclick="event.stopPropagation()" title="Aviso de tarea pendiente">⏰${avisos[clave(k)]?' '+avisos[clave(k)].hora:''}</button>`
+        ? `<button class="aviso-btn${avisos[clave(k)]?' activo':''}" type="button" data-aviso="${k}" onclick="event.stopPropagation()" title="Aviso de tarea pendiente">⏰${avisos[clave(k)]?' '+avisos[clave(k)].hora+' · '+avisos[clave(k)].repetir+'m':''}</button>`
         : '') +
       `</span>`;
     html += `<div class="item ${completa?"hecha":""} ${abierta?"abierta":""} estado-${est}" data-k="${k}">
