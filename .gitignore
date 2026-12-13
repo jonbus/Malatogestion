@@ -63,3 +63,6 @@ docs/gestion-*.log
 
 # otro proyecto que cayó en esta carpeta por error (no es de Malato)
 surdo_44/
+
+# clave maestra de modo prueba (nunca a Git)
+.pin-prueba

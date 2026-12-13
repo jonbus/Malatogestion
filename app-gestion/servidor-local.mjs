@@ -129,7 +129,22 @@ const F_PIN = path.join(AQUI, '.pin');
 if (!pinGerencia && fs.existsSync(F_PIN)) {
   pinGerencia = fs.readFileSync(F_PIN, 'utf8').trim();
 }
+/* Modo prueba: estado completamente separado y sin registro de actividades. */
+let pruebaPin = String(process.env.PRUEBA_PIN || '').trim();
+const F_PRUEBA = path.join(AQUI, '.pin-prueba');
+if (!pruebaPin && fs.existsSync(F_PRUEBA)) {
+  pruebaPin = fs.readFileSync(F_PRUEBA, 'utf8').trim();
+}
+const storePrueba = {
+  async get(clave, opciones) {
+    return store.get(clave === 'estado' ? 'estado-prueba' : clave, opciones);
+  },
+  async setJSON(clave, valor) {
+    return store.setJSON(clave === 'estado' ? 'estado-prueba' : clave, valor);
+  }
+};
 const manejar = nucleo.crearManejador({ store, pinGerencia: pinGerencia });
+const manejarPrueba = nucleo.crearManejador({ store: storePrueba, pinGerencia: '' });
 
 /* ------------------------------------------------------------------ */
 /*  La sesión de la Jefa: cookie firmada, para las copias              */
@@ -152,30 +167,39 @@ function crearTokenGerencia() {
 }
 
 /* la sesión de un trabajador: id.expira.firma (vale una semana) */
-function firmaSesion(id, expira) {
+function firmaSesion(id, expira, prueba = false) {
   return crypto.createHmac('sha256', pinGerencia || 'malato')
-    .update('malato-sesion-v1.' + id + '.' + expira)
+    .update('malato-sesion-v1.' + (prueba ? 'prueba.' : '') + id + '.' + expira)
     .digest('base64url');
 }
-function tokenSesion(id) {
+function tokenSesion(id, prueba = false) {
   const expira = Date.now() + HORAS_GERENCIA * 60 * 60 * 1000;
-  return `${encodeURIComponent(id)}.${expira}.${firmaSesion(id, expira)}`;
+  return `${prueba ? 'p.' : ''}${encodeURIComponent(id)}.${expira}.` +
+         firmaSesion(id, expira, prueba);
 }
 function sesionValida(req) {
   const token = leerCookie(req, COOKIE_SESION);
   if (!token) return null;
   const trozos = String(token).split('.');
-  if (trozos.length !== 3) return null;
-  const id = decodeURIComponent(trozos[0]);
-  const expira = Number(trozos[1]);
+  let prueba = false, id = '', expira = 0, firma = '';
+  if (trozos.length === 4 && trozos[0] === 'p') {
+    prueba = true;
+    id = decodeURIComponent(trozos[1]);
+    expira = Number(trozos[2]);
+    firma = trozos[3];
+  } else if (trozos.length === 3) {
+    id = decodeURIComponent(trozos[0]);
+    expira = Number(trozos[1]);
+    firma = trozos[2];
+  } else return null;
   if (!id || !expira || expira <= Date.now()) return null;
-  const esperada = Buffer.from(firmaSesion(id, expira));
-  const dada = Buffer.from(trozos[2]);
+  const esperada = Buffer.from(firmaSesion(id, expira, prueba));
+  const dada = Buffer.from(firma);
   if (esperada.length !== dada.length) return null;
   if (!crypto.timingSafeEqual(esperada, dada)) return null;
   const tr = porId(id);
   if (!tr) return null;
-  return { id: tr.id, puesto: tr.puesto, numero: tr.numero, ini: tr.ini };
+  return { id: tr.id, puesto: tr.puesto, numero: tr.numero, ini: tr.ini, prueba };
 }
 
 /* el cuerpo de un POST, leído aquí mismo (antes de pasar al núcleo) */
@@ -525,6 +549,23 @@ const servidor = http.createServer(async (req, res) => {
     let c = {};
     try { c = JSON.parse((await cuerpoDe(req)) || '{}'); } catch (e) { c = {}; }
 
+    /* Modo prueba: clave maestra + persona concreta. Estado aislado. */
+    const prueba = String(c.prueba || '').trim();
+    if (prueba) {
+      if (!pruebaPin || prueba !== String(pruebaPin).trim()) {
+        return responderJson(res, 401, { ok: false, error: 'clave de prueba incorrecta' });
+      }
+      const tr = porId(String(c.id || '').trim()) || porIniciales(c.iniciales);
+      if (!tr || tr.puesto === 'gerencia') {
+        return responderJson(res, 401, { ok: false, error: 'elige una persona de tienda o coordinación' });
+      }
+      res.setHeader('Set-Cookie',
+        `${COOKIE_SESION}=${encodeURIComponent(tokenSesion(tr.id, true))}; Path=/; ` +
+        `HttpOnly; SameSite=Lax; Max-Age=${HORAS_GERENCIA * 60 * 60}`);
+      return responderJson(res, 200, { ok: true, id: tr.id, puesto: tr.puesto,
+        numero: tr.numero, ini: tr.ini, prueba: true });
+    }
+
     /* la Jefa por el logo: su clave, como siempre (D-371) */
     const pin = String(c.pin || '').trim();
     if (pin && !String(c.id || '').trim() && !String(c.iniciales || '').trim()) {
@@ -570,7 +611,7 @@ const servidor = http.createServer(async (req, res) => {
   if (url.pathname === '/api/sesion' && req.method === 'GET') {
     const s = sesionValida(req);
     if (!s) return responderJson(res, 401, { ok: false });
-    return responderJson(res, 200, { ok: true, ...s });
+    return responderJson(res, 200, { ok: true, ...s, prueba: !!s.prueba });
   }
 
   /* Salir: se borra la sesión y, si la hay, la de la Jefa. */
@@ -727,7 +768,12 @@ const servidor = http.createServer(async (req, res) => {
         req.on('end', () => ok(t));
       });
     }
-    const salida = await manejar({ metodo: req.method, ruta: url.pathname, cuerpo });
+    const sesion = sesionValida(req);
+    if (sesion && sesion.prueba && url.pathname === '/api/registro') {
+      return responderJson(res, 200, { ok: true, registro: [] });
+    }
+    const salida = await (sesion && sesion.prueba ? manejarPrueba : manejar)(
+      { metodo: req.method, ruta: url.pathname, cuerpo });
     const cabeceras = { 'Content-Type': 'application/json; charset=utf-8',
                         'Cache-Control': 'no-store' };
     /* Al entrar en gerencia, se firma una cookie para poder pedir las copias. */
