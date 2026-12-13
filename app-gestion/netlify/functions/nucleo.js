@@ -36,7 +36,7 @@ function horaLocal(zona) {
 }
 
 function estadoVacio() {
-  return { version: 0, marcas: {}, fichajes: [], traslados: {}, notas: [],
+  return { version: 0, marcas: {}, estados: {}, avisos: {}, fichajes: [], traslados: {}, notas: [],
              encargos: [], recuentos: {}, tahona: {}, zuaza: {}, encargosFecha: [], cascadas: {}, nombres: [], proveedores: [], plantilla: {}, borrados: [], ventanas: {} };
 }
 
@@ -156,9 +156,20 @@ function podar(estado, zona) {
   for (const f of Object.keys(estado.zuaza || {})) {
     if (f >= desdeRec) zuaza[f] = estado.zuaza[f];
   }
+  /* estados y avisos de tareas: mismo límite de 30 días que las marcas */
+  const estados = {};
+  for (const k of Object.keys(estado.estados || {})) {
+    if (String(k).split('|')[0] >= desde) estados[k] = estado.estados[k];
+  }
+  const avisos = {};
+  for (const k of Object.keys(estado.avisos || {})) {
+    if (String(k).split('|')[0] >= desde) avisos[k] = estado.avisos[k];
+  }
   return {
     version: estado.version,
     marcas: marcas,
+    estados: estados,
+    avisos: avisos,
     recuentos: recuentos,
     tahona: tahona,
     zuaza: zuaza,
@@ -253,6 +264,8 @@ function crearManejador(opciones) {
     return {
       version: Number(guardado.version) || 0,
       marcas: guardado.marcas && typeof guardado.marcas === 'object' ? guardado.marcas : {},
+      estados: guardado.estados && typeof guardado.estados === 'object' ? guardado.estados : {},
+      avisos: guardado.avisos && typeof guardado.avisos === 'object' ? guardado.avisos : {},
       traslados: guardado.traslados && typeof guardado.traslados === 'object'
         ? guardado.traslados : {},
       notas: normalizaNotas(guardado.notas),
@@ -320,7 +333,8 @@ function crearManejador(opciones) {
       const estado = podar(await leer(), zona);
       return { status: 200, body: {
         ok: true, dia: dia, version: estado.version,
-        marcas: estado.marcas, traslados: estado.traslados,
+        marcas: estado.marcas, estados: estado.estados, avisos: estado.avisos,
+        traslados: estado.traslados,
         notas: estado.notas, fichajes: estado.fichajes,
         encargos: estado.encargos, recuentos: estado.recuentos,
         tahona: estado.tahona, zuaza: estado.zuaza,
@@ -1114,6 +1128,48 @@ function crearManejador(opciones) {
       await escribir(podado);
       return { status: 200, body: {
         ok: true, version: podado.version, traslados: podado.traslados
+      }};
+    }
+
+    /* -------- estados de tarea y avisos de la Jefa */
+    if (ruta.endsWith('/tarea-estado') && metodo === 'POST') {
+      if (!cuerpo) return { status: 400, body: { ok: false, error: 'faltan datos' } };
+      const estado = await leer();
+      const cambiosEstado = cuerpo.estados && typeof cuerpo.estados === 'object'
+        ? cuerpo.estados : {};
+      const cambiosAviso = cuerpo.avisos && typeof cuerpo.avisos === 'object'
+        ? cuerpo.avisos : {};
+      const estadosValidos = ['encurso', 'bloqueada', 'noaplica'];
+      for (const k of Object.keys(cambiosEstado)) {
+        if (!/^\d{4}-\d{2}-\d{2}\|/.test(k)) continue;
+        const v = cambiosEstado[k];
+        if (!v || v.estado === 'pendiente') { delete estado.estados[k]; continue; }
+        if (!estadosValidos.includes(v.estado)) continue;
+        estado.estados[k] = {
+          estado: v.estado,
+          motivo: String(v.motivo || '').slice(0, 200),
+          q: marca,
+          h: hora
+        };
+      }
+      for (const k of Object.keys(cambiosAviso)) {
+        if (!/^\d{4}-\d{2}-\d{2}\|/.test(k)) continue;
+        const v = cambiosAviso[k];
+        if (!v || v.activo === false || !v.hora) { delete estado.avisos[k]; continue; }
+        if (!/^\d{2}:\d{2}$/.test(String(v.hora))) continue;
+        estado.avisos[k] = {
+          hora: String(v.hora),
+          repetir: Math.max(1, Math.min(60, Number(v.repetir) || 5)),
+          activo: true,
+          q: marca,
+          h: hora
+        };
+      }
+      const podado = podar(estado, zona);
+      await escribir(podado);
+      return { status: 200, body: {
+        ok: true, version: podado.version,
+        estados: podado.estados, avisos: podado.avisos
       }};
     }
 
