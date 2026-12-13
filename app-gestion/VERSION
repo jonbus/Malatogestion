@@ -1,4 +1,4 @@
 MalatoGestion
-version=2026.12.13-1
+version=2026.12.13-2-estados-avisos
 fecha=2026-12-13
-base=alineado-con-orange-7673e5c
+base=feature/estados-avisos
