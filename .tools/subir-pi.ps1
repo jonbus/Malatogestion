@@ -45,6 +45,15 @@ Write-Host "`n  subiendo a $Pi ($Destino)`n" -ForegroundColor Cyan
 if ($LASTEXITCODE -ne 0) { throw 'no se pudo copiar el nucleo' }
 & $pscp -batch -hostkey $HostKey -pw $Pw $pagina "${Pi}:/tmp/index-nuevo.html"
 if ($LASTEXITCODE -ne 0) { throw 'no se pudo copiar la pagina' }
+# los tres paneles de extras/ tambien van (D-413)
+$extrasDir = Join-Path $raiz 'docs\nube\extras'
+foreach ($ex in @('actividades.js', 'catalogo-panes.js', 'jefa-asador.js')) {
+  $fex = Join-Path $extrasDir $ex
+  if (Test-Path -LiteralPath $fex) {
+    & $pscp -batch -hostkey $HostKey -pw $Pw $fex "${Pi}:/tmp/extra-$ex"
+    if ($LASTEXITCODE -ne 0) { throw "no se pudo copiar el extra $ex" }
+  }
+}
 
 $hNucleo = (Get-FileHash -LiteralPath $nucleo -Algorithm SHA256).Hash.ToLower()
 $hPagina = (Get-FileHash -LiteralPath $pagina -Algorithm SHA256).Hash.ToLower()
@@ -68,6 +77,7 @@ echo "  copia del codigo de antes: $B"
 mkdir -p "$B"
 cp -a "$D/netlify/functions/nucleo.js" "$B/nucleo.js"
 cp -a "$D/public/index.html" "$B/index.html"
+cp -a "$D/extras/actividades.js" "$B/actividades.js" 2>/dev/null || true
 cp -a "$D/.datos/estado.json" "$D/.datos/estado-antes-$TS.json"
 # las contraseñas de los trabajadores también se guardan (D-365)
 cp -a "$D/.datos/claves.json" "$D/.datos/claves-antes-$TS.json" 2>/dev/null || true
@@ -110,6 +120,7 @@ PY
 echo "  instalando"
 printf '%s\n' "$1" | sudo -S -p '' install -m 644 /tmp/nucleo-nuevo.js "$D/netlify/functions/nucleo.js"
 printf '%s\n' "$1" | sudo -S -p '' install -m 644 /tmp/index-nuevo.html "$D/public/index.html"
+for ex in actividades.js catalogo-panes.js jefa-asador.js; do if [ -f "/tmp/extra-$ex" ]; then printf '%s\n' "$1" | sudo -S -p '' install -m 644 "/tmp/extra-$ex" "$D/extras/$ex"; fi; done
 
 echo "  reiniciando malato-gestion"
 sudo_arrancar "$1" || volver "$1"
