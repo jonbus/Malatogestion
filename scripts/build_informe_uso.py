@@ -16,8 +16,6 @@ for role in ('tienda','coordinacion'):
 maxmarks=max(w['marks'] for w in workers)
 maxshare=max(w['share'] for w in workers)
 # semanas: usar etiqueta dd/mm y marcar parcial
-weeks=data['weeks']
-last_week=weeks[-1]['week'] if weeks else ''
 
 def esc(s): return html.escape(str(s))
 # tarjetas
@@ -35,19 +33,19 @@ rows=''
 for i,w in enumerate(workers,1):
     rows+=f'''<tr><td class="rank">{i}</td><td><span class="dot" style="background:{w['color']}"></span><b>{esc(w['label'])}</b></td><td>{w['marks']}</td><td>{w['share']:.1f}%</td><td>{w['role_share']:.1f}%</td><td>{w['days']}</td><td>{w['per_day']:.1f}</td><td>{w['last7']}</td></tr>'''
 
-# weekly stacked chart
-maxw=max(x['total'] for x in weeks) if weeks else 1
-week_bars=''
-for x in weeks:
+# daily stacked chart: todos los días del periodo, incluso si algún día tuviera cero
+daily=data['daily']
+maxd=max(x['total'] for x in daily) if daily else 1
+day_bars=''
+for x in daily:
     segs=''
-    # ordenar por trabajador para color estable
     for w in workers:
         val=x['by_worker'].get(w['id'],0)
         if val:
-            segs+=f'<i style="height:{val/maxw*100:.1f}%;background:{w["color"]}" title="{esc(w["label"])}: {val}"></i>'
-    label=x['week'][8:10]+'/'+x['week'][5:7]
-    partial=' <em>parcial</em>' if x['week']==last_week else ''
-    week_bars+=f'<div class="wcol"><div class="wval">{x["total"]}</div><div class="stack">{segs}</div><div class="wlab">{label}{partial}</div></div>'
+            segs+=f'<i style="height:{val/maxd*100:.1f}%;background:{w["color"]}" title="{esc(w["label"])}: {val}"></i>'
+    label=x['date'][8:10]+'/'+x['date'][5:7]
+    partial=' <em>parcial</em>' if x['date']==data['last'] else ''
+    day_bars+=f'<div class="wcol"><div class="wval">{x["total"]}</div><div class="stack">{segs}</div><div class="wlab">{label}{partial}</div></div>'
 
 # role split
 role_tot=sum(by_role.values()) or 1
@@ -138,9 +136,9 @@ table{{width:100%;border-collapse:collapse;margin-top:8px;font-size:10px}}th{{te
 
 <div class="page">
   <div class="topbar"><div class="brand"><div class="mark">M</div><div><h1>MalatoGestión</h1><p>Informe de uso · detalle</p></div></div><div class="topdate"><b>{period}</b>Versión 2026.12.14-1</div></div>
-  <div class="eyebrow">Actividad semanal</div>
-  <h2>Evolución de las marcas <small>semana a semana · la última semana está incompleta</small></h2>
-  <div class="chart"><div class="week-chart">{week_bars}</div><div class="legend">{legend}</div></div>
+  <div class="eyebrow">Actividad diaria</div>
+  <h2>Evolución de las marcas <small>día a día · el 14/12 está en curso</small></h2>
+  <div class="chart"><div class="week-chart">{day_bars}</div><div class="legend">{legend}</div></div>
 
   <div class="eyebrow">Ranking</div>
   <h2>Detalle por trabajadora</h2>
@@ -151,7 +149,7 @@ table{{width:100%;border-collapse:collapse;margin-top:8px;font-size:10px}}th{{te
     <div class="card"><h3>Lectura rápida</h3><p>{lectura_coord}</p><p style="margin-top:5px">{lectura_tienda}</p></div>
   </div>
 
-  <div class="method"><b>Metodología.</b> Se han contado las marcas guardadas en <b>estado real de la Orange</b> (tareas y subtareas completadas). El periodo va del <b>{datetime.date.fromisoformat(data['first']).strftime('%d/%m/%Y')} al {datetime.date.fromisoformat(data['last']).strftime('%d/%m/%Y')}</b>. El porcentaje de uso es <b>marcas de la trabajadora / marcas totales de Tienda + Coordinación</b>. Los «días activos» son días distintos con al menos una marca. La Jefa ({data["excluded_jefa"]} marcas) queda excluida. La última semana es parcial: solo incluye hasta el {datetime.date.fromisoformat(data["last"]).strftime('%d/%m')}.<br><br><b>Limitación importante:</b> la app no asigna cada tarea a una persona concreta; guarda quién la marca. Por eso este informe mide <b>uso/participación</b>, no rendimiento individual. Para obtener un % de cumplimiento por trabajadora habría que añadir una «responsable asignada» a cada tarea.</div>
+  <div class="method"><b>Metodología.</b> Se han contado las marcas guardadas en <b>estado real de la Orange</b> (tareas y subtareas completadas). El periodo va del <b>{datetime.date.fromisoformat(data['first']).strftime('%d/%m/%Y')} al {datetime.date.fromisoformat(data['last']).strftime('%d/%m/%Y')}</b>. El porcentaje de uso es <b>marcas de la trabajadora / marcas totales de Tienda + Coordinación</b>. Los «días activos» son días distintos con al menos una marca. La Jefa ({data["excluded_jefa"]} marcas) queda excluida. El {datetime.date.fromisoformat(data["last"]).strftime('%d/%m')} es parcial: solo incluye hasta ese día.<br><br><b>Limitación importante:</b> la app no asigna cada tarea a una persona concreta; guarda quién la marca. Por eso este informe mide <b>uso/participación</b>, no rendimiento individual. Para obtener un % de cumplimiento por trabajadora habría que añadir una «responsable asignada» a cada tarea.</div>
   <div class="footer"><span>MalatoGestión · informe de uso</span><span>Generado el 14/12/2026 · 20:22</span></div>
 </div>
 </body></html>'''
