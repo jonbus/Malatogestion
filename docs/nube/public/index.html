@@ -448,6 +448,13 @@
                background:#FBF3DC; cursor:pointer; font-family:inherit;
                color:#8A5A00; font-size:13.5px; text-align:left}
   .mn-plegable small{margin-left:auto; font-size:11px; font-weight:400; color:#A07500}
+  /* las tareas del puesto que se hace (D-415) */
+  .otro-tareas{display:flex; flex-direction:column; gap:4px; margin:4px 0 6px}
+  .otro-fila{display:flex; align-items:center; gap:8px; width:100%; text-align:left;
+             background:#FFF7E6; border:1px solid #F59E0B; border-radius:9px;
+             padding:7px 9px; font:inherit; font-size:12px; color:#7A3B00; cursor:pointer}
+  .otro-sec{flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .otro-cuenta{flex:0 0 auto; font-weight:800; font-size:11px; color:#8A4B00}
   .mn-flecha{color:#A07500; font-size:13px}
   .mn-abajo{grid-template-columns:1fr}
     .ap-lista{display:flex; flex-direction:column; gap:9px; margin:8px 0 4px}
@@ -7485,6 +7492,42 @@ function pintaNotas(){
   if(s) s.textContent = "Notas · " + bonito(fechaSel);
 }
 
+/* las tareas del puesto que se hace, en bloques, dentro de «Hacer de…» (D-415) */
+function bloqueTareasDeOtro(otro){
+  const W = semanaDe(fechaSel);
+  const pref = otro === "tienda" ? "op" : "co";
+  const filas = [];
+  if(otro === "tienda"){
+    const P = DATOS.tienda.manana || {};
+    filas.push({ sec: "Lo de siempre", tareas: P.rutina || [], pre: "mr", tab: "manana" });
+    filas.push({ sec: "Lo de hoy", tareas: (P.porDia || {})[W] || [], pre: "md", tab: "manana" });
+    filas.push({ sec: "Antes de irse", tareas: P.antes || [], pre: "ma", tab: "manana" });
+  } else {
+    const D = DATOS.coordinacion.dia || {};
+    filas.push({ sec: "Lo de siempre", tareas: D.rutina || [], pre: "dr", tab: "dia" });
+    filas.push({ sec: "Lo de hoy", tareas: (D.porDia || {})[W] || [], pre: "dd", tab: "dia" });
+    (D.bloques || []).forEach((b, i) => filas.push({ sec: b.sec, tareas: b.tareas || [], pre: "dd" + i + "_", tab: "dia" }));
+  }
+  let html = `<div class="otro-tareas">`;
+  filas.forEach(f => {
+    let hec = 0, tot = 0;
+    (f.tareas || []).forEach((ta, i) => {
+      if(!ta || ta.aviso) return;
+      const k = f.pre + i;
+      const partes = ta.partes || [];
+      /* la clave del OTRO puesto: fecha|prefijo|tarea (el prefijo no es el mío) */
+      const claveOtro = (kk) => fechaSel + "|" + pref + "|" + kk;
+      if(partes.length){ tot += partes.length; partes.forEach((_, j) => { if(marcas[claveOtro(k + "." + j)]) hec++; }); }
+      else { tot += 1; if(marcas[claveOtro(k)]) hec++; }
+    });
+    html += `<button class="otro-fila" type="button" onclick="abrirDeOtro('${otro}','${f.tab}')">` +
+      `<span class="otro-sec">${escapaTexto(f.sec)}</span>` +
+      `<span class="otro-cuenta">${hec} de ${tot}</span></button>`;
+  });
+  html += `</div>`;
+  return html;
+}
+
 function pintaMenu(){
   const c = document.getElementById("cuerpo");
 
@@ -7603,6 +7646,8 @@ function pintaMenu(){
           `<span class="menu-dibujo">${dibujo}</span><b>${n}</b></button>`;
       });
       html += `</div>`;
+      /* las tareas del puesto que se hace, a la vista (D-415) */
+      html += bloqueTareasDeOtro(OTRO);
     }
   }
 
