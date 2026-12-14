@@ -5817,7 +5817,10 @@ function pintaCalendario(){
     /* primero el alta (D-338) y debajo los encargos de este día */
     html += bloqueFormEncargo();
     const encPedir = encargosParaPedir(fechaSel);
-    const encLlegan = encargosParaRecibir(fechaSel);
+    /* lo ya entregado se va al final de la lista, para que no moleste (D-414) */
+  const encLlegan = encargosParaRecibir(fechaSel).slice().sort((a, b) =>
+    (estadoEncargo(a, fechaSel).entregado ? 1 : 0) -
+    (estadoEncargo(b, fechaSel).entregado ? 1 : 0));
     if(encPedir.length || encLlegan.length){
       const cuantos = encPedir.length + encLlegan.length;
       html += `<h2 class="bloque">Encargos de este día` +
