@@ -36,8 +36,8 @@ function horaLocal(zona) {
 }
 
 function estadoVacio() {
-  return { version: 0, marcas: {}, fichajes: [], traslados: {}, notas: [],
-             encargos: [], recuentos: {}, tahona: {}, zuaza: {}, encargosFecha: [], cascadas: {}, nombres: [], proveedores: [], plantilla: {}, borrados: [], ventanas: {}, registro: [] };
+  return { version: 0, marcas: {}, estados: {}, avisos: {}, fichajes: [], traslados: {}, notas: [],
+             encargos: [], recuentos: {}, tahona: {}, zuaza: {}, encargosFecha: [], cascadas: {}, nombres: [], proveedores: [], plantilla: {}, borrados: [], ventanas: {} };
 }
 
 /* ------------------------------------------------------------- las notas
@@ -156,9 +156,20 @@ function podar(estado, zona) {
   for (const f of Object.keys(estado.zuaza || {})) {
     if (f >= desdeRec) zuaza[f] = estado.zuaza[f];
   }
+  /* estados y avisos de tareas: mismo límite de 30 días que las marcas */
+  const estados = {};
+  for (const k of Object.keys(estado.estados || {})) {
+    if (String(k).split('|')[0] >= desde) estados[k] = estado.estados[k];
+  }
+  const avisos = {};
+  for (const k of Object.keys(estado.avisos || {})) {
+    if (String(k).split('|')[0] >= desde) avisos[k] = estado.avisos[k];
+  }
   return {
     version: estado.version,
     marcas: marcas,
+    estados: estados,
+    avisos: avisos,
     recuentos: recuentos,
     tahona: tahona,
     zuaza: zuaza,
@@ -169,12 +180,6 @@ function podar(estado, zona) {
     plantilla: estado.plantilla || {},
     nombres: estado.nombres || [],
     /* las ventanas del mes: se guardan 400 días, para saber cuándo se hizo cada una */
-    /* el registro de actividades: quién, cuándo y cuál (400 días, máx. 3000) */
-    registro: (() => {
-      const lista = (estado.registro || []).filter(x =>
-        String((x || {}).fecha || '') >= desdeRec);
-      return lista.slice(-3000);
-    })(),
     ventanas: (() => {
       const out = {};
       const v = estado.ventanas || {};
@@ -259,6 +264,8 @@ function crearManejador(opciones) {
     return {
       version: Number(guardado.version) || 0,
       marcas: guardado.marcas && typeof guardado.marcas === 'object' ? guardado.marcas : {},
+      estados: guardado.estados && typeof guardado.estados === 'object' ? guardado.estados : {},
+      avisos: guardado.avisos && typeof guardado.avisos === 'object' ? guardado.avisos : {},
       traslados: guardado.traslados && typeof guardado.traslados === 'object'
         ? guardado.traslados : {},
       notas: normalizaNotas(guardado.notas),
@@ -275,7 +282,6 @@ function crearManejador(opciones) {
       /* las cuatro ventanas del mes: cuándo se tickearon (D-359) */
       ventanas: guardado.ventanas && typeof guardado.ventanas === 'object'
         ? guardado.ventanas : {},
-      registro: Array.isArray(guardado.registro) ? guardado.registro : [],
       /* la papelera: los encargos borrados, del más reciente al más viejo */
       borrados: Array.isArray(guardado.borrados) ? guardado.borrados : [],
       cascadas: guardado.cascadas && typeof guardado.cascadas === 'object'
@@ -327,12 +333,13 @@ function crearManejador(opciones) {
       const estado = podar(await leer(), zona);
       return { status: 200, body: {
         ok: true, dia: dia, version: estado.version,
-        marcas: estado.marcas, traslados: estado.traslados,
+        marcas: estado.marcas, estados: estado.estados, avisos: estado.avisos,
+        traslados: estado.traslados,
         notas: estado.notas, fichajes: estado.fichajes,
         encargos: estado.encargos, recuentos: estado.recuentos,
         tahona: estado.tahona, zuaza: estado.zuaza,
         encargosFecha: estado.encargosFecha,
-        borrados: estado.borrados, ventanas: estado.ventanas, registro: estado.registro,
+        borrados: estado.borrados, ventanas: estado.ventanas,
         cascadas: estado.cascadas, nombres: estado.nombres,
         proveedores: estado.proveedores, plantilla: estado.plantilla
       }};
@@ -730,27 +737,6 @@ function crearManejador(opciones) {
                                     borrados: podado.borrados } };
     }
 
-    /* -------- apuntar una actividad hecha: quién, cuándo y cuál (D-401) */
-    if (ruta.endsWith('/registro') && metodo === 'POST') {
-      const c = cuerpo || {};
-      const fecha = String(c.fecha || '');
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
-        return { status: 400, body: { ok: false, error: 'fecha no válida' } };
-      }
-      if (!marca) return { status: 400, body: { ok: false, error: 'falta quién' } };
-      const estado = await leer();
-      if (!Array.isArray(estado.registro)) estado.registro = [];
-      const tarea = String(c.tarea || '').trim().slice(0, 140);
-      const k = String(c.clave || '').trim().slice(0, 80);
-      const hecho = c.hecho !== false;
-      estado.registro.push({ fecha: fecha, hora: hora, q: marca,
-        puesto: String(c.puesto || '').slice(0, 20), k: k,
-        t: tarea, hecho: hecho });
-      const podado = podar(estado, zona);
-      await escribir(podado);
-      return { status: 200, body: { ok: true, registro: podado.registro } };
-    }
-
     /* -------- añadir un contacto a la agenda de llamadas (D-385) */
     if (ruta.endsWith('/contacto') && metodo === 'POST') {
       const c = cuerpo || {};
@@ -1142,6 +1128,48 @@ function crearManejador(opciones) {
       await escribir(podado);
       return { status: 200, body: {
         ok: true, version: podado.version, traslados: podado.traslados
+      }};
+    }
+
+    /* -------- estados de tarea y avisos de la Jefa */
+    if (ruta.endsWith('/tarea-estado') && metodo === 'POST') {
+      if (!cuerpo) return { status: 400, body: { ok: false, error: 'faltan datos' } };
+      const estado = await leer();
+      const cambiosEstado = cuerpo.estados && typeof cuerpo.estados === 'object'
+        ? cuerpo.estados : {};
+      const cambiosAviso = cuerpo.avisos && typeof cuerpo.avisos === 'object'
+        ? cuerpo.avisos : {};
+      const estadosValidos = ['encurso', 'bloqueada', 'noaplica'];
+      for (const k of Object.keys(cambiosEstado)) {
+        if (!/^\d{4}-\d{2}-\d{2}\|/.test(k)) continue;
+        const v = cambiosEstado[k];
+        if (!v || v.estado === 'pendiente') { delete estado.estados[k]; continue; }
+        if (!estadosValidos.includes(v.estado)) continue;
+        estado.estados[k] = {
+          estado: v.estado,
+          motivo: String(v.motivo || '').slice(0, 200),
+          q: marca,
+          h: hora
+        };
+      }
+      for (const k of Object.keys(cambiosAviso)) {
+        if (!/^\d{4}-\d{2}-\d{2}\|/.test(k)) continue;
+        const v = cambiosAviso[k];
+        if (!v || v.activo === false || !v.hora) { delete estado.avisos[k]; continue; }
+        if (!/^\d{2}:\d{2}$/.test(String(v.hora))) continue;
+        estado.avisos[k] = {
+          hora: String(v.hora),
+          repetir: Math.max(1, Math.min(60, Number(v.repetir) || 5)),
+          activo: true,
+          q: marca,
+          h: hora
+        };
+      }
+      const podado = podar(estado, zona);
+      await escribir(podado);
+      return { status: 200, body: {
+        ok: true, version: podado.version,
+        estados: podado.estados, avisos: podado.avisos
       }};
     }
 

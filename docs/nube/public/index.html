@@ -658,6 +658,26 @@
   .txt b{font-weight:500}
   .n{display:block; font-size:11.5px; color:var(--gris); margin-top:2px}
   .quien-marco{display:block; font-size:10.5px; color:var(--azul); margin-top:3px}
+  .estado-linea{display:flex; align-items:center; gap:5px; margin-top:5px; flex-wrap:wrap}
+  .estado-sel{font-size:10.5px; font-weight:800; border-radius:999px; padding:2px 5px;
+              border:1px solid var(--borde); background:#fff; color:var(--gris); cursor:pointer}
+  .estado-sel.e-encurso{background:#FFF4DC; color:#8A4B00; border-color:#EBCB91}
+  .estado-sel.e-bloqueada{background:#FDE8E6; color:#B03030; border-color:#F3B6B0}
+  .estado-sel.e-noaplica{background:#EFEFEF; color:#5E6E63; border-color:#D8DDD9}
+  .estado-sel.e-hecha{background:#E7F7ED; color:#146B30; border-color:#BEE3CB}
+  .motivo-estado{display:block; font-size:10.5px; color:#B03030; margin-top:2px}
+  .aviso-btn{font-size:11px; border:1px solid var(--borde); background:#fff;
+             border-radius:999px; padding:2px 6px; cursor:pointer; color:var(--gris)}
+  .aviso-btn.activo{background:#F3E8FF; border-color:#D8B4FE; color:#6B21A8; font-weight:800}
+  #aviso-critico{position:fixed; left:12px; right:12px; bottom:14px; z-index:99990;
+                 background:#7F1D1D; color:#fff; border-radius:14px; padding:11px 13px;
+                 box-shadow:0 8px 28px rgba(0,0,0,.28); display:flex; gap:8px;
+                 align-items:center; flex-wrap:wrap; font-size:13px; font-weight:700}
+  #aviso-critico b{flex:0 0 auto}
+  #aviso-critico span{flex:1 1 140px; min-width:0}
+  #aviso-critico button{border:0; border-radius:8px; padding:7px 10px; font-weight:800;
+                        cursor:pointer; background:#fff; color:#7F1D1D}
+  #aviso-critico button[data-aviso-hecha]{background:#1E9A45; color:#fff}
   .tag{font-size:10.5px; font-weight:700; color:var(--azul); background:#E8F2FA;
        border-radius:5px; padding:1px 7px; margin-left:6px; white-space:nowrap}
   .aviso-item{padding:12px 14px; font-size:12.5px; color:var(--gris); font-style:italic}
@@ -693,9 +713,34 @@
   .menu-grupo.de-otro .menu-btn{border-color:#F59E0B; background:#FFF7E6}
   .menu-grupo.de-otro .menu-btn b{color:#8A4B00}
   h2.bloque.bloque-otro{color:#C2410C; border-bottom-color:#D97706}
+  /* modo prueba aislado */
+  #banda-prueba{position:relative; z-index:99985; background:#6B21A8; color:#fff;
+    text-align:center; font-size:11px; font-weight:850; padding:6px 10px;
+    letter-spacing:.03em}
+  #banda-prueba[hidden]{display:none}
+  .modo-prueba-link{display:block; margin:14px auto 0; background:none; border:0;
+    color:var(--gris); font-size:12px; text-decoration:underline; cursor:pointer}
+  #caja-prueba{position:fixed; inset:0; z-index:99996; background:rgba(19,37,26,.55);
+    display:none; align-items:center; justify-content:center; padding:16px}
+  #caja-prueba.on{display:flex}
+  #caja-prueba .prueba-panel{background:#fff; border-radius:16px; padding:16px;
+    width:100%; max-width:380px; box-shadow:0 18px 50px rgba(0,0,0,.3)}
+  #caja-prueba h2{margin:0 0 3px; font-size:19px; color:#6B21A8}
+  #caja-prueba p{margin:0 0 10px; font-size:11px; color:var(--gris)}
+  #caja-prueba label{display:block; font-size:9px; font-weight:850; text-transform:uppercase;
+    color:var(--gris); margin:8px 0 3px}
+  #caja-prueba input,#caja-prueba select{width:100%; border:1px solid var(--borde);
+    border-radius:8px; padding:9px; font-size:13px; background:#fff; color:var(--tinta)}
+  #caja-prueba .prueba-acciones{display:flex; gap:7px; margin-top:12px}
+  #caja-prueba .prueba-acciones button{flex:1; border:0; border-radius:8px;
+    padding:10px; font-weight:850; cursor:pointer}
+  #caja-prueba #prueba-entrar{background:#6B21A8; color:#fff}
+  #caja-prueba #prueba-cancelar{background:#F1F4F2; color:var(--gris)}
+  #prueba-aviso{font-size:11px; color:#B03030; min-height:14px; margin-top:6px}
 </style>
 </head>
 <body>
+<div id="banda-prueba" hidden>MODO PRUEBA · los cambios no se guardan en el registro real</div>
 
 <!-- AVISO: si esta página se abre desde la nube, no es la aplicación buena -->
 <!-- LA PUERTA: contraseña para entrar -->
@@ -802,11 +847,13 @@ function abrirPuerta(){
     </div>
 
     <button class="entrar" id="btn-entrar" disabled>Entrar</button>
+    <button class="modo-prueba-link" id="btn-modo-prueba" type="button">Modo prueba</button>
     <p class="aviso-mini" id="aviso-pin"></p>
     <p class="aviso-mini">Lo que marques lo verán las demás al momento.</p>
   </div>
 </section>
 
+<div id="caja-prueba"><div class="prueba-panel"><h2>Modo prueba</h2><p>Entra como una persona de Tienda o Coordinación. Los cambios van a un estado de pruebas y no se registran en el historial real.</p><label>Clave maestra de prueba</label><input id="prueba-clave" type="password" autocomplete="off" placeholder="Clave"><label>Entrar como</label><select id="prueba-persona"><option value="">Cargando personas…</option></select><div id="prueba-aviso"></div><div class="prueba-acciones"><button id="prueba-cancelar" type="button">Cancelar</button><button id="prueba-entrar" type="button">Entrar en modo prueba</button></div></div></div>
 <section id="app" hidden>
   <header>
     <div class="fila-sup">
@@ -872,6 +919,10 @@ function aplicarIrACampo(){
   }, 40);
 }
 let marcas = {};           // lo que hay guardado (compartido)
+let estados = {};          // estados opcionales de cada tarea
+let avisos = {};           // avisos configurados por la Jefa
+let avisosSonados = {};    // control local para no vibrar sin parar
+let MODO_PRUEBA = false;  // sesión aislada de pruebas, sin registro
 let traslados = {};        // claves con «para cuándo»
 let notas = [];            // las notas: lista de {id,texto,fecha,tipo,quien,para,hecha}
 let formNota = false;      // ¿está abierto el formulario de escribir una nota?
@@ -1045,6 +1096,54 @@ document.getElementById("btn-entrar").addEventListener("click", async ()=>{
   }
 });
 
+/* ---------------------------------------------- modo prueba aislado */
+async function abrirModoPrueba(){
+  const caja = document.getElementById('caja-prueba');
+  const sel = document.getElementById('prueba-persona');
+  const av = document.getElementById('prueba-aviso');
+  av.textContent = '';
+  sel.innerHTML = '<option value="">Cargando personas…</option>';
+  caja.classList.add('on');
+  document.getElementById('prueba-clave').value = '';
+  try{
+    const r = await fetch('api/trabajadores', {cache:'no-store'});
+    const d = await r.json();
+    const personas = Object.entries(d.trabajadores || {})
+      .filter(([id,p]) => p.puesto !== 'gerencia')
+      .map(([id,p]) => ({id, ini:p.ini || id, puesto:p.puesto}));
+    sel.innerHTML = personas.length ? personas.map(p =>
+      `<option value="${p.id}">${p.ini} · ${p.puesto === 'tienda' ? 'Tienda' : 'Coordinación'}</option>`).join('')
+      : '<option value="">No hay personas</option>';
+    document.getElementById('prueba-clave').focus();
+  }catch(e){ sel.innerHTML = '<option value="">Error al cargar</option>'; }
+}
+async function entrarModoPrueba(){
+  const clave = document.getElementById('prueba-clave').value;
+  const id = document.getElementById('prueba-persona').value;
+  const av = document.getElementById('prueba-aviso');
+  if(!clave || !id){ av.textContent = 'Pon la clave y elige una persona.'; return; }
+  document.getElementById('prueba-entrar').disabled = true;
+  try{
+    const r = await fetch('api/entrar', {method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({prueba:clave,id:id})});
+    const d = await r.json();
+    if(!r.ok){ av.textContent = d.error || 'No se pudo entrar'; return; }
+    MODO_PRUEBA = true;
+    quien = {puesto:d.puesto,numero:d.numero,id:d.id,ini:d.ini||'',prueba:true};
+    try{ localStorage.removeItem('tienda-quien'); }catch(e){}
+    document.getElementById('caja-prueba').classList.remove('on');
+    document.getElementById('prueba-clave').value = '';
+    entrar();
+    guardaVista();
+  }catch(e){ av.textContent = 'Sin conexión.'; }
+  finally{ document.getElementById('prueba-entrar').disabled = false; }
+}
+document.getElementById('btn-modo-prueba').addEventListener('click', abrirModoPrueba);
+document.getElementById('prueba-cancelar').addEventListener('click', ()=>document.getElementById('caja-prueba').classList.remove('on'));
+document.getElementById('prueba-entrar').addEventListener('click', entrarModoPrueba);
+document.getElementById('prueba-clave').addEventListener('keydown', e=>{if(e.key==='Enter'){e.preventDefault();entrarModoPrueba();}});
+document.getElementById('caja-prueba').addEventListener('click', e=>{if(e.target.id==='caja-prueba')e.currentTarget.classList.remove('on');});
+
 /* ---------------------------------------------- la puerta escondida del logo */
 document.getElementById("logo-login").addEventListener("click", ()=>{
   /* si ya se metió la clave y no ha pasado la semana, no se vuelve a pedir */
@@ -1100,6 +1199,8 @@ document.getElementById("btn-salir").addEventListener("click", async ()=>{
   try { await fetch("api/salir", { method: "POST" }); } catch(e){}
   if(quien && quien.puesto === "gerencia") recordarGerencia(false);
   try { localStorage.removeItem("tienda-quien"); } catch(e){}
+  MODO_PRUEBA = false;
+  const bp = document.getElementById("banda-prueba"); if(bp) bp.hidden = true;
   quien = null; document.getElementById("app").hidden = true;
   document.getElementById("login").hidden = false; pintarLogin();
 });
@@ -1139,6 +1240,8 @@ async function cargar(){
     if(!fechaSel) fechaSel = DIA;   /* si nadie ha elegido día, hoy (si no, la cabecera sale vacía) */
     if(d.version >= versionVista){
       marcas = d.marcas || {};
+      estados = d.estados || {};
+      avisos = d.avisos || {};
       traslados = d.traslados || {};
       notas = Array.isArray(d.notas) ? d.notas : [];
       encargos = d.encargos || [];
@@ -1240,12 +1343,131 @@ function hecha(k){ return !!marcas[clave(k)]; }
 function tocarEn(f, k, valor){
   const c = claveEn(f, k);
   if(valor){ marcas[c] = { q: quien.id, h: new Date().toLocaleTimeString("es-ES",
-              { hour:"2-digit", minute:"2-digit" }) }; }
+              { hour:"2-digit", minute:"2-digit" }) }; delete estados[c]; }
   else { delete marcas[c]; }
   pendientes[c] = !!valor;
   pinta();
   programarEnvio();
 }
+
+/* ---------------------------------------------------- estados de tarea
+   La marca sigue siendo la verdad para «hecha». Los estados son opcionales:
+   en curso, bloqueada y no aplica. El clic rápido no cambia. */
+const TEXTO_ESTADO = { pendiente:'Pendiente', encurso:'En curso',
+                       hecha:'Hecha', bloqueada:'Bloqueada', noaplica:'No aplica' };
+function estadoDe(k){
+  if(hecha(k)) return 'hecha';
+  const e = estados[clave(k)];
+  return e && TEXTO_ESTADO[e.estado] ? e.estado : 'pendiente';
+}
+function motivoEstado(k){
+  const e = estados[clave(k)];
+  return e && e.motivo ? e.motivo : '';
+}
+async function enviarEstadoTarea(cambiosEstado, cambiosAviso){
+  try{
+    const r = await fetch('/api/tarea-estado', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({ quien: quien.id, estados: cambiosEstado || {}, avisos: cambiosAviso || {} })
+    });
+    const d = await r.json().catch(()=>({}));
+    if(d && d.ok){
+      estados = d.estados || estados;
+      avisos = d.avisos || avisos;
+      if(typeof d.version === 'number') versionVista = d.version;
+    }
+  }catch(e){ ponerSync('error', 'No se pudo guardar el estado'); }
+}
+async function cambiarEstado(k, valor){
+  const c = clave(k);
+  if(valor === 'hecha'){
+    delete estados[c];
+    if(!hecha(k)) tocar(k, true); else pinta();
+    await enviarEstadoTarea({[c]: null}, {});
+    return;
+  }
+  if(valor === 'pendiente'){
+    delete estados[c];
+    if(hecha(k)) tocar(k, false); else pinta();
+    await enviarEstadoTarea({[c]: null}, {});
+    return;
+  }
+  let motivo = '';
+  if(valor === 'bloqueada' || valor === 'noaplica'){
+    motivo = prompt(valor === 'bloqueada'
+      ? '¿Por qué está bloqueada? (producto, máquina, personal...)'
+      : '¿Por qué no aplica hoy?', motivoEstado(k)) || '';
+    if(!motivo.trim()){ toast('Hace falta un motivo', true); pinta(); return; }
+  }
+  if(hecha(k)) tocar(k, false);
+  estados[c] = { estado: valor, motivo, q: quien.id,
+                 h: new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}) };
+  pinta();
+  await enviarEstadoTarea({[c]: estados[c]}, {});
+}
+async function configurarAviso(k){
+  const c = clave(k);
+  const actual = avisos[c];
+  const hora = prompt('Hora límite (HH:MM). Déjalo vacío para quitar el aviso:',
+                      (actual && actual.hora) || '');
+  if(hora === null) return;
+  if(!hora.trim()){
+    delete avisos[c];
+    await enviarEstadoTarea({}, {[c]: null});
+    pinta();
+    toast('Aviso quitado');
+    return;
+  }
+  if(!/^\d{2}:\d{2}$/.test(hora.trim())){
+    toast('Hora no válida. Usa HH:MM', true); return;
+  }
+  const repetir = prompt('¿Cada cuántos minutos debe repetir? (1 a 60)',
+                         String((actual && actual.repetir) || 5));
+  if(repetir === null) return;
+  const min = Number(repetir);
+  if(!Number.isFinite(min) || min < 1 || min > 60){
+    toast('Periodicidad no válida. Usa de 1 a 60 minutos.', true); return;
+  }
+  avisos[c] = { hora: hora.trim(), repetir: Math.round(min), activo: true, q: quien.id };
+  await enviarEstadoTarea({}, {[c]: avisos[c]});
+  pinta();
+  toast('Aviso: ' + hora.trim() + ' · cada ' + Math.round(min) + ' min');
+}
+function mostrarAvisoCritico(c, k){
+  if(document.getElementById('aviso-critico')) return;
+  const div = document.createElement('div');
+  div.id = 'aviso-critico';
+  div.innerHTML = `<b>⏰ Tarea pendiente</b>` +
+    `<span>${(NOMBRES_K[k] || k)}</span>` +
+    `<div><button type="button" data-aviso-hecha>Hecha</button>` +
+    `<button type="button" data-aviso-visto>Visto</button></div>`;
+  document.body.appendChild(div);
+  div.querySelector('[data-aviso-visto]').addEventListener('click', ()=>{ div.remove(); });
+  div.querySelector('[data-aviso-hecha]').addEventListener('click', ()=>{
+    div.remove(); tocar(k, true);
+  });
+}
+function comprobarAvisos(){
+  if(!quien || !Object.keys(avisos).length) return;
+  const ahora = new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+  for(const c of Object.keys(avisos)){
+    const a = avisos[c];
+    if(!a || !a.activo || !a.hora) continue;
+    const trozos = String(c).split('|');
+    if(trozos[0] !== DIA) continue;
+    const k = trozos.slice(2).join('|');
+    if(marcas[c]) continue;
+    const e = estados[c];
+    if(e && (e.estado === 'noaplica' || e.estado === 'bloqueada')) continue;
+    if(ahora < a.hora) continue;
+    const ultimo = avisosSonados[c] || 0;
+    if(Date.now() - ultimo < Math.max(1, Number(a.repetir) || 5) * 60000) continue;
+    avisosSonados[c] = Date.now();
+    if(navigator.vibrate) navigator.vibrate([300,150,300]);
+    mostrarAvisoCritico(c, k);
+  }
+}
+setInterval(comprobarAvisos, 20000);
 /* ---------------------------------------------------------- LAS CASCADAS
    Una tarea que, al hacerse, hace nacer la siguiente.
    El hijo NO EXISTE hasta que el padre se hace. */
@@ -1272,6 +1494,7 @@ async function lanzarCascada(tarea, fecha){
 
 /* dejar constancia de quién hace cada actividad, con día y hora (D-401) */
 function apuntarEnRegistro(k, hecho, tarea){
+  if(MODO_PRUEBA) return;
   try{
     fetch("/api/registro", {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -1297,6 +1520,11 @@ function tocar(k, valor){
   /* cómo estaba ANTES de este toque, para lanzar la cascada sólo al acabar */
   const antes = enteraHecha();
   tocarEn(fechaSel, k, valor);
+  /* si se marca hecha desde el clic rápido, el estado opcional deja de valer */
+  if(valor && estados[claveTarea]){
+    delete estados[claveTarea];
+    enviarEstadoTarea({[claveTarea]: null}, {});
+  }
   apuntarEnRegistro(k, valor !== false, (t && t.t) || NOMBRES_K[k] || "");
   /* si esta tarea tiene cascada y se acaba de terminar, nacen las siguientes.
      Vale también para las tareas con partes: cuando cae la última (D-313). */
@@ -1616,9 +1844,20 @@ function bloque(titulo, tareas, pre, extra, abierto){
       (t.ultima ? `<span class="n">${ultima
         ? "No se hace desde el " + ddmm(ultima)
         : "No se ha hecho nunca"}</span>` : "");
-    html += `<div class="item ${completa?"hecha":""} ${abierta?"abierta":""}" data-k="${k}">
+    const est = estadoDe(k);
+    const motivo = motivoEstado(k);
+    const estadoHtml = `<span class="estado-linea">` +
+      `<select class="estado-sel e-${est}" data-estado="${k}" onclick="event.stopPropagation()" aria-label="Estado de la tarea">` +
+      ['pendiente','encurso','hecha','bloqueada','noaplica'].map(x=>`<option value="${x}"${x===est?' selected':''}>${TEXTO_ESTADO[x]}</option>`).join('') +
+      `</select>` +
+      (quien.puesto === 'gerencia'
+        ? `<button class="aviso-btn${avisos[clave(k)]?' activo':''}" type="button" data-aviso="${k}" onclick="event.stopPropagation()" title="Aviso de tarea pendiente">⏰${avisos[clave(k)]?' '+avisos[clave(k)].hora+' · '+avisos[clave(k)].repetir+'m':''}</button>`
+        : '') +
+      `</span>`;
+    html += `<div class="item ${completa?"hecha":""} ${abierta?"abierta":""} estado-${est}" data-k="${k}">
         <div class="cab-item"><span class="caja ${parcial?"parcial":""}"></span>
-        <span class="txt"><b>${t.t}</b>${tag}${n}${quienMarco}</span></div>${sub}` +
+        <span class="txt"><b>${t.t}</b>${tag}${n}${quienMarco}${estadoHtml}` +
+        `${motivo?`<span class="motivo-estado">${motivo}</span>`:''}</span></div>${sub}` +
         /* las tareas NO se editan desde aquí: solo la Jefa, en Actividades (D-402) */
         `</div>`;
   });
@@ -6549,12 +6788,21 @@ function atenderClic(e){
   else tocar(k, !hecha(k));
 }
 
+document.addEventListener('change', e=>{
+  const s = e.target.closest('[data-estado]');
+  if(s) cambiarEstado(s.dataset.estado, s.value);
+});
+document.addEventListener('click', e=>{
+  const b = e.target.closest('[data-aviso]');
+  if(b){ e.stopPropagation(); configurarAviso(b.dataset.aviso); }
+});
+
 function engancharItems(){
   const c = document.getElementById("cuerpo");
     c.querySelectorAll(".item").forEach(it=>{
       const k = it.dataset.k;
       it.querySelector(".cab-item").addEventListener("click", e=>{
-        if(e.target.closest(".partes") || e.target.closest(".pasarlo")) return;
+        if(e.target.closest(".partes") || e.target.closest(".pasarlo") || e.target.closest("select") || e.target.closest("button")) return;
         if(k.startsWith("enc")){                        // un encargo: se marca y desaparece
           const enc = ENC[k];
           if(enc) encargoHecho(enc.id);
@@ -7702,6 +7950,8 @@ async function trasladar(claveCompleta, destino){
 async function entrar(){
   document.getElementById("login").hidden = true;
   document.getElementById("app").hidden = false;
+  const bp = document.getElementById("banda-prueba");
+  if(bp) bp.hidden = !MODO_PRUEBA;
   /* el nombre de quien entra: antes solo había dos casos y la Jefa
      caía en «Coordinadora». Ahora tiene el suyo. */
   const COMO_SE_LLAMA = { tienda: "Tienda ", coordinacion: "Coordinadora ", gerencia: "Jefa" };
@@ -7836,8 +8086,9 @@ pintarLogin();
     if(!r.ok) return;
     const d = await r.json();
     if(!d || !d.ok) return;
-    quien = { puesto: d.puesto, numero: d.numero, id: d.id, ini: d.ini || "" };
-    try { localStorage.setItem("tienda-quien", JSON.stringify(quien)); } catch(e){}
+    MODO_PRUEBA = !!d.prueba;
+    quien = { puesto: d.puesto, numero: d.numero, id: d.id, ini: d.ini || "", prueba: !!d.prueba };
+    if(!MODO_PRUEBA){ try { localStorage.setItem("tienda-quien", JSON.stringify(quien)); } catch(e){} }
     entrar();
     guardaVista();
   }catch(e){}
