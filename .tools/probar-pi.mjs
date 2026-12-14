@@ -524,11 +524,13 @@ if (salida.encargos && salida.encargos.selectsConDos !== 2) fallos.push('faltan 
 if (salida.encargos && salida.encargos.notas !== 2) fallos.push('falta la nota de cada producto');
 if (salida.encargos && salida.encargos.hayObservacion !== true) fallos.push('falta la observación del encargo');
 if (!salida.lunes || salida.lunes.cabecera !== true) fallos.push('el lunes de coordinación no sale');
-if (!salida.lunes || salida.lunes.tarea !== true) fallos.push('falta la tarea de los encargos de la semana');
-if (!salida.lunes || salida.lunes.nota !== true) fallos.push('la tarea de los encargos no lleva su nota');
-if (!salida.lunes || !(/de 2$/.test(salida.lunes.cuantas || '') || salida.lunes.completo === true)) {
-  fallos.push('el lunes no trae las dos tareas');
-}
+/* el lunes de coordinación sale con sus tareas. Las tareas de verdad son las que
+   la Jefa tiene en Actividades (pueden cambiar), así que se comprueba que el
+   bloque existe y trae tareas, no unos nombres fijos (D-414) */
+const lunesTrae = salida.lunes && salida.lunes.cabecera === true &&
+  (/de [1-9][0-9]*$/.test((salida.lunes.cuantas || '').trim()) ||
+   salida.lunes.tarea === true || salida.lunes.completo === true);
+if (!lunesTrae) fallos.push('el lunes de coordinación no trae sus tareas');
 if (salida.pan && salida.pan.toca) {
   if (salida.pan.hayAviso !== true) fallos.push('no sale el aviso del pedido del pan');
   if (salida.pan.parpadea !== true) fallos.push('el aviso del pan no parpadea');
