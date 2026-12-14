@@ -1821,6 +1821,7 @@ function bloque(titulo, tareas, pre, extra, abierto){
   html += cerrado ? MARCA : `<div class="lista">`;
   tareas.forEach((t, i)=>{
     if(t.aviso){ html += `<div class="aviso-item">${t.aviso}</div>`; return; }
+      if(t.__fuera) return;   /* esta tarea se pinta aparte (D-411) */
     const k = pre + i; REG[k] = t; NOMBRES_K[k] = String(t.t || '');
     /* el Recuento Asador: la tarea abre la pantalla del recuento (D-302) */
     if(t.recuento){ html += filaRecuento(k, t); return; }
@@ -2065,7 +2066,10 @@ function ultimaVezDe(k){
 
 async function guardarRecuento(){
   const vals = {};
-  document.querySelectorAll("[data-rec]").forEach(i=>{ vals[i.dataset.rec] = i.value; });
+  /* las casillas de ESTE recuento, no todas las de la pantalla (D-411) */
+  const btnRec = document.getElementById("rec-guardar");
+  const raizRec = btnRec ? (btnRec.closest(".item") || document) : document;
+  raizRec.querySelectorAll("[data-rec]").forEach(i=>{ vals[i.dataset.rec] = i.value; });
   const lunes = lunesDe(fechaSel);
   const jueves = sumarDias(lunes, 3);
   ponerSync("trabajando", "Guardando el recuento…");
@@ -7855,17 +7859,21 @@ function pintaPantalla(){
       html += bloqueArreglar();
       /* las tareas de la tienda, en bloques numerados como la apertura (D-400).
          El Recuento Asador NO se esconde en un bloque: va siempre a la vista. */
+      /* las tareas del recuento se sacan del bloque: se pintan siempre a la vista,
+         y así no hay dos copias de sus casillas (D-411) */
+      const sinDoblar = (tareas) => (tareas || []).map(ta =>
+        (ta && ta.recuento) ? Object.assign({}, ta, { __fuera: true }) : ta);
       const listaTienda = [
-        { sec: "Lo de siempre · en este orden", tareas: P.rutina, pre: tab[0] + "r" },
-        { sec: "Lo de hoy · " + NOMBRE_DIA, tareas: P.porDia[W] || [], pre: pre },
-        { sec: "Antes de irse", tareas: P.antes, pre: tab[0] + "a" }
+        { sec: "Lo de siempre · en este orden", tareas: sinDoblar(P.rutina), pre: tab[0] + "r" },
+        { sec: "Lo de hoy · " + NOMBRE_DIA, tareas: sinDoblar(P.porDia[W] || []), pre: pre },
+        { sec: "Antes de irse", tareas: sinDoblar(P.antes), pre: tab[0] + "a" }
       ];
       const vTienda = vistaBloques(listaTienda, "tienda-" + tab);
       html += vTienda.html;
       /* lo que no puede esconderse: el recuento del asador (D-402) */
       listaTienda.forEach((b, bi)=>{
         (b.tareas || []).forEach((ta, i)=>{
-          if(ta && ta.recuento){
+          if(ta && ta.recuento && ta.__fuera){
             const k = b.pre + i;
             REG[k] = ta; NOMBRES_K[k] = String(ta.t || "");
             html += `<div class="enc-lista-cal">` + filaRecuento(k, ta) + `</div>`;
