@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1E9A45">
+<title>Malato · simulación de estados y avisos</title>
+<style>
+  :root{--verde:#2EC258;--verde-osc:#146B30;--crema:#EEE9DC;--tinta:#13251A;--gris:#5E6E63;--borde:#D6EDDD;--lila:#7E22CE;--ambar:#B7791F;--rojo:#B3261E}
+  *{box-sizing:border-box}html,body{margin:0;padding:0}
+  body{background:linear-gradient(145deg,#EEE9DC,#F8F5EC);color:var(--tinta);font:14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh}
+  .wrap{max-width:520px;margin:0 auto;padding:14px 12px 86px}
+  .top{display:flex;align-items:center;gap:9px;margin:2px 0 10px}.top .brandmark{width:42px;height:42px;border-radius:11px;background:var(--verde-osc);color:#fff;display:grid;place-items:center;font-size:22px;font-weight:900;border:1px solid var(--borde)}
+  .top h1{font-size:20px;line-height:1.05;margin:0;color:var(--verde-osc)}.top p{margin:3px 0 0;font-size:10px;color:var(--gris)}
+  .aviso{font-size:11px;color:var(--gris);background:#FFF9EE;border:1px solid #EBCB91;border-radius:10px;padding:8px 10px;margin:0 0 10px}
+  .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 10px}
+  .tab{border:1px solid var(--borde);border-radius:10px;background:#fff;padding:9px 5px;font-size:11px;font-weight:850;color:var(--gris);cursor:pointer}
+  .tab.on{background:var(--verde);border-color:var(--verde);color:#fff}.tab.jefa.on{background:var(--ambar);border-color:var(--ambar)}
+  .tab.coord.on{background:var(--lila);border-color:var(--lila)}
+  .phone{background:#fff;border:1px solid var(--borde);border-radius:20px;padding:12px;box-shadow:0 12px 30px rgba(19,37,26,.08)}
+  .app-bar{background:linear-gradient(135deg,#1E9A45,#146B30);color:#fff;border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center}
+  .app-bar b{font-size:17px}.app-bar small{display:block;font-size:9px;opacity:.9;margin-top:1px}.app-bar .hoy{text-align:right;font-size:9px;font-weight:800;opacity:.9}
+  .role-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:12px 0 7px}
+  .role-head h2{font-size:17px;margin:0;color:var(--verde-osc)}.role-head span{font-size:10px;color:var(--gris)}
+  .task{border:1px solid var(--borde);border-radius:12px;padding:10px;margin:0 0 8px;background:#FCFEFD}
+  .task.hecha{background:#F2FBF5}.task.hecha .task-name{text-decoration:line-through;color:var(--gris)}
+  .task-top{display:flex;gap:8px;align-items:flex-start}.check{width:20px;height:20px;border:2px solid var(--borde);border-radius:6px;flex:0 0 auto;margin-top:1px;cursor:pointer;display:grid;place-items:center;font-size:12px;font-weight:900;color:#fff;background:#fff}
+  .task.hecha .check{background:var(--verde);border-color:var(--verde)}.task.hecha .check:after{content:"✓"}
+  .task-name{font-size:13px;font-weight:800}.task-sub{font-size:10px;color:var(--gris);margin-top:2px}
+  .task-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0 0 28px}
+  select{border:1px solid var(--borde);border-radius:999px;padding:4px 7px;font-size:10px;font-weight:800;background:#fff;color:var(--gris)}
+  select.e-encurso{background:#FFF4DC;color:#8A4B00;border-color:#EBCB91}select.e-bloqueada{background:#FDE8E6;color:#B03030;border-color:#F3B6B0}select.e-noaplica{background:#EFEFEF;color:#5E6E63}select.e-hecha{background:#E7F7ED;color:#146B30;border-color:#BEE3CB}
+  .alert-config{border:1px solid #D8B4FE;background:#F3E8FF;color:#6B21A8;border-radius:999px;padding:4px 8px;font-size:10px;font-weight:800;cursor:pointer}
+  .alert-config.off{border-color:var(--borde);background:#fff;color:var(--gris)}
+  .motivo{display:none;margin:7px 0 0 28px;font-size:10px;color:#B03030;background:#FFF6F5;border-left:3px solid #E88A82;padding:5px 7px;border-radius:4px}.motivo.on{display:block}
+  .progress{display:flex;gap:6px;margin:11px 0 0 28px}.progress i{height:5px;flex:1;background:#E5F1E8;border-radius:99px}.progress i.on{background:var(--verde)}
+  .tester{background:#F7FDF9;border:1px solid var(--borde);border-radius:12px;padding:10px;margin:10px 0}
+  .tester h3{margin:0 0 3px;font-size:12px;color:var(--verde-osc)}.tester p{margin:0 0 8px;font-size:10px;color:var(--gris)}
+  .buttons{display:flex;gap:6px;flex-wrap:wrap}.buttons button{border:0;border-radius:8px;padding:8px 9px;font-size:10.5px;font-weight:850;cursor:pointer;background:var(--verde);color:#fff}.buttons button.sec{background:#fff;color:var(--verde-osc);border:1px solid var(--borde)}
+  .mode{display:flex;gap:5px;margin-top:7px;font-size:10px;color:var(--gris);align-items:center}.mode select{padding:4px 6px;border-radius:7px}
+  .status{font-size:10px;color:var(--gris);margin-top:7px;min-height:13px}
+  #toast{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99;background:#7F1D1D;color:#fff;padding:9px 14px;border-radius:10px;font-size:11px;font-weight:800;display:none;max-width:92vw;text-align:center}
+  #alerta{position:fixed;left:12px;right:12px;bottom:12px;z-index:100;background:#7F1D1D;color:#fff;border-radius:14px;padding:11px 12px;box-shadow:0 9px 28px rgba(0,0,0,.28);display:none;gap:7px;align-items:center;flex-wrap:wrap;font-size:12px;font-weight:750;max-width:500px;margin:0 auto}
+  #alerta.on{display:flex}#alerta b{flex:0 0 auto}#alerta span{flex:1 1 130px}#alerta button{border:0;border-radius:8px;padding:7px 9px;font-size:10.5px;font-weight:850;cursor:pointer;background:#fff;color:#7F1D1D}#alerta button[data-hecha]{background:#1E9A45;color:#fff}
+  @media(max-width:380px){.wrap{padding-left:8px;padding-right:8px}.top h1{font-size:18px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div class="brandmark">M</div><div><h1>Estados y avisos</h1><p>Simulación · Jefa · Tienda · Coordinación</p></div></div>
+  <div class="aviso"><b>Para probar en Android:</b> esta página usa la vibración del móvil. Si no vibra, revisa que el navegador tenga permiso y que el móvil no esté en silencio. El sonido se activa al pulsar un botón.</div>
+  <div class="tabs">
+    <button class="tab on" data-role="jefa">Jefa</button>
+    <button class="tab" data-role="tienda">Tienda</button>
+    <button class="tab coord" data-role="coordinacion">Coordinación</button>
+  </div>
+  <div class="phone">
+    <div class="app-bar"><div><b>Malato</b><small id="sub-rol">Vista de Jefa</small></div><div class="hoy">HOY<br><span id="hoy-fecha"></span></div></div>
+    <div class="role-head"><h2 id="rol-titulo">Jefa / Gerencia</h2><span id="rol-nota">puede configurar avisos</span></div>
+    <div id="tareas"></div>
+    <div class="tester">
+      <h3>Probar la alerta</h3>
+      <p>Así se comportaría cuando una tarea crítica sigue pendiente a su hora.</p>
+      <div class="buttons">
+        <button class="sec" id="btn-vibrar">Probar vibración</button>
+        <button class="sec" id="btn-sonido">Probar sonido</button>
+        <button id="btn-simular">Simular aviso</button>
+      </div>
+      <div class="mode"><label for="modo">Al activarse:</label><select id="modo"><option value="ambos">Vibración + sonido</option><option value="vibrar">Solo vibración</option><option value="sonido">Solo sonido</option></select></div>
+      <div class="status" id="estado-prueba"></div>
+    </div>
+  </div>
+  <p style="font-size:10px;color:#7A837D;margin:10px 2px">Prototipo visual. En la app real, la Jefa activa el aviso desde la ficha de la tarea; el resto de perfiles solo lo recibe.</p>
+</div>
+<div id="toast"></div>
+<div id="alerta"><b>AVISO</b><span id="alerta-txt"></span><div><button data-hecha>Hecha</button><button data-visto>Visto</button></div></div>
+<script>
+const ROLES = {
+  jefa: {nombre:'Jefa / Gerencia', nota:'puede configurar avisos', color:'#B7791F',
+    tareas:[{id:'caja', nombre:'Hacer la caja', sub:'Rutina de jefatura · hoy', hora:'20:45', aviso:true},
+            {id:'bancos', nombre:'Mirar los bancos', sub:'Rutina de jefatura · hoy', hora:'21:00', aviso:false},
+            {id:'precios', nombre:'Actualizar precios', sub:'Tarea del día · hoy', hora:'', aviso:false}]},
+  tienda: {nombre:'Tienda', nota:'solo recibe el aviso', color:'#1E9A45',
+    tareas:[{id:'alarma', nombre:'Poner la alarma', sub:'Cierre de tienda · hoy', hora:'21:15', aviso:true},
+            {id:'persiana', nombre:'Cerrar la persiana', sub:'Cierre de tienda · hoy', hora:'', aviso:false},
+            {id:'basura', nombre:'Tirar la basura', sub:'Cierre de tienda · hoy', hora:'', aviso:false}]},
+  coordinacion: {nombre:'Coordinación', nota:'solo recibe el aviso', color:'#7E22CE',
+    tareas:[{id:'puertas', nombre:'Comprobar puertas', sub:'Cierre de coordinación · hoy', hora:'21:30', aviso:true},
+            {id:'camaras', nombre:'Revisar cámaras', sub:'Cierre de coordinación · hoy', hora:'', aviso:false}]}
+};
+let rol = 'jefa', modoAlerta = 'ambos', tareaAlerta = null;
+const $ = s=>document.querySelector(s);
+const ESTADOS = [['pendiente','Pendiente'],['encurso','En curso'],['hecha','Hecha'],['bloqueada','Bloqueada'],['noaplica','No aplica']];
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function fechaHoy(){return new Date().toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit'});}
+function render(){
+  const R = ROLES[rol];
+  $('#rol-titulo').textContent = R.nombre;
+  $('#rol-nota').textContent = R.nota;
+  $('#sub-rol').textContent = 'Vista de ' + R.nombre;
+  $('#hoy-fecha').textContent = fechaHoy();
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.role===rol));
+  $('#tareas').innerHTML = R.tareas.map(t=>`
+    <div class="task" data-task="${t.id}">
+      <div class="task-top"><span class="check" data-check="${t.id}"></span><div><div class="task-name">${esc(t.nombre)}</div><div class="task-sub">${esc(t.sub)}${t.aviso?' · aviso '+t.hora:''}</div></div></div>
+      <div class="task-tools">
+        <select data-estado="${t.id}" class="e-pendiente">${ESTADOS.map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select>
+        ${rol==='jefa'?`<button class="alert-config ${t.aviso?'':'off'}" data-config="${t.id}">${t.aviso?'Aviso '+t.hora:'Sin aviso'}</button>`:''}
+      </div>
+      <div class="motivo" data-motivo="${t.id}"></div>
+      <div class="progress"><i class="on"></i><i></i><i></i><i></i></div>
+    </div>`).join('');
+  document.querySelectorAll('[data-check]').forEach(el=>el.addEventListener('click',()=>marcarHecha(el.dataset.check)));
+  document.querySelectorAll('[data-estado]').forEach(el=>el.addEventListener('change',()=>cambiarEstado(el.dataset.estado,el.value)));
+  document.querySelectorAll('[data-config]').forEach(el=>el.addEventListener('click',()=>configurarAviso(el.dataset.config)));
+}
+function tarjeta(id){return document.querySelector(`[data-task="${id}"]`);}
+function marcarHecha(id){
+  const t=tarjeta(id);if(!t)return;
+  t.classList.add('hecha');t.querySelector('.check').textContent='✓';
+  const s=t.querySelector('select');s.value='hecha';s.className='e-hecha';
+  const p=t.querySelector('.progress');p.querySelectorAll('i').forEach(i=>i.classList.add('on'));
+  if(tareaAlerta===id)cerrarAlerta();
+  estadoPrueba('Tarea marcada como hecha.');
+}
+function cambiarEstado(id,valor){
+  const t=tarjeta(id);if(!t)return;
+  const s=t.querySelector('select');s.className='e-'+valor;
+  const m=t.querySelector('.motivo');
+  if(valor==='bloqueada'||valor==='noaplica'){
+    const txt=valor==='bloqueada'?'Bloqueada: falta de producto / máquina / personal.':'No aplica hoy.';
+    m.textContent=txt;m.classList.add('on');
+  } else m.classList.remove('on');
+  if(valor==='hecha')marcarHecha(id);
+  estadoPrueba('Estado: '+ESTADOS.find(x=>x[0]===valor)[1]);
+}
+function configurarAviso(id){
+  const t=ROLES[rol].tareas.find(x=>x.id===id);if(!t)return;
+  t.aviso=!t.aviso;
+  if(t.aviso && !t.hora)t.hora='21:00';
+  render();
+  estadoPrueba(t.aviso?`Aviso activado a las ${t.hora}`:'Aviso desactivado');
+}
+function estadoPrueba(txt){$('#estado-prueba').textContent=txt;}
+function beep(){
+  try{
+    const C=window.AudioContext||window.webkitAudioContext;const ctx=new C();
+    [0,0.18].forEach((t,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=i?620:880;o.type='sine';g.gain.setValueAtTime(0.001,ctx.currentTime+t);g.gain.exponentialRampToValueAtTime(0.18,ctx.currentTime+t+0.01);g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+t+0.14);o.connect(g);g.connect(ctx.destination);o.start(ctx.currentTime+t);o.stop(ctx.currentTime+t+0.16);});
+    estadoPrueba('Sonido reproducido.');
+  }catch(e){estadoPrueba('Este navegador no ha permitido el sonido.');}
+}
+function vibrar(){
+  if(navigator.vibrate){navigator.vibrate([300,140,300]);estadoPrueba('Vibración enviada al dispositivo.');}
+  else estadoPrueba('Este navegador no soporta vibración.');
+}
+function probarAlerta(){
+  const t=ROLES[rol].tareas.find(x=>x.aviso)||ROLES[rol].tareas[0];
+  if(!t)return;
+  tareaAlerta=t.id;
+  $('#alerta-txt').textContent=t.nombre+' · '+(t.hora||'sin hora');
+  $('#alerta').classList.add('on');
+  if(modoAlerta!=='sonido')vibrar();
+  if(modoAlerta!=='vibrar')beep();
+  estadoPrueba('Aviso mostrado. Así vibraría/ sonaría.');
+}
+function cerrarAlerta(){$('#alerta').classList.remove('on');tareaAlerta=null;}
+function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block';clearTimeout(el._t);el._t=setTimeout(()=>el.style.display='none',2600);}
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{rol=t.dataset.role;render();cerrarAlerta();}));
+$('#btn-vibrar').addEventListener('click',vibrar);
+$('#btn-sonido').addEventListener('click',beep);
+$('#btn-simular').addEventListener('click',probarAlerta);
+$('#modo').addEventListener('change',e=>{modoAlerta=e.target.value;estadoPrueba('Modo: '+e.target.selectedOptions[0].textContent);});
+$('#alerta [data-hecha]').addEventListener('click',()=>{if(tareaAlerta)marcarHecha(tareaAlerta);cerrarAlerta();});
+$('#alerta [data-visto]').addEventListener('click',()=>{cerrarAlerta();estadoPrueba('Aviso visto. Se repetirá según la configuración.');});
+render();
+</script>
+</body>
+</html>
