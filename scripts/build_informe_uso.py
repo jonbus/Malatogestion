@@ -60,8 +60,15 @@ for w in workers:
     legend+=f'<span><i style="background:{w["color"]}"></i>{esc(w["label"])}</span>'
 
 last7=sum(w['last7'] for w in workers)
+days=(datetime.date.fromisoformat(data['last'])-datetime.date.fromisoformat(data['first'])).days+1
+last7_label=f"del {datetime.date.fromisoformat(data['last7_start']).strftime('%d')} al {datetime.date.fromisoformat(data['last']).strftime('%d/%m')}"
 period=f"{datetime.date.fromisoformat(data['first']).strftime('%d/%m/%Y')} – {datetime.date.fromisoformat(data['last']).strftime('%d/%m/%Y')}"
 generated='14/12/2026 · 20:22'
+
+coord=[w for w in workers if w['puesto']=='coordinacion']
+tienda=[w for w in workers if w['puesto']=='tienda']
+lectura_coord='Coordinación: ' + '; '.join(f"{w['ini']} {w['role_share']:.1f}% del equipo y {w['days']} días activos" for w in coord) + '.'
+lectura_tienda='Tienda: ' + '; '.join(f"{w['ini']} {w['role_share']:.1f}% del equipo y {w['days']} días activos" for w in tienda) + '.'
 
 HTML=f'''<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><title>MalatoGestión · Informe de uso</title>
@@ -120,13 +127,13 @@ table{{width:100%;border-collapse:collapse;margin-top:8px;font-size:10px}}th{{te
   <div class="kpis">
     <div class="kpi"><span>Marcas totales</span><b>{total:,}</b><small>tareas y subtareas</small></div>
     <div class="kpi"><span>Trabajadoras</span><b>{len(workers)}</b><small>2 coordinación · 3 tienda</small></div>
-    <div class="kpi"><span>Días del periodo</span><b>31</b><small>14/11 – 14/12/2026</small></div>
-    <div class="kpi"><span>Últimos 7 días</span><b>{last7}</b><small>del 08 al 14/12</small></div>
+    <div class="kpi"><span>Días del periodo</span><b>{days}</b><small>{period}</small></div>
+    <div class="kpi"><span>Últimos 7 días</span><b>{last7}</b><small>{last7_label}</small></div>
   </div>
   <h2>Uso relativo por trabajadora <small>% sobre el total de Tienda + Coordinación</small></h2>
   <div class="workers">{cards}</div>
   <div class="note"><b>Cómo se lee:</b> el porcentaje es la parte de las marcas totales que hizo cada persona. «De su equipo» compara solo dentro de Tienda o dentro de Coordinación. No es un porcentaje de cumplimiento individual: el cumplimiento que calcula la app es por turno/puesto. Para medir cumplimiento individual habría que asignar las tareas a una responsable concreta.</div>
-  <div class="footer"><span>Fuente: estado real de la Orange · marcas de tareas</span><span>Sin Jefa · 76 marcas excluidas</span></div>
+  <div class="footer"><span>Fuente: estado real de la Orange · marcas de tareas</span><span>Sin Jefa · {data["excluded_jefa"]} marcas excluidas</span></div>
 </div>
 
 <div class="page">
@@ -141,13 +148,13 @@ table{{width:100%;border-collapse:collapse;margin-top:8px;font-size:10px}}th{{te
 
   <div class="two">
     <div class="card"><h3>Reparto por equipo</h3><p>Tienda concentra el {tienda_pct:.1f}% de las marcas y Coordinación el {coord_pct:.1f}%.</p><div class="rolebar"><i style="width:{tienda_pct:.1f}%;background:#1E9A45"></i><i style="width:{coord_pct:.1f}%;background:#7E22CE"></i></div><p>Tienda {by_role.get("tienda",0):,} · Coordinación {by_role.get("coordinacion",0):,}</p></div>
-    <div class="card"><h3>Lectura rápida</h3><p>Coordinación tiene un uso muy estable: las dos personas han estado activas 21 días. Y.M. concentra el 55,3% de las marcas de coordinación; S.M., el 44,7%.</p><p style="margin-top:5px">En Tienda, Artxi y T.1 están muy cerca (37,4% y 36,3% del equipo); S.A. queda en el 26,3%.</p></div>
+    <div class="card"><h3>Lectura rápida</h3><p>{lectura_coord}</p><p style="margin-top:5px">{lectura_tienda}</p></div>
   </div>
 
-  <div class="method"><b>Metodología.</b> Se han contado las marcas guardadas en <b>estado real de la Orange</b> (tareas y subtareas completadas). El periodo va del <b>14/11/2026 al 14/12/2026</b>. El porcentaje de uso es <b>marcas de la trabajadora / marcas totales de Tienda + Coordinación</b>. Los «días activos» son días distintos con al menos una marca. La Jefa (76 marcas) queda excluida. La semana del 14/12 es parcial: solo incluye el lunes 14.<br><br><b>Limitación importante:</b> la app no asigna cada tarea a una persona concreta; guarda quién la marca. Por eso este informe mide <b>uso/participación</b>, no rendimiento individual. Para obtener un % de cumplimiento por trabajadora habría que añadir una «responsable asignada» a cada tarea.</div>
+  <div class="method"><b>Metodología.</b> Se han contado las marcas guardadas en <b>estado real de la Orange</b> (tareas y subtareas completadas). El periodo va del <b>{datetime.date.fromisoformat(data['first']).strftime('%d/%m/%Y')} al {datetime.date.fromisoformat(data['last']).strftime('%d/%m/%Y')}</b>. El porcentaje de uso es <b>marcas de la trabajadora / marcas totales de Tienda + Coordinación</b>. Los «días activos» son días distintos con al menos una marca. La Jefa ({data["excluded_jefa"]} marcas) queda excluida. La última semana es parcial: solo incluye hasta el {datetime.date.fromisoformat(data["last"]).strftime('%d/%m')}.<br><br><b>Limitación importante:</b> la app no asigna cada tarea a una persona concreta; guarda quién la marca. Por eso este informe mide <b>uso/participación</b>, no rendimiento individual. Para obtener un % de cumplimiento por trabajadora habría que añadir una «responsable asignada» a cada tarea.</div>
   <div class="footer"><span>MalatoGestión · informe de uso</span><span>Generado el 14/12/2026 · 20:22</span></div>
 </div>
 </body></html>'''
-out=BASE/'docs/informes/Informe-uso-trabajadoras-2026-12-14.html'
+out=BASE/f"docs/informes/Informe-uso-trabajadoras-{datetime.date.fromisoformat(data['first']):%Y-%m-%d}_a_{datetime.date.fromisoformat(data['last']):%Y-%m-%d}.html"
 out.write_text(HTML,encoding='utf-8')
 print(out, len(HTML))
