@@ -109,7 +109,7 @@ try {
     document.getElementById('app').hidden = false;
     await cargar();
     r.notasEnApi = (notas || []).length;
-    tab = 'calendario'; fechaSel = DIA; calBloque = 'notas';
+    tab = 'notas'; fechaSel = DIA; /* las notas ya tienen su pantalla (D-409) */
     notasTipo = ''; notasVista = ''; formNota = false; pinta(); await espera(300);
     r.dosOpciones = !!(boton(/^Personal/) && boton(/^General/));
     if (boton(/^General/)) { boton(/^General/).click(); await espera(300); }
@@ -130,7 +130,7 @@ try {
     r.personalPendientes = document.querySelectorAll('#cuerpo .nota-fila').length;
     r.todasPersonales = [...document.querySelectorAll('#cuerpo .nota-fila')]
       .every(f => /personal/.test(f.textContent || ''));
-    notasTipo = ''; notasVista = ''; calBloque = ''; pinta();
+    notasTipo = ''; notasVista = ''; pinta();
     r.errores = window.__errores || [];
     return r;
   })()`);

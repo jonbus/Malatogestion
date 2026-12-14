@@ -1050,6 +1050,24 @@ function crearManejador(opciones) {
                                     nota: nota, notas: podado.notas } };
     }
 
+    /* -------- contestar a una nota: se le añade la respuesta (D-409) */
+    if (ruta.endsWith('/nota-contestar') && metodo === 'POST') {
+      const c = cuerpo || {};
+      const id = String(c.id || '').trim();
+      const texto = String(c.texto || '').trim().slice(0, 500);
+      if (!id || !texto) return { status: 400, body: { ok: false, error: 'faltan datos' } };
+      if (!marca) return { status: 400, body: { ok: false, error: 'falta quién' } };
+      const estado = await leer();
+      const lista = normalizaNotas(estado.notas);
+      const n = lista.find(x => x.id === id);
+      if (!n) return { status: 404, body: { ok: false, error: 'no existe esa nota' } };
+      if (!Array.isArray(n.respuestas)) n.respuestas = [];
+      n.respuestas.push({ q: marca, texto: texto, h: hora, fecha: String(c.fecha || hoyISO(zona)) });
+      estado.notas = lista;
+      await escribir(podar(estado, zona));
+      return { status: 200, body: { ok: true, notas: lista } };
+    }
+
     /* -------- tickear una nota: NO se borra, cambia `hecha`.
        General: la tickea cualquiera que la vea.
        Personal: solo el puesto destinatario, y la Jefa. */

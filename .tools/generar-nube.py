@@ -590,6 +590,11 @@ HTML = """<!DOCTYPE html>
   .rec-ver-cifra small{font-size:11px; color:#7A837D}
   /* --------------------------------------------------- el menú nuevo (D-393) */
   .mn-fila{display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin:8px 0}
+  /* tareas extra y notas: una columna, dos tarjetas, la altura de antes entre las dos */
+  .mn-col2{display:flex; flex-direction:column; gap:10px}
+  .mn-col2 .mn-card{flex:1 1 0; min-height:0; padding:8px 6px; gap:3px}
+  .mn-col2 .mn-card b{font-size:12px}
+  .mn-col2 .mn-dib{font-size:17px}
   .mn-card{position:relative; display:flex; flex-direction:column; align-items:center;
            justify-content:center; gap:6px; padding:12px 8px; min-height:92px;
            border-radius:14px; border:1.5px solid var(--borde); background:#fff;
@@ -673,6 +678,12 @@ HTML = """<!DOCTYPE html>
   .res-hoy-cant{font-size:16px; font-weight:800}
   .res-hoy-cli{display:flex; justify-content:space-between; padding:6px 4px 6px 22px;
                font-size:12.5px; color:#5A645E; border-bottom:1px dashed #F0EDE5}
+  /* las respuestas de las notas (D-409) */
+  .nota-resps{display:block; margin-top:5px}
+  .nota-resp{display:block; font-size:11.5px; color:#1F4A2E; background:#F1F7F3;
+             border-left:3px solid #1E9A45; border-radius:0 8px 8px 0; padding:4px 8px; margin-top:3px}
+  .nota-resp small{color:#7A837D}
+  .nota-contestar{margin-top:5px}
   /* el historial de actividades (D-401) */
   .hist-dia{font-size:11.5px; font-weight:800; color:#1E6B3A; text-transform:uppercase;
             letter-spacing:.03em; margin:10px 0 4px}
@@ -5774,13 +5785,11 @@ function pintaCalendario(){
   html += `<div class="menu-grupo cal-menu cal-fila-2">` +
     [["encargos", "Encargos", "📦"], ["tareas", "Tareas", "✏️"]]
       .map(botonCal).join("") + `</div>`;
-  /* segunda fila: notas, cascadas y llamadas */
+  /* segunda fila: cascadas y llamadas (las notas tienen su pantalla, D-409) */
   html += `<div class="menu-grupo cal-menu">` +
-    [["notas", "Notas", "🗒️"], ["cascadas", "Cascadas", "🔗"],
-     ["llamadas", "Llamadas", "📞"]]
+    [["cascadas", "Cascadas", "🔗"], ["llamadas", "Llamadas", "📞"]]
       .map(botonCal).join("") + `</div>`;
 
-  if(calBloque === "notas") html += bloqueNotas();
   if(calBloque === "llamadas") html += bloqueLlamada();
   if(calBloque === "encargos"){
     /* primero el alta (D-338) y debajo los encargos de este día */
@@ -5919,7 +5928,8 @@ const GENTE_NOTAS = [
   ["co1", "Coordinadora 1"], ["co2", "Coordinadora 2"],
   ["ge1", "Jefa"]
 ];
-let notasTipo = "";    /* "" = elegir · "personal" · "general" */
+let notasTipo = "";
+let fechaNota = "";   /* la fecha de la nota nueva; vacía = hoy (D-409) */    /* "" = elegir · "personal" · "general" */
 let notasPuesto = "";   /* la Jefa: ver las personales de un puesto ("" = todas) */
 
 /* ¿la nota es de ese puesto? Vale tanto si va al puesto como a una persona suya */
@@ -5978,6 +5988,30 @@ function verNotas(v){
   formNota = false;
   pinta();
 }
+/* contestar a quien puso la nota (D-409) */
+async function contestarNota(id){
+  const n = (notas || []).find(x => x.id === id);
+  if(!n) return;
+  const quienPuso = nombreDe(n.quien) || "quien la puso";
+  const texto = prompt("Contestar a " + quienPuso + ":");
+  if(texto === null) return;
+  if(!String(texto).trim()){ toast("Escribe la respuesta", true); return; }
+  ponerSync("trabajando", "Mandando la respuesta…");
+  try{
+    const r = await fetch("/api/nota-contestar", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: n.id, quien: quien.id, texto: String(texto).trim() })
+    });
+    const d = await r.json();
+    if(!r.ok || !d.ok) throw new Error((d && d.error) || ("HTTP " + r.status));
+    notas = Array.isArray(d.notas) ? d.notas : notas;
+    ponerSync("ok", "Respuesta enviada");
+  }catch(e){
+    ponerSync("error", "No se pudo mandar la respuesta");
+  }
+  pinta();
+}
+
 function crearNota(){
   formNota = !formNota;
   if(!formNota) textoNota = "";
@@ -6055,6 +6089,11 @@ function formNotaHtml(){
     `<input type="text" id="nota-txt" maxlength="500" autocomplete="off" ` +
       `placeholder="Escribe la nota…" value="${escapaTexto(textoNota)}" ` +
       `oninput="textoNota=this.value">` +
+    /* ¿para cuándo? por defecto, el día en que estamos (D-409) */
+    `<div class="fila"><span class="pista">¿Para cuándo?</span>` +
+      `<input type="date" id="nota-fecha" value="${fechaNota || fechaSel}" ` +
+      `onchange="fechaNota=this.value">` +
+      `<button class="btn-add-2" type="button" onclick="fechaNota=''; pinta()">Hoy</button></div>` +
     (notasTipo === "personal"
       ? `<div class="fila"><span class="pista">¿Para quién?</span>` +
         `<select id="nota-para" onchange="ponerParaNota(this.value)">` +
@@ -6090,7 +6129,19 @@ function filaNota(n, esHistorico){
       `aria-pressed="false" onclick="tickNota('${n.id}')">✓</button>`) +
     `<span class="nota-cuerpo">` +
       `<span class="nota-texto">${escapaTexto(n.texto)}</span>` +
-      `<span class="nota-meta">${escapaTexto(meta)}</span></span>` +
+      `<span class="nota-meta">${escapaTexto(meta)}</span>` +
+      /* contestar a quien la puso (D-409) */
+      ((n.respuestas || []).length
+        ? `<span class="nota-resps">` + (n.respuestas || []).map(r =>
+            `<span class="nota-resp"><b>${escapaTexto(nombreDe(r.q) || r.q || "")}</b> ` +
+            `${escapaTexto(r.texto)} <small>${escapaTexto(r.h || "")}</small></span>`).join("") +
+          `</span>`
+        : "") +
+      (!esHistorico && n.quien && n.quien !== (quien && quien.id)
+        ? `<button class="btn-add-2 nota-contestar" type="button" ` +
+          `onclick="contestarNota('${n.id}')">↩ contestar</button>`
+        : "") +
+      `</span>` +
     /* en el histórico, «deshacer»: vuelve a pendientes (D-318) */
     (esHistorico
       ? (notaTickeable(n)
@@ -6128,7 +6179,7 @@ async function guardarNota(){
   try{
     const r = await fetch("/api/nota", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ quien: quien.id, fecha: fechaSel, texto: texto,
+      body: JSON.stringify({ quien: quien.id, fecha: fechaNota || fechaSel, texto: texto,
                              tipo: tipo, para: para })
     });
     const d = await r.json();
@@ -7600,6 +7651,15 @@ function bandaPrestado(){
     </div>` + botonesDia();
 }
 
+/* la pantalla de Notas: solo las notas, como la de tareas extra (D-408) */
+function pintaNotas(){
+  const c = document.getElementById("cuerpo");
+  /* el botón de volver ya lo pinta la pantalla (no se duplica) */
+  c.innerHTML = bloqueNotas();
+  const s = document.getElementById("sub");
+  if(s) s.textContent = "Notas · " + bonito(fechaSel);
+}
+
 function pintaMenu(){
   const c = document.getElementById("cuerpo");
 
@@ -7616,15 +7676,13 @@ function pintaMenu(){
   const delDia = fila.map(k => lista.find(x => x[0] === k)).filter(Boolean);
   const agenda = lista.find(x => x[0] === "laboral");
 
-  /* --------------------------------------------------- 1 · las tres tarjetas */
-  html += `<div class="mn-fila">`;
-  generales.forEach(([k, n, dibujo])=>{
-    const cuantas = k === "extra" ? extrasPendientes() : 0;
+  /* -------------------------------- 1 · las tarjetas (y tareas+notas en columna) */
+  const tarjeta = ([k, n, dibujo], cuantas)=>{
     const esAgenda = (k === "calendario");
     const d = new Date(fechaSel + "T12:00:00");
     const numDia = d.getDate();
     const mes = ["ENE","FEB","MAR","ABR","MAY","JUN","JUL","AGO","SEP","OCT","NOV","DIC"][d.getMonth()];
-    html += `<button class="mn-card${esAgenda ? " mn-agenda" : ""}" type="button" ` +
+    return `<button class="mn-card${esAgenda ? " mn-agenda" : ""}" type="button" ` +
       `onclick="abrirSeccion('${k}')">` +
       (esAgenda
         ? `<span class="mn-fecha"><span class="mn-mes">${mes}</span><b>${numDia}</b>` +
@@ -7633,6 +7691,24 @@ function pintaMenu(){
       `<b>${n}</b>` +
       (cuantas ? `<span class="mn-num">${cuantas}</span>` : "") +
       `</button>`;
+  };
+  /* las notas pendientes (generales y las personales que me tocan), como las extra (D-408) */
+  const notasPend = (notas || []).filter(n => !n.hecha && notaVisible(n)).length;
+  const tarjetaNotas = `<button class="mn-card" type="button" onclick="abrirSeccion('notas')">` +
+    `<span class="mn-dib">📝</span><b>Notas</b>` +
+    (notasPend ? `<span class="mn-num">${notasPend}</span>` : "") + `</button>`;
+  html += `<div class="mn-fila">`;
+  generales.forEach(x => {
+    if(x[0] === "extra"){
+      /* tareas extra y notas: misma anchura de columna, y entre las dos la altura
+         de antes, EN EL SITIO donde estaba tareas extra (D-408) */
+      html += `<div class="mn-col2">` +
+        tarjeta(x, extrasPendientes()) +
+        tarjetaNotas +
+        `</div>`;
+    } else {
+      html += tarjeta(x, 0);
+    }
   });
   html += `</div>`;
 
@@ -7947,6 +8023,7 @@ function pintaPantalla(){
   if(tab === "actividades"){ pintaGestorActividades(); return; }
   if(tab === "informes"){ pintaInformesJefa(); return; }
   if(tab === "historial"){ pintaHistorial(); return; }
+  if(tab === "notas"){ pintaNotas(); return; }
   /* la pestaña «General» es de tienda y coordinación; la Jefa tiene la suya */
   if(tab === "general" && quien.puesto !== "gerencia"){ pintaTurnos(); return; }
   if(tab === "calendario"){ pintaCalendario(); return; }
