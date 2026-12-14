@@ -7451,6 +7451,9 @@ function bandaPrestado(){
 /* la pantalla de Notas: solo las notas, como la de tareas extra (D-408) */
 function pintaNotas(){
   const c = document.getElementById("cuerpo");
+  /* al entrar se ven directamente las notas pendientes (D-410): así no parece
+     que falte nada; el histórico sigue a un toque */
+  if(!notasVista) notasVista = "ver";
   /* el botón de volver ya lo pinta la pantalla (no se duplica) */
   c.innerHTML = bloqueNotas();
   const s = document.getElementById("sub");
