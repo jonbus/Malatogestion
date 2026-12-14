@@ -402,6 +402,8 @@ try {
       if (!c) break;
       c.click(); await espera(120);
     }
+    /* el recuento va dentro de «Lo de hoy · Lunes» (D-412): se abre ese bloque */
+    bloquesAbierto['tienda-' + tab] = '1'; pinta(); await espera(250);
     const ht = document.getElementById('cuerpo').innerHTML;
     r.recuentoTienda = ht.includes('Recuento Asador');
     r.guardarRecuento = ht.includes('Guardar el recuento');
