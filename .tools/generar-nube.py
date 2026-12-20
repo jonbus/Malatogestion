@@ -276,8 +276,31 @@ HTML = """<!DOCTYPE html>
   body.turnos-ancho main{max-width:1360px; padding-bottom:18px}
   #cuerpo .turno-marco{position:relative; border-radius:16px; overflow:hidden; background:#F1FAF4;
        border:1px solid var(--borde); box-shadow:0 1px 2px rgba(19,37,26,.05), 0 10px 26px rgba(19,37,26,.07)}
-  #cuerpo .turno-marco iframe{display:block; width:100%; height:calc(100vh - 170px); height:calc(100dvh - 170px);
+  #cuerpo .turno-marco iframe{display:block; width:100%; height:calc(100vh - 230px); height:calc(100dvh - 230px);
        min-height:560px; border:0; background:#F1FAF4}
+  /* D-419: los papeles de nóminas de la pestaña «Turno» de la Jefa (encima de la tabla) */
+  #cuerpo .turno-papeles{display:flex; flex-wrap:wrap; align-items:center; gap:7px 10px; margin:0 0 10px;
+       padding:9px 12px; border-radius:14px; background:#fff; border:1px solid var(--borde);
+       box-shadow:0 1px 2px rgba(19,37,26,.05)}
+  #cuerpo .turno-papeles .tp-titulo{display:flex; flex-direction:column; line-height:1.25; margin-right:auto}
+  #cuerpo .turno-papeles .tp-titulo b{font-size:13.5px; color:var(--verde-oscuro)}
+  #cuerpo .turno-papeles .tp-titulo span{font-size:11.5px; color:var(--gris)}
+  #cuerpo .turno-papeles .tp-botones{display:flex; flex-wrap:wrap; align-items:center; gap:7px 8px}
+  #cuerpo .turno-papeles .tp-btn{border:2px solid var(--verde); background:var(--verde); color:#fff;
+       border-radius:10px; padding:8px 14px; font-size:13px; font-weight:700; cursor:pointer; white-space:nowrap}
+  #cuerpo .turno-papeles .tp-btn:hover{filter:brightness(1.05)}
+  #cuerpo .turno-papeles .tp-btn.tp-pdf{background:#fff; color:var(--verde-oscuro)}
+  #cuerpo .turno-papeles .tp-mes{font-size:12px; font-weight:700; color:var(--verde-oscuro)}
+  #cuerpo .turno-papeles .tp-sel{border:1px solid var(--borde); border-radius:9px; padding:7px 9px;
+       font-family:inherit; font-size:12.5px; background:#fff; color:var(--tinta); max-width:100%}
+  #cuerpo .turno-papeles .tp-aviso{flex:1 1 100%; font-size:11.5px; color:var(--gris); min-height:15px}
+  #cuerpo .turno-papeles .tp-aviso.ok{color:var(--verde-oscuro); font-weight:600}
+  #cuerpo .turno-papeles .tp-aviso.error{color:#B42318; font-weight:600}
+  @media (max-width:620px){
+    #cuerpo .turno-papeles .tp-titulo{flex:1 1 100%}
+    #cuerpo .turno-papeles .tp-botones{flex:1 1 100%}
+    #cuerpo .turno-papeles .tp-btn{flex:1 1 auto}
+  }
   .tabs{display:flex; gap:7px; margin-bottom:12px; overflow-x:auto; padding-bottom:3px}
   .tab{flex:1 0 auto; border:2px solid var(--verde); background:#fff; color:var(--verde-oscuro);
        border-radius:10px; padding:9px 12px; font-size:13.5px; font-weight:700; cursor:pointer; white-space:nowrap}
@@ -1102,6 +1125,15 @@ function abrirPuerta(){
 
 <!-- D-418: la tabla de turnos de la Jefa (Propuesta A) va incrustada aquí en base64; la rellena generar-nube.py -->
 <script id="turnos-a-b64" type="application/octet-stream">__TURNOS_A_B64__</script>
+
+<!-- D-419: el Excel y los 5 PDF de nóminas para la asesoría van incrustados en base64 (los rellena
+     generar-nube.py). Los usan los botones «Crear Excel» y «PDF del mes» de la pestaña «Turno» de la Jefa. -->
+<script id="nominas-xlsx-b64" type="application/octet-stream">__NOMINAS_XLSX_B64__</script>
+<script id="nomina-pdf-junio-b64" type="application/octet-stream">__NOMINA_JUNIO_B64__</script>
+<script id="nomina-pdf-julio-b64" type="application/octet-stream">__NOMINA_JULIO_B64__</script>
+<script id="nomina-pdf-agosto-b64" type="application/octet-stream">__NOMINA_AGOSTO_B64__</script>
+<script id="nomina-pdf-septiembre-b64" type="application/octet-stream">__NOMINA_SEPTIEMBRE_B64__</script>
+<script id="nomina-pdf-octubre-b64" type="application/octet-stream">__NOMINA_OCTUBRE_B64__</script>
 
 <script>
 const DATOS = __DATOS__;
@@ -7186,13 +7218,83 @@ function pintaTurnos(){
   document.getElementById("pbar").style.width = "0%";
 }
 
+/* D-419 · NÓMINAS PARA LA ASESORÍA (Jefa → pestaña «Turno»): «Crear Excel» descarga
+   resumen-mensual-horas.xlsx y «PDF del mes» descarga el PDF del mes elegido. Los ficheros
+   (el Excel y los 5 PDF de docs/turnos/pdf-nominas/) van incrustados en base64 en la app,
+   en los bloques <script id="nominas-xlsx-b64"> y <script id="nomina-pdf-<mes>-b64">.
+   Solo el equipo (OP 1–3 y COORD 1–2): la Jefa (YO) no entra en las nóminas. */
+const NOMINA_MESES = [["junio", "Junio 2026"], ["julio", "Julio 2026"], ["agosto", "Agosto 2026"],
+                      ["septiembre", "Septiembre 2026"], ["octubre", "Octubre 2026"]];
+const NOMINA_TIPO_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+/* El mes que se propone para el PDF: el de la semana que se está viendo en la tabla
+   (el que más días tiene de esa semana). Si no se puede leer, agosto de 2026. */
+function nominaMesDeSemana(){
+  try{
+    const d = JSON.parse(localStorage.getItem("malato.turnos.diasA.v1") || "{}");
+    const w = (Number.isInteger(d.semana) && d.semana >= 0 && d.semana <= 15) ? d.semana : 0;
+    const ini = new Date(2026, 5, 15 + 7 * w);
+    const cuenta = {};
+    for(let i = 0; i < 7; i++){
+      const f = new Date(ini.getFullYear(), ini.getMonth(), ini.getDate() + i);
+      cuenta[f.getMonth()] = (cuenta[f.getMonth()] || 0) + 1;
+    }
+    let mejor = 7, max = -1;
+    Object.keys(cuenta).forEach(k => { if(cuenta[k] > max){ max = cuenta[k]; mejor = Number(k); } });
+    const mapa = {5: "junio", 6: "julio", 7: "agosto", 8: "septiembre", 9: "octubre"};
+    return mapa[mejor] || "agosto";
+  }catch(e){ return "agosto"; }
+}
+
+/* El base64 de un bloque <script> -> Blob (para descargar el Excel o el PDF del mes). */
+function nominaBlob(id, tipo){
+  const el = document.getElementById(id);
+  if(!el) return null;
+  const b64 = String(el.textContent || "").replace(/[^A-Za-z0-9+/=]/g, "");
+  if(!b64) return null;
+  let bin;
+  try { bin = atob(b64); } catch(e){ return null; }
+  const bytes = new Uint8Array(bin.length);
+  for(let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], {type: tipo});
+}
+
+function nominaAviso(texto, esError){
+  const a = document.getElementById("nomina-aviso");
+  if(!a) return;
+  a.textContent = texto || "";
+  a.className = "tp-aviso" + (texto ? (esError ? " error" : " ok") : "");
+}
+
+/* «Crear Excel»: descarga el libro resumen-mensual-horas.xlsx (solo el equipo). */
+function descargarExcelHoras(){
+  const b = nominaBlob("nominas-xlsx-b64", NOMINA_TIPO_XLSX);
+  if(!b){ nominaAviso("No se ha podido preparar el Excel. Avisa a quien mantiene la app.", true); return; }
+  descargarArchivo(b, "resumen-mensual-horas.xlsx");
+  nominaAviso("Excel descargado: resumen-mensual-horas.xlsx (" + Math.round(b.size / 1024) + " KB).", false);
+}
+
+/* «PDF del mes»: descarga el PDF del mes elegido, para enviarlo a la asesoría. */
+function descargarPdfMes(){
+  const sel = document.getElementById("nomina-mes");
+  const slug = sel ? String(sel.value || "") : "";
+  const etiqueta = (NOMINA_MESES.find(x => x[0] === slug) || [])[1];
+  if(!etiqueta){ nominaAviso("Elige un mes en la lista.", true); return; }
+  const b = nominaBlob("nomina-pdf-" + slug + "-b64", "application/pdf");
+  if(!b){ nominaAviso("No hay PDF para " + etiqueta + ". Prueba con otro mes.", true); return; }
+  const nombre = "resumen-nominas-" + slug + "-2026.pdf";
+  descargarArchivo(b, nombre);
+  nominaAviso("PDF de " + etiqueta + " descargado: " + nombre + " (" + Math.round(b.size / 1024) + " KB).", false);
+}
+
 /* D-418 · LA PESTAÑA «TURNO» DE LA JEFA: la tabla semanal (Propuesta A), editable.
    La información antigua (quién trabaja hoy y los siete días siguientes) se retira:
    la sustituye la tabla con las 16 semanas reales, el turno de cada semana, M / T / DyF,
    el editor de casillas (entrada/salida con atajos, turno, libre/vacaciones/festivo,
    segundo tramo y nota) y el modo de varias semanas. Va incrustada en la propia app
    (iframe srcdoc) y los cambios se guardan en este navegador:
-   localStorage «malato.turnos.diasA.v1». No se toca pintaTurnos de tienda/coordinación. */
+   localStorage «malato.turnos.diasA.v1». No se toca pintaTurnos de tienda/coordinación.
+   D-419: encima de la tabla van los botones de nóminas («Crear Excel» y «PDF del mes»). */
 function pintaTurnoJefa(){
   const c = document.getElementById("cuerpo");
   const sub = document.getElementById("sub");
@@ -7207,8 +7309,41 @@ function pintaTurnoJefa(){
     if(sub) sub.textContent = "Turnos";
     return;
   }
-  c.innerHTML = `<div class="turno-marco"><iframe id="turnosAEmbed" title="Turnos de la semana · M / T / DyF" src="about:blank"></iframe></div>`;
+  const mesIni = nominaMesDeSemana();
+  const opciones = NOMINA_MESES.map(x => `<option value="${x[0]}"${x[0] === mesIni ? " selected" : ""}>${x[1]}</option>`).join("");
+  c.innerHTML = `<div class="turno-papeles">
+      <div class="tp-titulo"><b>Nóminas para la asesoría</b><span>Solo el equipo (OP 1–3 y COORD 1–2) · sin la Jefa</span></div>
+      <div class="tp-botones">
+        <button type="button" class="tp-btn" id="btn-nomina-excel" onclick="descargarExcelHoras()">Crear Excel</button>
+        <label class="tp-mes" for="nomina-mes">Mes del PDF</label>
+        <select id="nomina-mes" class="tp-sel" aria-label="Mes del PDF para la asesoría">${opciones}</select>
+        <button type="button" class="tp-btn tp-pdf" id="btn-nomina-pdf" onclick="descargarPdfMes()">PDF del mes</button>
+      </div>
+      <span class="tp-aviso" id="nomina-aviso" role="status" aria-live="polite">El PDF del mes se descarga para enviarlo a la asesoría.</span>
+    </div><div class="turno-marco"><iframe id="turnosAEmbed" title="Turnos de la semana · M / T / DyF" src="about:blank"></iframe></div>`;
   try { document.getElementById("turnosAEmbed").srcdoc = TURNOS_A_HTML; } catch (e) {}
+  /* D-419: si cambia la semana en la tabla, se propone el mes de esa semana en el PDF */
+  try {
+    const fr = document.getElementById("turnosAEmbed");
+    fr.addEventListener("load", () => {
+      try {
+        const doc = fr.contentDocument;
+        if(!doc) return;
+        let ultimo = nominaMesDeSemana();
+        const sigue = () => {
+          const m = nominaMesDeSemana();
+          if(m === ultimo) return;
+          ultimo = m;
+          const sel = document.getElementById("nomina-mes");
+          if(sel) sel.value = m;
+          nominaAviso("Mes propuesto por la semana que estás viendo: " +
+                      ((NOMINA_MESES.find(x => x[0] === m) || [])[1] || m) + ".", false);
+        };
+        doc.addEventListener("change", sigue, true);
+        doc.addEventListener("click", sigue, true);
+      } catch (e) {}
+    });
+  } catch (e) {}
   if(sub) sub.textContent = "Turnos · tabla de la semana (M / T / DyF)";
   const pt = document.getElementById("ptxt"); if(pt) pt.textContent = "—";
   const pp = document.getElementById("ppct"); if(pp) pp.textContent = "";
@@ -8459,7 +8594,7 @@ document.addEventListener("keydown", function(ev){
 }, true);
 
 /* arranque */
-const VERSION = "v-2026-12-20-102";   /* D-418: Turno de la Jefa = tabla semanal */
+const VERSION = "v-2026-12-20-103";   /* D-419: botones de nóminas en la pestaña Turno de la Jefa */
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();
@@ -8516,4 +8651,20 @@ html = (HTML.replace("__LOGO_VERDE__", _LOGO_VERDE)
 with open("docs/turnos/propuesta-dias-A.html", "rb") as _ft:
     _turnos_b64 = base64.b64encode(_ft.read()).decode("ascii")
 html = html.replace("__TURNOS_A_B64__", _turnos_b64)
+# D-419: el Excel y los 5 PDF de nóminas para la asesoría van incrustados en la app
+# (botones «Crear Excel» y «PDF del mes» de la pestaña «Turno» de la Jefa). Se leen de
+# docs/turnos/; si faltan, para con un aviso claro. Orden para actualizarlos:
+#   generar-resumen-mensual.py -> generar-pdfs-nominas.py -> generar-nube.py -> subir-pi.ps1
+_NOMINAS_B64 = {"__NOMINAS_XLSX_B64__": "docs/turnos/resumen-mensual-horas.xlsx"}
+for _slug in ("junio", "julio", "agosto", "septiembre", "octubre"):
+    _NOMINAS_B64["__NOMINA_%s_B64__" % _slug.upper()] = (
+        "docs/turnos/pdf-nominas/resumen-nominas-%s-2026.pdf" % _slug)
+for _marca, _ruta in _NOMINAS_B64.items():
+    try:
+        with open(_ruta, "rb") as _fn:
+            _b64 = base64.b64encode(_fn.read()).decode("ascii")
+    except FileNotFoundError:
+        sys.exit("Falta %s: ejecuta antes docs/turnos/generar-resumen-mensual.py y "
+                 "docs/turnos/generar-pdfs-nominas.py" % _ruta)
+    html = html.replace(_marca, _b64)
 open("docs/nube/public/index.html", "w", encoding="utf-8").write(html)

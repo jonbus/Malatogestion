@@ -35,8 +35,16 @@ Por trabajadora (OP 1, OP 2, OP 3, COORD 1, COORD 2):
 - **Vacaciones en el mes**: periodo y nº de días dentro del mes (días marcados `VAC` en los datos).
 - **Baja en el mes**: periodo y nº de días dentro del mes. **En las 16 semanas de datos no hay
   ninguna baja registrada**, así que sale «—» y 0 días; no se inventa ninguna.
-- **Jefa (YO)**: bloque aparte, no se mezcla con OP/COORD y no suma en el TOTAL EQUIPO.
 - Fila **«Comprobación»**: «Cuadre OK · Total = Festivas + Laborables · Festivas = Domingos + Festivos».
+
+**Solo el equipo (OP 1–3 y COORD 1–2)**: la **Jefa (YO) no entra** en las nóminas para la asesoría
+(de momento): no aparece en el Excel ni en los PDF. Sus horas siguen en `docs/turnos/datos-semanas.json`
+por si se quieren recuperar más adelante.
+
+También se pueden descargar desde la app: **Jefa → pestaña «Turno» → botones «Crear Excel» y
+«PDF del mes»** (con selector Junio–Octubre 2026). Esos botones llevan el Excel y los 5 PDF
+incrustados en `docs/nube/public/index.html`; si se regeneran los ficheros, hay que regenerar la app
+(`.tools/generar-nube.py`) y desplegarla en la Pi.
 
 Festivos del periodo (calendario de la app): **25/07 Santiago** y **15/08 Asunción**, los dos en
 sábado. Ningún otro festivo cae entre el 15/06 y el 04/10/2026.
@@ -75,5 +83,9 @@ sábado. Ningún otro festivo cae entre el 15/06 y el 04/10/2026.
 
 ## Lo que no se ha tocado
 
-No se ha modificado la app (`docs/nube/`, `.tools/generar-nube.py`), ni `datos-semanas.json`, ni las
-demos / `PROPUESTA.md` / `multisemana.html`. Sin commit, sin push y sin despliegue.
+- **La app sí se ha tocado** para añadir los botones de «Turno» de la Jefa: `.tools/generar-nube.py`
+  y `docs/nube/public/index.html` (el Excel y los 5 PDF van incrustados; no se ha tocado el servidor
+  de la Pi). El despliegue en la Pi lo hace el Lead con `.tools/subir-pi.ps1`; desde aquí no se ha
+  desplegado ni se ha hecho commit/push.
+- No se han modificado `datos-semanas.json`, `docs/referencia/`, ni las demos / `PROPUESTA.md` /
+  `multisemana.html`.

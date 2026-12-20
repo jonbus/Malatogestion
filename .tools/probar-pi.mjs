@@ -520,6 +520,49 @@ try {
       r.cabeceraDemoOculta = doc ? (!doc.querySelector('.cab') || doc.defaultView.getComputedStyle(doc.querySelector('.cab')).display === 'none') : false;
       r.notasDemoOcultas = doc ? (!doc.querySelector('.notas') || doc.defaultView.getComputedStyle(doc.querySelector('.notas')).display === 'none') : false;
       r.mismoAncho = !!(doc && (doc.defaultView.matchMedia('(min-width:1120px)').matches === (marco.getBoundingClientRect().width >= 1120)));
+      /* D-419 · los papeles de nóminas de la Jefa: botones «Crear Excel» y «PDF del mes»
+         encima de la tabla, con el Excel y los 5 PDF incrustados. Los botones se pulsan
+         con la descarga interceptada: no se saca ningún fichero al disco. */
+      const N = {};
+      const barra = document.querySelector('#cuerpo .turno-papeles');
+      const bExcel = document.querySelector('#btn-nomina-excel');
+      const bPdf = document.querySelector('#btn-nomina-pdf');
+      const selMes = document.querySelector('#nomina-mes');
+      N.barra = !!barra;
+      N.encimaDeLaTabla = !!(barra && marco && (barra.compareDocumentPosition(marco) & Node.DOCUMENT_POSITION_FOLLOWING));
+      N.fueraDelIframe = !!(barra && marco && barra.closest('#turnosAEmbed') === null && !marco.contains(barra));
+      N.iframes = document.querySelectorAll('#cuerpo iframe').length;
+      N.botonExcel = bExcel ? limpio(bExcel.textContent) : '';
+      N.botonPdf = bPdf ? limpio(bPdf.textContent) : '';
+      N.meses = selMes ? [...selMes.options].map(x => x.value) : [];
+      N.mesesTexto = selMes ? [...selMes.options].map(x => limpio(x.textContent)) : [];
+      N.mesPorDefecto = selMes ? selMes.value : '';
+      N.nominaMesDeSemana = (typeof nominaMesDeSemana === 'function') ? nominaMesDeSemana() : '';
+      const primeros = async (blob, n) => {
+        if (!blob) return '';
+        const ab = await blob.slice(0, n).arrayBuffer();
+        return [...new Uint8Array(ab)].map(b => String.fromCharCode(b)).join('');
+      };
+      const bx = (typeof nominaBlob === 'function') ? nominaBlob('nominas-xlsx-b64', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') : null;
+      N.excelTam = bx ? bx.size : 0;
+      N.excelFirma = await primeros(bx, 2);
+      N.pdfs = {};
+      for (const slug of ['junio', 'julio', 'agosto', 'septiembre', 'octubre']) {
+        const b = (typeof nominaBlob === 'function') ? nominaBlob('nomina-pdf-' + slug + '-b64', 'application/pdf') : null;
+        N.pdfs[slug] = { tam: b ? b.size : 0, firma: await primeros(b, 4), tipo: b ? b.type : '' };
+      }
+      const descargaOriginal = window.descargarArchivo;
+      const capturas = [];
+      try {
+        window.descargarArchivo = (blob, nombre) => { capturas.push({ nombre, tam: blob ? blob.size : 0, tipo: blob ? blob.type : '' }); };
+        if (bExcel) bExcel.click();
+        if (selMes) selMes.value = 'julio';
+        if (bPdf) bPdf.click();
+        await espera(150);
+      } finally { window.descargarArchivo = descargaOriginal; }
+      N.descargas = capturas.slice();
+      N.aviso = limpio((document.getElementById('nomina-aviso') || {}).textContent);
+      r.nominas = N;
       /* editar una casilla: OP 3 · martes 16 jun (pi=2, di=1) → +2 h en la entrada y guardar */
       const E = {};
       if (doc) {
@@ -1239,6 +1282,28 @@ if (TJ.mismoIframe !== true) fallos.push('al repintar la pestaña se recarga la 
 if (TJ.generalCoord !== true || TJ.sinIframeCoord !== true || TJ.anchoFuera !== true) fallos.push('«El día» de tienda/coordinacion se ha roto o le ha salido la tabla');
 if (TJ.generalJefaSinIframe !== true || TJ.generalJefaTareas !== true) fallos.push('«El día» de la Jefa no es su pantalla de siempre');
 if ((TJ.errores || []).length) fallos.push('errores JS en Turno Jefa: ' + TJ.errores.join(' | '));
+
+/* D-419 · los botones de nóminas de la pestaña «Turno» de la Jefa (encima de la tabla) */
+const NM = TJ.nominas || {};
+if (!NM.barra) fallos.push('Turno Jefa: no salen los botones de nóminas encima de la tabla');
+if (NM.encimaDeLaTabla !== true || NM.fueraDelIframe !== true) fallos.push('Turno Jefa: los botones de nóminas no están encima de la tabla o están dentro del iframe');
+if (NM.iframes !== 1) fallos.push('Turno Jefa: la pestaña debe tener un solo iframe (la tabla) y tiene ' + NM.iframes);
+if (NM.botonExcel !== 'Crear Excel') fallos.push('Turno Jefa: el botón de Excel se llama "' + NM.botonExcel + '" y no «Crear Excel»');
+if (NM.botonPdf !== 'PDF del mes') fallos.push('Turno Jefa: el botón de PDF se llama "' + NM.botonPdf + '" y no «PDF del mes»');
+if ((NM.meses || []).join(',') !== 'junio,julio,agosto,septiembre,octubre') fallos.push('Turno Jefa: el selector de mes no trae los 5 meses (' + (NM.meses || []).join(',') + ')');
+if ((NM.mesesTexto || []).join(' | ') !== 'Junio 2026 | Julio 2026 | Agosto 2026 | Septiembre 2026 | Octubre 2026') fallos.push('Turno Jefa: los meses del selector no son Junio–Octubre 2026 (' + (NM.mesesTexto || []).join(' | ') + ')');
+if (!NM.meses || NM.meses.indexOf(NM.mesPorDefecto) < 0 || NM.mesPorDefecto !== NM.nominaMesDeSemana) fallos.push('Turno Jefa: el mes por defecto del PDF no es el de la semana (' + NM.mesPorDefecto + ' / ' + NM.nominaMesDeSemana + ')');
+if (!(NM.excelTam > 40000) || NM.excelFirma !== 'PK') fallos.push('Turno Jefa: el Excel incrustado no es un xlsx válido (tamaño ' + NM.excelTam + ', firma ' + NM.excelFirma + ')');
+for (const slug of ['junio', 'julio', 'agosto', 'septiembre', 'octubre']) {
+  const p = (NM.pdfs || {})[slug] || {};
+  if (!(p.tam > 50000) || p.firma !== '%PDF' || p.tipo !== 'application/pdf') fallos.push('Turno Jefa: el PDF incrustado de ' + slug + ' no es válido (tamaño ' + p.tam + ', firma ' + p.firma + ')');
+}
+const DESC = NM.descargas || [];
+const dX = DESC[0] || {}, dP = DESC[1] || {};
+if (DESC.length !== 2) fallos.push('Turno Jefa: los botones de nóminas no ofrecen las 2 descargas (Excel y PDF) (' + DESC.length + ')');
+if (dX.nombre !== 'resumen-mensual-horas.xlsx' || dX.tam !== NM.excelTam) fallos.push('Turno Jefa: «Crear Excel» no descarga resumen-mensual-horas.xlsx (' + JSON.stringify(dX) + ')');
+if (dP.nombre !== 'resumen-nominas-julio-2026.pdf' || dP.tam !== ((NM.pdfs || {}).julio || {}).tam || dP.tipo !== 'application/pdf') fallos.push('Turno Jefa: «PDF del mes» no descarga el PDF del mes elegido (' + JSON.stringify(dP) + ')');
+if (!/PDF de Julio 2026 descargado/.test(NM.aviso || '')) fallos.push('Turno Jefa: el aviso tras el PDF no dice qué se ha descargado (' + NM.aviso + ')');
 
 console.log(fallos.length ? '\n   FALLOS: ' + fallos.join(' | ') : '\n   TODO BIEN');
 process.exit(fallos.length ? 1 : 0);

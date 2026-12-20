@@ -16,6 +16,7 @@ para comprobar páginas y texto de cada PDF. No modifica el libro Excel.
 Uso:  <python> docs/turnos/generar-pdfs-nominas.py [--mes "Agosto 2026"]
 """
 import importlib.util
+import re
 import shutil
 import subprocess
 import sys
@@ -31,7 +32,7 @@ AQUI = Path(__file__).resolve().parent
 RAIZ = AQUI.parent.parent
 SALIDA = AQUI / "pdf-nominas"
 GEN = AQUI / "generar-resumen-mensual.py"
-AREA = "A1:K31"
+AREA = "A1:K26"
 SLUG = {6: "junio", 7: "julio", 8: "agosto", 9: "septiembre", 10: "octubre"}
 TODOS = "resumen-nominas-verano-2026-todos-los-meses.pdf"
 
@@ -144,7 +145,9 @@ def main():
                 hay_pypdf = True
                 bien = (n_pag == 1 and nombre in paginas[0] and "RESUMEN DEL MES" in paginas[0]
                         and "Cuadre OK" in paginas[0] and ("%.2f" % total_mes) in paginas[0]
-                        and "desplegable" not in paginas[0].lower())
+                        and "desplegable" not in paginas[0].lower()
+                        and not re.search(r"(?i)jefa", paginas[0])
+                        and not re.search(r"\bYO\b", paginas[0]))
             else:
                 bien = True
             ok = ok and bien
@@ -166,6 +169,8 @@ def main():
                 nombres = [n for _, n, _ in gen.MESES]
                 bien = (n_pag == len(nombres)
                         and all(nombres[i] in paginas[i] and "Cuadre OK" in paginas[i]
+                                and not re.search(r"(?i)jefa", paginas[i])
+                                and not re.search(r"\bYO\b", paginas[i])
                                 for i in range(len(nombres))))
             else:
                 bien = True

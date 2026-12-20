@@ -2,9 +2,12 @@
 # -*- coding: utf-8 -*-
 """Genera docs/turnos/resumen-mensual-horas.xlsx: resumen mensual de horas por
 trabajadora (horas totales, horas DyF = domingos y festivos, horas no-DyF y
-días trabajados), detalle semanal y por día, hoja aparte para la Jefa (YO),
-página «Resumen del mes» para nóminas (desplegable de mes, festivas/laborables
-y vacaciones/bajas) y notas con el criterio.
+días trabajados), detalle semanal y por día, página «Resumen del mes» para
+nóminas (desplegable de mes, festivas/laborables y vacaciones/bajas), base de
+nóminas y notas con el criterio.
+
+Solo el equipo (OP 1–3 y COORD 1–2): la Jefa (YO) no entra en las nóminas
+(de momento); sus horas siguen en datos-semanas.json.
 
 Lee:
     docs/turnos/datos-semanas.json          (16 semanas reales, 15/06 -> 04/10/2026)
@@ -65,7 +68,7 @@ DIAS_SEMANA = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", 
 
 # Orden de las hojas del libro. La primera es la página de nóminas.
 ORDEN_HOJAS = ["Resumen del mes", "Resumen mensual", "Detalle semanal",
-               "Detalle por día", "Jefa (YO)", "Base nóminas", "Notas"]
+               "Detalle por día", "Base nóminas", "Notas"]
 MES_DEFECTO = "Agosto 2026"
 HOJA_BASE = "Base nóminas"
 
@@ -99,8 +102,6 @@ C_ROSA_HEADER = "A63D6B"    # cabecera de vacaciones
 C_ROSA_CLARO = "FCE9F1"     # celdas de vacaciones
 C_ROSA_TEXTO = "7A1F4C"
 C_BAJA_CLARO = "FBEDEA"     # celdas de baja
-C_MORADO = "6D28D9"         # Jefa (YO) en la página de nóminas
-C_MORADO_CLARO = "F3EEFD"
 C_SELECTOR = "FFF2CC"       # celda del desplegable de mes
 C_AMBAR_SUB = "C56B1A"      # subcabeceras ámbar (domingos / festivos)
 C_AZUL_TAB = "1D4ED8"       # pestaña de la página de nóminas
@@ -451,14 +452,13 @@ def construir_resumen(wb, semanas, fechas, horas, festivos, calc):
     tot_persona = calc["tot_persona"]
     tot_equipo = calc["tot_equipo"]
     tot_mes = calc["tot_mes"]
-    yo_tot = calc["yo_tot"]
 
     fusionar(ws, "A1:L1", "MALATO · Resumen mensual de horas · verano 2026",
              font=F(18, True, color=C_VERDE), align=AL_IZQ)
     ws.row_dimensions[1].height = 32
     fusionar(ws, "A2:L2",
-             "Del 15/06/2026 al 04/10/2026 · 16 semanas · 112 días · OP 1–3 y COORD 1–2 "
-             "(la Jefa va en hoja aparte) · solo horas, sin importes",
+             "Del 15/06/2026 al 04/10/2026 · 16 semanas · 112 días · OP 1–3 y COORD 1–2 · "
+             "solo horas, sin importes",
              font=F(10.5, italic=True, color=C_GRIS), align=AL_IZQ)
     ws.row_dimensions[2].height = 18
     fusionar(ws, "A3:F3",
@@ -596,9 +596,8 @@ def construir_resumen(wb, semanas, fechas, horas, festivos, calc):
     # --- Notas al pie del bloque 1 ---
     ws.row_dimensions[33].height = 8
     fusionar(ws, "A34:G34",
-             "Nota: la Jefa (YO) no se mezcla con OP/COORD. Sus horas (%s h · %s DyF · %d días) "
-             "están en la hoja «Jefa (YO)» y no entran en estos totales."
-             % (es_num(yo_tot["total"]), es_num(yo_tot["dyf"]), yo_tot["dias"]),
+             "Nota: este libro recoge solo al equipo (OP 1–3 y COORD 1–2). La Jefa (YO) no entra "
+             "en las nóminas por ahora (de momento); sus horas siguen en datos-semanas.json.",
              font=F(9.5, italic=True, color=C_GRIS), align=AL_ENV)
     ws.row_dimensions[34].height = 28
     fusionar(ws, "A35:G35",
@@ -951,205 +950,6 @@ def construir_diario(wb, semanas, fechas, horas, festivos, calc):
 
 
 # ---------------------------------------------------------------------------
-# Hoja 4 · Jefa (YO)
-# ---------------------------------------------------------------------------
-def construir_jefa(wb, semanas, fechas, horas, festivos, calc):
-    ws = wb.create_sheet("Jefa (YO)")
-    ws.sheet_properties.tabColor = "6D28D9"
-    ws.sheet_view.showGridLines = False
-    anchos = {"A": 16, "B": 18, "C": 12.5, "D": 11.5, "E": 12.5, "F": 15, "G": 12.5, "H": 12.5}
-    for col, w in anchos.items():
-        ws.column_dimensions[col].width = w
-
-    yo_mensual = calc["yo_mensual"]
-    yo_semanal = calc["yo_semanal"]
-    yo_tot = calc["yo_tot"]
-    tot_equipo = calc["tot_equipo"]
-
-    fusionar(ws, "A1:H1", "MALATO · Jefa (YO) · horas de verano 2026 (hoja aparte)",
-             font=F(18, True, color=C_VERDE), align=AL_IZQ)
-    ws.row_dimensions[1].height = 32
-    fusionar(ws, "A2:H2",
-             "La Jefa (YO) no se mezcla con OP/COORD: su resumen y su detalle están en esta hoja y "
-             "no entran en los totales del equipo.",
-             font=F(10.5, italic=True, color=C_GRIS), align=AL_IZQ)
-    ws.row_dimensions[2].height = 18
-    fusionar(ws, "A3:H3",
-             "Del 15/06/2026 al 04/10/2026 · 16 semanas · 112 días · solo horas, sin importes · "
-             "DyF = domingos y festivos.",
-             font=F(10, italic=True, color=C_GRIS), align=AL_IZQ)
-    ws.row_dimensions[3].height = 18
-    ws.row_dimensions[4].height = 6
-
-    # --- 1 · Resumen mensual ---
-    seccion(ws, 5, 1, 6, "1 · RESUMEN MENSUAL · JEFA (YO)")
-    cabeceras = ["Mes", "Periodo", "Horas totales", "Horas DyF", "Horas no-DyF", "Días trabajados"]
-    for i, t in enumerate(cabeceras, start=1):
-        cabecera(ws, 6, i, t, fondo=(C_AMBAR_HEADER if i == 4 else C_VERDE),
-                 alin=(AL_IZQ_IND if i == 1 else AL_CAB))
-    ws.row_dimensions[6].height = 30
-    for k, (m, nombre, periodo) in enumerate(MESES):
-        r = 7 + k
-        st = yo_mensual[m]
-        parcial = periodo.endswith("parcial")
-        escribir(ws, r, 1, nombre, font=F(10.5, color=C_TEXTO), fill=R("FFFFFF"),
-                 borde=BORDE_CELDA, align=AL_IZQ_IND)
-        escribir(ws, r, 2, periodo,
-                 font=F(9.5, italic=parcial, color=(C_GRIS if parcial else C_TEXTO)),
-                 fill=R("FFFFFF"), borde=BORDE_CELDA, align=AL_CEN)
-        escribir(ws, r, 3, st["total"], font=F(10.5, color=C_VERDE_OSC), fill=R(C_VERDE_CLARO),
-                 borde=BORDE_CELDA, align=AL_CEN, formato="0.00")
-        escribir(ws, r, 4, st["dyf"], font=F(10.5, True, color=C_AMBAR_TEXTO),
-                 fill=R(C_AMBAR_CLARO), borde=BORDE_CELDA, align=AL_CEN, formato="0.00")
-        escribir(ws, r, 5, st["nodyf"], font=F(10.5, color=C_TEXTO), fill=R("FFFFFF"),
-                 borde=BORDE_CELDA, align=AL_CEN, formato="0.00")
-        escribir(ws, r, 6, st["dias"], font=F(10.5, color=C_TEXTO), fill=R("FFFFFF"),
-                 borde=BORDE_CELDA, align=AL_CEN, formato="0")
-        ws.row_dimensions[r].height = 17
-    r = 12
-    fusionar(ws, "A%d:B%d" % (r, r), "TOTAL YO (16 semanas)", font=F(10.5, True, color=C_VERDE_OSC),
-             fill=R(C_VERDE_TOTAL), borde=BORDE_TOTAL, align=AL_IZQ_IND)
-    escribir(ws, r, 3, yo_tot["total"], font=F(10.5, True, color=C_VERDE_OSC),
-             fill=R(C_VERDE_TOTAL), borde=BORDE_TOTAL, align=AL_CEN, formato="0.00")
-    escribir(ws, r, 4, yo_tot["dyf"], font=F(10.5, True, color="5C2A04"),
-             fill=R(C_AMBAR), borde=BORDE_TOTAL, align=AL_CEN, formato="0.00")
-    escribir(ws, r, 5, yo_tot["nodyf"], font=F(10.5, True, color=C_VERDE_OSC),
-             fill=R(C_VERDE_TOTAL), borde=BORDE_TOTAL, align=AL_CEN, formato="0.00")
-    escribir(ws, r, 6, yo_tot["dias"], font=F(10.5, True, color=C_VERDE_OSC),
-             fill=R(C_VERDE_TOTAL), borde=BORDE_TOTAL, align=AL_CEN, formato="0")
-    ws.row_dimensions[r].height = 20
-    ws.row_dimensions[13].height = 8
-
-    # --- 2 · Detalle semanal ---
-    seccion(ws, 14, 1, 8, "2 · DETALLE SEMANAL · JEFA (YO)")
-    cabeceras = ["Semana", "Fechas", "Horas totales", "Horas DyF", "Horas no-DyF",
-                 "Días trabajados", "Horas domingo", "Horas festivo"]
-    for i, t in enumerate(cabeceras, start=1):
-        cabecera(ws, 15, i, t, fondo=(C_AMBAR_HEADER if i == 4 else C_VERDE),
-                 alin=(AL_IZQ_IND if i == 1 else AL_CAB))
-    ws.row_dimensions[15].height = 32
-    for k, s in enumerate(semanas):
-        r = 16 + k
-        num = s["numero"]
-        st = yo_semanal[num]
-        banda = C_VERDE_BANDA if k % 2 == 0 else "FFFFFF"
-        escribir(ws, r, 1, num, font=F(10.5, True, color=C_VERDE_OSC), fill=R(banda),
-                 borde=BORDE_CELDA, align=AL_CEN, formato="0")
-        escribir(ws, r, 2, s["texto"], font=F(10.5, color=C_TEXTO), fill=R(banda),
-                 borde=BORDE_CELDA, align=AL_CEN)
-        escribir(ws, r, 3, st["total"], font=F(10.5, color=C_VERDE_OSC), fill=R(C_VERDE_CLARO),
-                 borde=BORDE_CELDA, align=AL_CEN, formato="0.00")
-        escribir(ws, r, 4, st["dyf"], font=F(10.5, True, color=C_AMBAR_TEXTO),
-                 fill=R(C_AMBAR_CLARO), borde=BORDE_CELDA, align=AL_CEN, formato="0.00")
-        escribir(ws, r, 5, st["nodyf"], font=F(10.5, color=C_TEXTO), fill=R(banda),
-                 borde=BORDE_CELDA, align=AL_CEN, formato="0.00")
-        escribir(ws, r, 6, st["dias"], font=F(10.5, color=C_TEXTO), fill=R(banda),
-                 borde=BORDE_CELDA, align=AL_CEN, formato="0")
-        escribir(ws, r, 7, st["domingo"], font=F(10.5, color=C_TEXTO), fill=R("FFF4E2"),
-                 borde=BORDE_CELDA, align=AL_CEN, formato="0.00")
-        escribir(ws, r, 8, st["festivo"], font=F(10.5, color=C_TEXTO), fill=R("FFF4E2"),
-                 borde=BORDE_CELDA, align=AL_CEN, formato="0.00")
-        ws.row_dimensions[r].height = 17
-    r = 32
-    fusionar(ws, "A%d:B%d" % (r, r), "TOTAL YO", font=F(10.5, True, color=C_VERDE_OSC),
-             fill=R(C_VERDE_TOTAL), borde=BORDE_TOTAL, align=AL_IZQ_IND)
-    for j, clave in enumerate(["total", "dyf", "nodyf", "dias", "domingo", "festivo"], start=3):
-        if clave == "dyf":
-            fondo, color = C_AMBAR, "5C2A04"
-        elif clave in ("domingo", "festivo"):
-            fondo, color = "F7D9A8", "5C2A04"
-        else:
-            fondo, color = C_VERDE_TOTAL, C_VERDE_OSC
-        escribir(ws, r, j, yo_tot[clave], font=F(10.5, True, color=color), fill=R(fondo),
-                 borde=BORDE_TOTAL, align=AL_CEN, formato=("0" if clave == "dias" else "0.00"))
-    ws.row_dimensions[r].height = 20
-    ws.row_dimensions[33].height = 8
-
-    # --- 3 · Días trabajados de la Jefa ---
-    seccion(ws, 34, 1, 6, "3 · DÍAS TRABAJADOS · JEFA (YO) · solo días con horas (el resto son 0 h)")
-    cabeceras = ["Fecha", "Día", "Festivo", "¿DyF?", "Horas", "Mes"]
-    for i, t in enumerate(cabeceras, start=1):
-        if i == 3:
-            fondo = C_CORAL_HEADER
-        elif i == 4:
-            fondo = C_AMBAR_HEADER
-        else:
-            fondo = C_VERDE
-        cabecera(ws, 35, i, t, fondo=fondo, alin=(AL_IZQ_IND if i == 1 else AL_CAB))
-    ws.row_dimensions[35].height = 22
-    dias_yo = [f for f in fechas if horas[JEFA][f] > 0]
-    for k, f in enumerate(dias_yo):
-        r = 36 + k
-        iso = f.isoformat()
-        fest = iso in festivos
-        dom = es_domingo(f)
-        dyf = dom or fest
-        if fest:
-            fondo, color_fuerte = C_CORAL, C_CORAL_OSC
-        elif dom:
-            fondo, color_fuerte = C_AMBAR_DIA, C_AMBAR_OSC
-        else:
-            fondo, color_fuerte = "FFFFFF", C_TEXTO
-        escribir(ws, r, 1, f, font=F(10.5, bool(dyf), color=color_fuerte), fill=R(fondo),
-                 borde=BORDE_CELDA, align=AL_CEN, formato="DD/MM/YYYY")
-        escribir(ws, r, 2, DIAS_SEMANA[f.weekday()], font=F(10.5, bool(dyf), color=color_fuerte),
-                 fill=R(fondo), borde=BORDE_CELDA, align=AL_CEN)
-        escribir(ws, r, 3, "Sí" if fest else "No", font=F(10.5, fest, color=(color_fuerte if fest else C_TEXTO)),
-                 fill=R(fondo), borde=BORDE_CELDA, align=AL_CEN)
-        escribir(ws, r, 4, "Sí" if dyf else "No", font=F(10.5, dyf, color=(color_fuerte if dyf else C_TEXTO)),
-                 fill=R(fondo), borde=BORDE_CELDA, align=AL_CEN)
-        escribir(ws, r, 5, horas[JEFA][f], font=F(10.5, dyf, color=(color_fuerte if dyf else C_TEXTO)),
-                 fill=R(fondo), borde=BORDE_CELDA, align=AL_CEN, formato="0.00")
-        escribir(ws, r, 6, NOMBRE_MES[f.month], font=F(10.5, color=C_TEXTO), fill=R(fondo),
-                 borde=BORDE_CELDA, align=AL_CEN)
-        ws.row_dimensions[r].height = 17
-
-    r = 36 + len(dias_yo)          # 49
-    fusionar(ws, "A%d:D%d" % (r, r), "TOTAL YO (%d días trabajados)" % len(dias_yo),
-             font=F(10.5, True, color=C_VERDE_OSC), fill=R(C_VERDE_TOTAL), borde=BORDE_TOTAL,
-             align=AL_IZQ_IND)
-    escribir(ws, r, 5, yo_tot["total"], font=F(10.5, True, color=C_VERDE_OSC),
-             fill=R(C_VERDE_TOTAL), borde=BORDE_TOTAL, align=AL_CEN, formato="0.00")
-    escribir(ws, r, 6, None, fill=R(C_VERDE_TOTAL), borde=BORDE_TOTAL, align=AL_CEN)
-    ws.row_dimensions[r].height = 20
-
-    r += 1                          # 50
-    fusionar(ws, "A%d:D%d" % (r, r), "DE ELLAS DyF (domingos + festivos)",
-             font=F(10.5, True, color="5C2A04"), fill=R(C_AMBAR), borde=BORDE_TOTAL, align=AL_IZQ_IND)
-    escribir(ws, r, 5, yo_tot["dyf"], font=F(10.5, True, color="5C2A04"), fill=R(C_AMBAR),
-             borde=BORDE_TOTAL, align=AL_CEN, formato="0.00")
-    escribir(ws, r, 6, None, fill=R(C_AMBAR), borde=BORDE_TOTAL, align=AL_CEN)
-    ws.row_dimensions[r].height = 20
-
-    r += 1                          # 51
-    fusionar(ws, "A%d:D%d" % (r, r), "RESTO NO DyF",
-             font=F(10.5, True, color=C_VERDE_OSC), fill=R(C_VERDE_CLARO), borde=BORDE_TOTAL,
-             align=AL_IZQ_IND)
-    escribir(ws, r, 5, yo_tot["nodyf"], font=F(10.5, True, color=C_VERDE_OSC),
-             fill=R(C_VERDE_CLARO), borde=BORDE_TOTAL, align=AL_CEN, formato="0.00")
-    escribir(ws, r, 6, None, fill=R(C_VERDE_CLARO), borde=BORDE_TOTAL, align=AL_CEN)
-    ws.row_dimensions[r].height = 20
-
-    pct = (yo_tot["dyf"] / yo_tot["total"] * 100) if yo_tot["total"] else 0.0
-    fusionar(ws, "A54:H54",
-             "YO trabaja sobre todo en domingos y festivos: %s de %s h son DyF (%s %%). "
-             "Total equipo (OP 1–3 + COORD 1–2) = %s h; Jefa (YO) = %s h; suma = %s h."
-             % (es_num(yo_tot["dyf"]), es_num(yo_tot["total"]), es_pct(pct),
-                es_num(tot_equipo["total"]), es_num(yo_tot["total"]),
-                es_num(tot_equipo["total"] + yo_tot["total"])),
-             font=F(9.5, italic=True, color=C_GRIS), align=AL_ENV)
-    ws.row_dimensions[54].height = 28
-    fusionar(ws, "A55:H55",
-             "DyF = horas de domingos y festivos. El resto (lunes a sábado no festivos) no es DyF. "
-             "La prueba automática es docs/turnos/prueba-resumen-mensual.py.",
-             font=F(9.5, italic=True, color=C_GRIS), align=AL_ENV)
-    ws.row_dimensions[55].height = 20
-
-    ws.auto_filter.ref = "A15:H31"
-    return ws
-
-
-# ---------------------------------------------------------------------------
 # Hoja «Base nóminas» · datos por trabajadora y mes (alimenta el desplegable)
 # ---------------------------------------------------------------------------
 def construir_base_nominas(wb, nominas, meses_info, festivos):
@@ -1178,7 +978,7 @@ def construir_base_nominas(wb, nominas, meses_info, festivos):
     ws.row_dimensions[4].height = 6
 
     seccion(ws, 5, 1, 13,
-            "DETALLE POR TRABAJADORA Y MES · 6 personas × 5 meses · clave = trabajadora + «|» + mes")
+            "DETALLE POR TRABAJADORA Y MES · 5 trabajadoras × 5 meses · clave = trabajadora + «|» + mes")
     seccion(ws, 5, 15, 18, "MESES · para el desplegable")
     cabeceras = ["Clave", "Trabajadora", "Mes", "Horas totales", "Horas festivas (DyF)",
                  "· domingos", "· festivos", "Horas laborables", "Días trabajados",
@@ -1201,7 +1001,7 @@ def construir_base_nominas(wb, nominas, meses_info, festivos):
                  alin=(AL_IZQ_IND if i in (15, 16, 18) else AL_CAB))
     ws.row_dimensions[6].height = 38
 
-    for i, p in enumerate(TODAS):
+    for i, p in enumerate(PERSONAS):
         banda = C_VERDE_BANDA if i % 2 == 0 else "FFFFFF"
         for k, (m, nombre, _) in enumerate(MESES):
             r = 7 + i * 5 + k
@@ -1266,15 +1066,16 @@ def construir_base_nominas(wb, nominas, meses_info, festivos):
         "mes se parte, y varios tramos del mismo mes se separan con «;».",
         "La hoja «Resumen del mes» no edita estos datos: solo los lee. Si se cambia el mes en el "
         "desplegable, se recalcula todo menos esta base.",
+        "Solo el equipo (OP 1–3 y COORD 1–2): la Jefa (YO) no entra en estas nóminas por ahora.",
     ]
-    r = 38
-    ws.row_dimensions[37].height = 8
+    r = 33
+    ws.row_dimensions[32].height = 8
     for texto in notas:
         fusionar(ws, "A%d:M%d" % (r, r), texto, font=F(9, italic=True, color=C_GRIS), align=AL_ENV)
         ws.row_dimensions[r].height = max(17, math.ceil(len(texto) / 230) * 12.5 + 7)
         r += 1
 
-    ws.auto_filter.ref = "A6:M36"
+    ws.auto_filter.ref = "A6:M31"
     ws.freeze_panes = "A7"
     return ws
 
@@ -1430,8 +1231,8 @@ def construir_resumen_mes(wb, nominas, meses_info, festivos, *, mes_fijo=None, p
             if valores is not None:
                 v = valores[CLAVE_VALOR[base_col]]
             else:
-                v = ("=IFERROR(INDEX('%s'!$%s$7:$%s$36,MATCH(%s&\"|\"&$B$5,"
-                     "'%s'!$A$7:$A$36,0)),\"\")" % (HOJA_BASE, base_col, base_col, clave, HOJA_BASE))
+                v = ("=IFERROR(INDEX('%s'!$%s$7:$%s$31,MATCH(%s&\"|\"&$B$5,"
+                     "'%s'!$A$7:$A$31,0)),\"\")" % (HOJA_BASE, base_col, base_col, clave, HOJA_BASE))
             escribir(ws, r, col, v, font=F(10.5, negrita, color=color), fill=R(fondo),
                      borde=BORDE_CELDA, align=alin, formato=fmt)
         ws.row_dimensions[r].height = 18
@@ -1482,21 +1283,8 @@ def construir_resumen_mes(wb, nominas, meses_info, festivos, *, mes_fijo=None, p
     ws.row_dimensions[r].height = 21
     ws.row_dimensions[17].height = 8
 
-    # --- Jefa (YO), bloque aparte ---
-    fusionar(ws, "A18:K18",
-             "JEFA (YO) · bloque aparte · no se mezcla con OP/COORD y no suma en el TOTAL EQUIPO",
-             font=F(11, True, color="FFFFFF"), fill=R(C_MORADO),
-             align=Alignment(horizontal="left", vertical="center", indent=1))
-    ws.row_dimensions[18].height = 23
-    cabeceras(19, 20)
-    escribir(ws, 21, 1, "YO (Jefa)", font=F(10.5, True, color=C_MORADO), fill=R(C_MORADO_CLARO),
-             borde=BORDE_CELDA, align=AL_IZQ_IND)
-    fila_datos(21, "\"YO\"", fondo_dias=C_MORADO_CLARO,
-               valores=(nominas[(JEFA, m_visible)] if para_pdf else None))
-    ws.row_dimensions[22].height = 8
-
     # --- Comprobación de cuadre ---
-    fusionar(ws, "A23:B23", "Comprobación:", font=F(10, True, color=C_VERDE_OSC),
+    fusionar(ws, "A18:B18", "Comprobación:", font=F(10, True, color=C_VERDE_OSC),
              fill=R(C_VERDE_CLARO), borde=BORDE_CELDA, align=AL_IZQ_IND)
     if para_pdf:
         ok_cuadre = (abs(eq_visible["total"] - (eq_visible["dyf"] + eq_visible["nodyf"])) < 0.005
@@ -1507,10 +1295,10 @@ def construir_resumen_mes(wb, nominas, meses_info, festivos, *, mes_fijo=None, p
         texto_cuadre = ("=IF(AND(ABS($B$16-($C$16+$F$16))<0.005,ABS($C$16-($D$16+$E$16))<0.005),"
                         "\"Cuadre OK · Total = Festivas + Laborables · Festivas = Domingos + Festivos\","
                         "\"REVISAR: los totales no cuadran\")")
-    fusionar(ws, "C23:K23", texto_cuadre, font=F(10, True, color=C_VERDE_OSC), fill=R("E8F1E4"),
+    fusionar(ws, "C18:K18", texto_cuadre, font=F(10, True, color=C_VERDE_OSC), fill=R("E8F1E4"),
              borde=BORDE_CELDA, align=AL_IZQ_IND)
-    ws.row_dimensions[23].height = 22
-    ws.row_dimensions[24].height = 8
+    ws.row_dimensions[18].height = 22
+    ws.row_dimensions[19].height = 8
 
     # --- Notas al pie ---
     if para_pdf:
@@ -1524,8 +1312,7 @@ def construir_resumen_mes(wb, nominas, meses_info, festivos, *, mes_fijo=None, p
             "columna sale «—» y 0 días.",
             "Meses: junio = 15–30 y octubre = 01–04 (parciales: el resto del mes no está en los datos "
             "de verano).",
-            "Jefa (YO): bloque aparte; no se mezcla con OP/COORD y no suma en el TOTAL EQUIPO. Si la "
-            "asesoría solo necesita al equipo, puede ignorar ese bloque.",
+            "Alcance: solo el equipo (OP 1–3 y COORD 1–2).",
             "Festivos: calendario de la app. En el periodo: 25/07 Santiago y 15/08 Asunción (sábados).",
             "Datos: horarios de verano 2026 (16 semanas reales, 15/06 → 04/10/2026) · Documento "
             "generado desde el libro «resumen-mensual-horas.xlsx» (hoja «Resumen del mes»).",
@@ -1543,16 +1330,16 @@ def construir_resumen_mes(wb, nominas, meses_info, festivos, *, mes_fijo=None, p
             "que corresponda.",
             "Meses: junio = 15–30 y octubre = 01–04 (parciales: el resto del mes no está en los datos "
             "de verano). El desplegable ofrece los 5 meses de los datos: " + meses_txt + ".",
-            "Jefa (YO): bloque aparte; no se mezcla con OP/COORD y no suma en el TOTAL EQUIPO. Si la "
-            "asesoría solo necesita al equipo, puede ignorar ese bloque.",
+            "Solo equipo: OP 1–3 y COORD 1–2. La Jefa (YO) no entra en estas nóminas (de momento).",
             "Festivos: calendario de la app. En el periodo: 25/07 Santiago y 15/08 Asunción (sábados). "
             "La fila «Festivos del mes» de arriba cambia según el mes elegido.",
             "Datos: docs/turnos/datos-semanas.json · Base: hoja «Base nóminas» · Generador: "
             "docs/turnos/generar-resumen-mensual.py · Prueba: docs/turnos/prueba-resumen-mensual.py · "
-            "Para enviar a la asesoría: los PDF de docs/turnos/pdf-nominas/ (uno por mes) o exporta "
-            "esta hoja (A4 horizontal, una página).",
+            "Para enviar a la asesoría: los PDF de docs/turnos/pdf-nominas/ (uno por mes), los botones "
+            "de la app (Jefa → Turno → «Crear Excel» y «PDF del mes») o exporta esta hoja (A4 "
+            "horizontal, una página).",
         ]
-    r = 25
+    r = 20
     for texto in notas:
         fusionar(ws, "A%d:K%d" % (r, r), texto, font=F(9, italic=True, color=C_GRIS), align=AL_ENV)
         ws.row_dimensions[r].height = max(17, math.ceil(len(texto) / 205) * 12.5 + 7)
@@ -1581,7 +1368,6 @@ def construir_notas(wb, semanas, fechas, horas, festivos, calc, nominas):
     ws.column_dimensions["C"].width = 100
 
     tot_equipo = calc["tot_equipo"]
-    yo_tot = calc["yo_tot"]
     n_semanas = len(semanas)
     n_dias = len(fechas)
 
@@ -1590,14 +1376,12 @@ def construir_notas(wb, semanas, fechas, horas, festivos, calc, nominas):
                          if f.weekday() == 5 and es_festivo(f, festivos) == festivo_si), 2)
 
     sab_normal_eq = horas_sabado(PERSONAS, False)
-    sab_normal_yo = horas_sabado([JEFA], False)
     sab_fest_eq = horas_sabado(PERSONAS, True)
-    sab_fest_yo = horas_sabado([JEFA], True)
 
-    # Vacaciones y bajas del periodo (para el texto de Notas)
+    # Vacaciones y bajas del periodo (para el texto de Notas; solo el equipo)
     partes_vac = []
     sin_vac = []
-    for p in TODAS:
+    for p in PERSONAS:
         dias_vac = sum(nominas[(p, m)]["vac_dias"] for m, _, _ in MESES)
         if dias_vac:
             rangos = [nominas[(p, m)]["vac_periodo"] for m, _, _ in MESES
@@ -1609,7 +1393,7 @@ def construir_notas(wb, semanas, fechas, horas, festivos, calc, nominas):
     if sin_vac:
         texto_vac += (" · sin vacaciones: " + ", ".join(sin_vac))
     bajas = []
-    for p in TODAS:
+    for p in PERSONAS:
         for m, nombre, _ in MESES:
             st = nominas[(p, m)]
             if st["baja_dias"] > 0:
@@ -1664,10 +1448,9 @@ def construir_notas(wb, semanas, fechas, horas, festivos, calc, nominas):
     f = par(f, "Diferencia con el «FD» de la demo",
             "La demo de turnos cuenta FD = sábado + domingo + festivos. Este resumen usa "
             "DyF = domingo + festivo, tal como se pidió. Por eso los sábados normales NO son DyF: "
-            "en este periodo suman %s h del equipo y %s h de la Jefa. Los sábados 25/07 y 15/08 sí "
-            "lo son (%s h del equipo y %s h de la Jefa) porque son festivos."
-            % (es_num(sab_normal_eq), es_num(sab_normal_yo),
-               es_num(sab_fest_eq), es_num(sab_fest_yo)), resaltar=True)
+            "en este periodo suman %s h del equipo. Los sábados 25/07 y 15/08 sí lo son (%s h del "
+            "equipo) porque son festivos."
+            % (es_num(sab_normal_eq), es_num(sab_fest_eq)), resaltar=True)
     f = par(f, "Festivo en domingo",
             "Si un festivo cayera en domingo se cuenta una sola vez (la condición es domingo O "
             "festivo). En este periodo no ocurre: los dos festivos caen en sábado.")
@@ -1702,16 +1485,16 @@ def construir_notas(wb, semanas, fechas, horas, festivos, calc, nominas):
             "semana), por eso el reparto mensual es exacto aunque la semana no coincida con el mes.")
     f += 1
 
-    f = sec(f, "4 · Personas y separación de la Jefa")
+    f = sec(f, "4 · Personas y alcance")
     f = par(f, "Equipo",
-            "OP 1, OP 2, OP 3, COORD 1 y COORD 2: en «Resumen mensual», «Detalle semanal», "
-            "«Detalle por día» y en la tabla del equipo de «Resumen del mes».")
+            "OP 1, OP 2, OP 3, COORD 1 y COORD 2: las 5 trabajadoras del libro, en «Resumen "
+            "mensual», «Detalle semanal», «Detalle por día», «Resumen del mes» y «Base nóminas». "
+            "Total equipo (5) = %s h en las 16 semanas." % es_num(tot_equipo["total"]))
     f = par(f, "Jefa (YO)",
-            "En hoja aparte «Jefa (YO)» y en un bloque aparte de «Resumen del mes» (después del "
-            "TOTAL EQUIPO), para no mezclarla con OP/COORD. No entra en el total del equipo. "
-            "Total equipo (5) = %s h; Jefa (YO) = %s h; suma = %s h."
-            % (es_num(tot_equipo["total"]), es_num(yo_tot["total"]),
-               es_num(tot_equipo["total"] + yo_tot["total"])))
+            "De momento NO entra en las nóminas para la asesoría: no está en este libro (ni en "
+            "«Resumen del mes», ni en «Base nóminas», ni en los PDF) ni en la hoja «Jefa (YO)», que "
+            "se ha quitado. Sus horas del periodo (81,00 h · 65,00 DyF · 13 días) siguen en "
+            "datos-semanas.json por si se quieren recuperar más adelante.", resaltar=True)
     f += 1
 
     f = sec(f, "5 · Nóminas: la página «Resumen del mes» (desplegable)")
@@ -1719,6 +1502,8 @@ def construir_notas(wb, semanas, fechas, horas, festivos, calc, nominas):
             "Es la primera hoja del libro y la que se envía/imprime (A4 horizontal, una página). "
             "Se elige el mes en el desplegable de la celda B5 (por defecto Agosto 2026) y la tabla "
             "se recalcula sola: las fórmulas INDEX/MATCH leen la hoja «Base nóminas».", resaltar=True)
+    f = par(f, "Alcance",
+            "Solo el equipo (OP 1–3 y COORD 1–2): la Jefa (YO) no entra en estas nóminas por ahora.")
     f = par(f, "Columnas",
             "Por trabajadora: Horas totales = Horas festivas + Horas laborables. Horas festivas = "
             "domingos + festivos (las mismas DyF del libro; se pagan diferente), desglosadas en "
@@ -1731,9 +1516,6 @@ def construir_notas(wb, semanas, fechas, horas, festivos, calc, nominas):
             "varios tramos del mismo mes se separan con «;». Son días naturales (los marcados VAC, "
             "incluidos domingos si están marcados).")
     f = par(f, "Baja", texto_baja, resaltar=True)
-    f = par(f, "Jefa (YO)",
-            "En «Resumen del mes» va en un bloque aparte, después del TOTAL EQUIPO, con el mismo "
-            "desplegable; no se mezcla con OP/COORD y no suma al total.")
     f = par(f, "Cuadre",
             "La página trae una fila «Comprobación» que muestra «Cuadre OK» cuando Total = "
             "Festivas + Laborables y Festivas = Domingos + Festivos. La prueba automática lo "
@@ -1748,6 +1530,11 @@ def construir_notas(wb, semanas, fechas, horas, festivos, calc, nominas):
             "modo edición. Si el libro viene de un correo o una descarga, pulsa «Habilitar edición». "
             "Si tu visor no permite listas desplegables, usa los PDF (uno por mes) o cambia el mes "
             "en el libro desde Excel/LibreOffice.")
+    f = par(f, "Botones en la app",
+            "En la app, la Jefa tiene en la pestaña «Turno» dos botones: «Crear Excel» descarga este "
+            "libro y «PDF del mes» descarga el PDF del mes elegido en el desplegable (Junio–Octubre "
+            "2026). Los ficheros van incrustados en docs/nube/public/index.html; si se regeneran, hay "
+            "que volver a generar la app con .tools/generar-nube.py y desplegarla en la Pi.")
     f += 1
 
     f = sec(f, "6 · Fuente de los datos")
@@ -1784,8 +1571,8 @@ def construir_notas(wb, semanas, fechas, horas, festivos, calc, nominas):
         ("Resumen del mes",
          "La página de nóminas para la asesoría: desplegable de mes (B5) y, por trabajadora, horas "
          "totales = festivas (domingos + festivos) + laborables, días trabajados y periodos de "
-         "vacaciones y bajas dentro del mes; Jefa (YO) en bloque aparte; fila de comprobación. "
-         "Una página A4 horizontal."),
+         "vacaciones y bajas dentro del mes; fila de comprobación. Solo el equipo (OP 1–3 y "
+         "COORD 1–2). Una página A4 horizontal."),
         ("Resumen mensual",
          "Vista general por trabajadora y mes: horas totales, DyF (ámbar), no-DyF y días "
          "trabajados; totales por trabajadora y por mes; filtro y orden en la tabla; gráfico de "
@@ -1796,16 +1583,13 @@ def construir_notas(wb, semanas, fechas, horas, festivos, calc, nominas):
         ("Detalle por día",
          "Los 112 días: fecha, día de la semana, festivo sí/no, ¿DyF?, horas por trabajadora y total "
          "del día; domingos en ámbar y festivos en coral; totales y fila DyF al pie."),
-        ("Jefa (YO)",
-         "Resumen mensual, detalle semanal y días trabajados de la Jefa, en hoja aparte para no "
-         "mezclarla con OP/COORD."),
         ("Base nóminas",
-         "Datos por trabajadora y mes que alimentan el desplegable: horas totales, festivas, "
-         "domingos, festivos, laborables, días trabajados, vacaciones y bajas; y la tabla de meses "
-         "(periodo en los datos, días y festivos)."),
+         "Datos por trabajadora y mes (5 trabajadoras × 5 meses = 25 filas) que alimentan el "
+         "desplegable: horas totales, festivas, domingos, festivos, laborables, días trabajados, "
+         "vacaciones y bajas; y la tabla de meses (periodo en los datos, días y festivos)."),
         ("Notas",
-         "Esta hoja: criterio de DyF, nóminas y desplegable, festivos usados, fuente, mapa de hojas "
-         "y cómo se regenera y se comprueba."),
+         "Esta hoja: criterio de DyF, nóminas y desplegable, botones de la app, festivos usados, "
+         "fuente, mapa de hojas y cómo se regenera y se comprueba."),
     ]
     for k, (hoja, que) in enumerate(hojas):
         fondo = C_VERDE_BANDA if k % 2 == 0 else "FFFFFF"
@@ -1849,13 +1633,13 @@ def construir_notas(wb, semanas, fechas, horas, festivos, calc, nominas):
     f = par(f, "Nóminas / desplegable",
             "Comprueba la lista de meses del desplegable (B5), que el mes elegido sea uno de los "
             "cinco, que la fila «Periodo en los datos» y «Festivos del mes» correspondan a ese mes, "
-            "y que cada trabajadora (y la Jefa, en su bloque) tenga en el mes elegido las horas "
-            "totales, festivas, domingos, festivos, laborables, días trabajados, vacaciones y "
-            "bajas que salen de datos-semanas.json. También que Total = Festivas + Laborables, "
-            "Festivas = Domingos + Festivos, que el cuadre diga «Cuadre OK» y que las fórmulas "
-            "sean INDEX/MATCH contra «Base nóminas» y el mes de B5.")
+            "y que cada trabajadora (solo el equipo) tenga en el mes elegido las horas totales, "
+            "festivas, domingos, festivos, laborables, días trabajados, vacaciones y bajas que "
+            "salen de datos-semanas.json. También que Total = Festivas + Laborables, Festivas = "
+            "Domingos + Festivos, que el cuadre diga «Cuadre OK», que no aparezca la Jefa (YO) y que "
+            "las fórmulas sean INDEX/MATCH contra «Base nóminas» y el mes de B5.")
     f = par(f, "Base nóminas",
-            "Comprueba las 30 filas (6 personas × 5 meses): claves, horas, días, periodos de "
+            "Comprueba las 25 filas (5 trabajadoras × 5 meses): claves, horas, días, periodos de "
             "vacaciones y de bajas; y la tabla de meses (periodo, días y festivos).")
     f = par(f, "Probar el desplegable",
             "La prueba normal lee el mes que esté elegido en B5. Con el argumento --todos-los-meses "
@@ -1867,21 +1651,26 @@ def construir_notas(wb, semanas, fechas, horas, festivos, calc, nominas):
             "«Cuadre OK» (con pypdf, si está instalado).")
     f = par(f, "Además",
             "112 días completos y en orden · festivos leídos del calendario de la app · cada día = "
-            "suma de sus trabajadoras · días trabajados · la Jefa separada y sin mezclarse.")
+            "suma de sus trabajadoras · días trabajados · solo el equipo (la Jefa no entra en las "
+            "nóminas).")
     f = par(f, "Resultado",
             "Imprime «TODO BIEN» y los totales por trabajadora/mes, más el resumen del mes elegido "
             "en B5. Si algo no cuadra, imprime los fallos y sale con error.")
     f += 1
 
-    f = sec(f, "9 · Lo que no se ha tocado")
-    f = par(f, "Sin cambios en la app",
-            "No se ha modificado la app (docs/nube/, .tools/generar-nube.py), ni datos-semanas.json, "
-            "ni las demos / PROPUESTA.md / multisemana.html. Sin commit, sin push y sin despliegue. "
-            "Solo se añaden este libro, los scripts, los PDF de docs/turnos/pdf-nominas/ y las "
-            "capturas docs/capturas/resumen-mensual-horas.png, "
-            "docs/capturas/resumen-del-mes-nominas.png, "
-            "docs/capturas/resumen-del-mes-nominas-julio.png y "
-            "docs/capturas/resumen-del-mes-nominas-excel.png.")
+    f = sec(f, "9 · Alcance y lo que se ha tocado")
+    f = par(f, "App y despliegue",
+            "La app sí se ha tocado para añadir los botones de la pestaña «Turno» de la Jefa "
+            "(«Crear Excel» y «PDF del mes»): .tools/generar-nube.py y docs/nube/public/index.html, "
+            "con el Excel y los 5 PDF incrustados. El despliegue en la Pi lo hace el Lead con "
+            ".tools/subir-pi.ps1. Sin commit ni push desde aquí.")
+    f = par(f, "Sin cambios en datos ni demos",
+            "No se han tocado datos-semanas.json, ni las demos / PROPUESTA.md / multisemana.html, ni "
+            "docs/referencia/. Ficheros de este trabajo: el libro, los scripts "
+            "(docs/turnos/generar-resumen-mensual.py, generar-pdfs-nominas.py, "
+            "prueba-resumen-mensual.py), los PDF de docs/turnos/pdf-nominas/ y las capturas "
+            "docs/capturas/resumen-mensual-horas.png, resumen-del-mes-nominas.png, "
+            "resumen-del-mes-nominas-julio.png y resumen-del-mes-nominas-excel.png.")
     return ws
 
 
@@ -1985,7 +1774,6 @@ def main():
     ws_resumen = construir_resumen(wb, semanas, fechas, horas, festivos, calc)
     ws_semanal = construir_semanal(wb, semanas, horas, festivos, calc)
     ws_diario = construir_diario(wb, semanas, fechas, horas, festivos, calc)
-    ws_jefa = construir_jefa(wb, semanas, fechas, horas, festivos, calc)
     ws_base = construir_base_nominas(wb, nominas, meses_info, festivos)
     ws_mes = construir_resumen_mes(wb, nominas, meses_info, festivos)
     ws_notas = construir_notas(wb, semanas, fechas, horas, festivos, calc, nominas)
@@ -1993,9 +1781,8 @@ def main():
     preparar_impresion(ws_resumen, landscape=True, area="A1:L41", fit_alto=1)
     preparar_impresion(ws_semanal, landscape=True)
     preparar_impresion(ws_diario, landscape=True, titulo_filas="5:6")
-    preparar_impresion(ws_jefa, landscape=True)
     preparar_impresion(ws_base, landscape=True)
-    preparar_impresion(ws_mes, landscape=True, area="A1:K31", fit_alto=1)
+    preparar_impresion(ws_mes, landscape=True, area="A1:K26", fit_alto=1)
     preparar_impresion(ws_notas, landscape=False)
 
     # Orden definitivo de hojas: la página de nóminas primero y activa al abrir
@@ -2005,35 +1792,34 @@ def main():
         wb[n].sheet_view.tabSelected = (n == "Resumen del mes")
 
     wb.calculation.fullCalcOnLoad = True
-    wb.properties.title = "Malato · Horas de verano 2026 · Resumen mensual y nóminas por trabajadora"
+    wb.properties.title = "Malato · Horas de verano 2026 · Resumen mensual y nóminas (equipo)"
     wb.properties.subject = ("Horas totales, DyF (domingos y festivos), vacaciones y bajas · "
-                             "15/06 → 04/10/2026")
+                             "15/06 → 04/10/2026 · solo equipo (la Jefa no entra)")
     wb.properties.creator = "Malato"
     wb.properties.description = ("Generado por docs/turnos/generar-resumen-mensual.py a partir de "
                                  "docs/turnos/datos-semanas.json. Solo horas, sin importes. Incluye "
-                                 "«Resumen del mes» con desplegable para la asesoría.")
+                                 "«Resumen del mes» con desplegable para la asesoría. Solo el equipo "
+                                 "(OP 1–3 y COORD 1–2); la Jefa (YO) no entra de momento.")
     XLSX_SALIDA.parent.mkdir(parents=True, exist_ok=True)
     wb.save(XLSX_SALIDA)
 
     te = calc["tot_equipo"]
-    yo = calc["yo_tot"]
     print("Libro escrito: %s" % XLSX_SALIDA.relative_to(RAIZ))
     print("  Hojas: %s" % ", ".join(wb.sheetnames))
     print("  Festivos del periodo: %s" % ", ".join("%s %s" % (iso, n) for iso, n in sorted(festivos.items())))
     print("  Equipo (5): %.2f h totales · %.2f DyF · %.2f no-DyF · %d días" %
           (te["total"], te["dyf"], te["nodyf"], te["dias"]))
-    print("  Jefa (YO):  %.2f h totales · %.2f DyF · %.2f no-DyF · %d días" %
-          (yo["total"], yo["dyf"], yo["nodyf"], yo["dias"]))
+    print("  (La Jefa (YO) no entra en las nóminas; sus horas siguen en datos-semanas.json.)")
     m_def = next(m for m, nombre, _ in MESES if nombre == MES_DEFECTO)
     eq_def = sumar_stats([nominas[(p, m_def)] for p in PERSONAS])
     print("  Nóminas · «Resumen del mes» (desplegable; por defecto %s):" % MES_DEFECTO)
     print("    Equipo: %.2f h = %.2f festivas (%.2f domingos + %.2f festivos) + %.2f laborables · %d días" %
           (eq_def["total"], eq_def["dyf"], eq_def["domingo"], eq_def["festivo"],
            eq_def["nodyf"], eq_def["dias"]))
-    bajas_tot = sum(nominas[(p, m)]["baja_dias"] for p in TODAS for m, _, _ in MESES)
+    bajas_tot = sum(nominas[(p, m)]["baja_dias"] for p in PERSONAS for m, _, _ in MESES)
     print("    Vacaciones en el periodo: %s · bajas: %d días" %
           (" · ".join("%s %d" % (p, sum(nominas[(p, m)]["vac_dias"] for m, _, _ in MESES))
-                      for p in TODAS if sum(nominas[(p, m)]["vac_dias"] for m, _, _ in MESES) > 0)
+                      for p in PERSONAS if sum(nominas[(p, m)]["vac_dias"] for m, _, _ in MESES) > 0)
            or "ninguna", bajas_tot))
     if "--sin-recalcular" in sys.argv:
         print("  [--sin-recalcular] No se recalcula con LibreOffice; las fórmulas se calcularán al abrir el libro.")

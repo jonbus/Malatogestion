@@ -12,11 +12,12 @@ Lee el libro (solo lectura, no modifica nada) y datos-semanas.json, y comprueba:
 
 Además: 112 días completos y en orden, festivos leídos del calendario de la app
 (.tools/generar-nube.py), cada día = suma de sus trabajadoras, días trabajados,
-la Jefa (YO) separada de OP/COORD, que las notas explican criterio y fuente, y
-la página de nóminas «Resumen del mes»: desplegable (lista de meses en B5), el
-mes elegido con sus horas festivas (domingos + festivos), laborables, días,
-vacaciones y bajas, la hoja «Base nóminas» que lo alimenta (los 5 meses) y los
-PDF de nóminas de docs/turnos/pdf-nominas/ (uno por mes + todos los meses).
+solo el equipo (la Jefa (YO) no entra en las nóminas; sus horas siguen en
+datos-semanas.json), que las notas explican criterio y fuente, y la página de
+nóminas «Resumen del mes»: desplegable (lista de meses en B5), el mes elegido
+con sus horas festivas (domingos + festivos), laborables, días, vacaciones y
+bajas, la hoja «Base nóminas» que lo alimenta (los 5 meses) y los PDF de
+nóminas de docs/turnos/pdf-nominas/ (uno por mes + todos los meses).
 
 Uso:  <python-con-openpyxl> docs/turnos/prueba-resumen-mensual.py
            [--todos-los-meses]
@@ -58,7 +59,7 @@ PERIODOS = {6: "15–30/06 · parcial", 7: "01–31/07 · completo", 8: "01–31
             9: "01–30/09 · completo", 10: "01–04/10 · parcial"}
 DIAS_SEMANA = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 HOJAS = ["Resumen del mes", "Resumen mensual", "Detalle semanal", "Detalle por día",
-         "Jefa (YO)", "Base nóminas", "Notas"]
+         "Base nóminas", "Notas"]
 HOJA_MES = "Resumen del mes"
 HOJA_BASE = "Base nóminas"
 PDF_SLUG = {6: "junio", 7: "julio", 8: "agosto", 9: "septiembre", 10: "octubre"}
@@ -325,76 +326,6 @@ def leer_diario(ws, festivos):
     return filas, totales
 
 
-def leer_jefa(ws):
-    h = exigir_cabecera(ws, "Jefa (YO) · resumen mensual", {
-        1: "Mes", 2: "Periodo", 3: "Horas totales", 4: "Horas DyF", 5: "Horas no-DyF",
-        6: "Días trabajados"})
-    mensual = {}
-    r = h + 1
-    while True:
-        a = ws.cell(r, 1).value
-        if vacio(a):
-            sys.exit("[FALLO] Jefa (YO): hueco en el resumen mensual, fila %d" % r)
-        a = str(a).strip()
-        if a.upper().startswith("TOTAL"):
-            break
-        mensual[a] = {"total": ws.cell(r, 3).value, "dyf": ws.cell(r, 4).value,
-                      "nodyf": ws.cell(r, 5).value, "dias": ws.cell(r, 6).value}
-        r += 1
-    total_mensual = {"total": ws.cell(r, 3).value, "dyf": ws.cell(r, 4).value,
-                     "nodyf": ws.cell(r, 5).value, "dias": ws.cell(r, 6).value}
-
-    h2 = exigir_cabecera(ws, "Jefa (YO) · detalle semanal", {
-        1: "Semana", 2: "Fechas", 3: "Horas totales", 4: "Horas DyF", 5: "Horas no-DyF",
-        6: "Días trabajados", 7: "Horas domingo", 8: "Horas festivo"})
-    semanal = {}
-    r = h2 + 1
-    while True:
-        a = ws.cell(r, 1).value
-        if vacio(a) or (isinstance(a, str) and a.strip().upper().startswith("TOTAL")):
-            break
-        try:
-            wk = int(a)
-        except (TypeError, ValueError):
-            sys.exit("[FALLO] Jefa (YO): semana no válida en la fila %d" % r)
-        semanal[wk] = {
-            "fechas": ws.cell(r, 2).value,
-            "total": ws.cell(r, 3).value, "dyf": ws.cell(r, 4).value,
-            "nodyf": ws.cell(r, 5).value, "dias": ws.cell(r, 6).value,
-            "domingo": ws.cell(r, 7).value, "festivo": ws.cell(r, 8).value,
-        }
-        r += 1
-    total_semanal = {}
-    for clave, col in (("total", 3), ("dyf", 4), ("nodyf", 5), ("dias", 6),
-                       ("domingo", 7), ("festivo", 8)):
-        total_semanal[clave] = ws.cell(r, col).value
-
-    h3 = exigir_cabecera(ws, "Jefa (YO) · días trabajados", {
-        1: "Fecha", 2: "Día", 3: "Festivo", 4: "¿DyF?", 5: "Horas", 6: "Mes"})
-    diario = []
-    r = h3 + 1
-    while True:
-        f = a_fecha(ws.cell(r, 1).value)
-        if f is None:
-            break
-        diario.append({
-            "fila": r,
-            "fecha": f,
-            "dia": ws.cell(r, 2).value,
-            "festivo": ws.cell(r, 3).value,
-            "dyf": ws.cell(r, 4).value,
-            "horas": ws.cell(r, 5).value,
-            "mes": ws.cell(r, 6).value,
-        })
-        r += 1
-    totales = {}
-    for rr in range(r, min(r + 8, ws.max_row + 1)):
-        a = ws.cell(rr, 1).value
-        if isinstance(a, str) and a.strip():
-            totales[a.strip()] = ws.cell(rr, 5).value
-    return mensual, total_mensual, semanal, total_semanal, diario, totales
-
-
 def es_baja_info(info):
     """¿Día de baja? Estado «baja» o nota que contenga «baja»/«incapacidad»."""
     estado = str(info.get("estado") or "").strip().lower()
@@ -434,7 +365,7 @@ def festivos_mes_txt(m, fechas, festivos):
 
 
 def leer_resumen_mes(ws):
-    """Lee la página «Resumen del mes»: mes elegido, filas, total, YO y comprobación."""
+    """Lee la página «Resumen del mes»: mes elegido, filas, total y comprobación."""
     h1 = exigir_cabecera(ws, "Resumen del mes · cabecera equipo", {
         1: "Trabajadora", 2: "Horas totales", 3: "Horas festivas (DyF)"})
     filas = {}
@@ -471,17 +402,6 @@ def leer_resumen_mes(ws):
     }
     h2 = buscar_fila(ws, {1: "Trabajadora", 2: "Horas totales", 3: "Horas festivas (DyF)"},
                      desde=r + 1)
-    if h2 is None:
-        sys.exit("[FALLO] No encuentro la cabecera del bloque de la Jefa en «Resumen del mes»")
-    r_yo = h2 + 2
-    yo = {
-        "nombre": ws.cell(r_yo, 1).value, "total": ws.cell(r_yo, 2).value,
-        "festivas": ws.cell(r_yo, 3).value, "domingo": ws.cell(r_yo, 4).value,
-        "festivo": ws.cell(r_yo, 5).value, "laborables": ws.cell(r_yo, 6).value,
-        "dias": ws.cell(r_yo, 7).value, "vac_periodo": ws.cell(r_yo, 8).value,
-        "vac_dias": ws.cell(r_yo, 9).value, "baja_periodo": ws.cell(r_yo, 10).value,
-        "baja_dias": ws.cell(r_yo, 11).value,
-    }
     f_comp = buscar_fila(ws, {1: "Comprobación:"})
     comprobacion = ws.cell(f_comp, 3).value if f_comp else None
     titulo = ws.cell(h1 - 1, 1).value
@@ -492,9 +412,9 @@ def leer_resumen_mes(ws):
         "titulo": titulo,
         "filas": filas,
         "total": total,
-        "yo": yo,
         "comprobacion": comprobacion,
-        "h1": h1, "h2": h2,
+        "h1": h1,
+        "hay_tabla_jefa": h2 is not None,
     }
 
 
@@ -636,12 +556,8 @@ def probar_cambio_de_mes(pr, exp_nominas):
                           "%s · %s · días de vacaciones" % (et, p))
                 pr.num(le.get("total"), le.get("festivas") + le.get("laborables"),
                        "%s · %s · total = festivas + laborables" % (et, p))
-            le_yo = nom["yo"]
-            ex_yo = exp_nominas[(JEFA, m)]
-            pr.num(le_yo.get("total"), ex_yo["total"], "%s · YO · total" % et)
-            pr.num(le_yo.get("festivas"), ex_yo["dyf"], "%s · YO · festivas" % et)
-            pr.entero(le_yo.get("dias"), ex_yo["dias"], "%s · YO · días" % et)
-            pr.texto(le_yo.get("vac_periodo"), ex_yo["vac_periodo"], "%s · YO · vacaciones" % et)
+            pr.check(nom.get("hay_tabla_jefa") is False and "YO" not in nom["filas"],
+                     "%s · la Jefa no tiene tabla en la página (solo el equipo)" % et)
             pr.num(nom["total"].get("total"),
                    round(sum(exp_nominas[(p, m)]["total"] for p in PERSONAS), 2),
                    "%s · TOTAL EQUIPO · total" % et)
@@ -701,8 +617,9 @@ def probar_pdfs(pr, exp_mes, exp_nominas):
                 pr.check(ex["vac_periodo"] in texto,
                          "PDF %s: vacaciones de %s (%s, %d días)"
                          % (nombre, p, ex["vac_periodo"], ex["vac_dias"]))
-        pr.check("YO (Jefa)" in texto, "PDF %s: bloque de la Jefa (YO)" % nombre)
         pr.check("NO hay ninguna baja" in texto, "PDF %s: nota de que no hay bajas" % nombre)
+        pr.check("Jefa" not in texto and "YO" not in texto,
+                 "PDF %s: sin la Jefa (YO) (solo el equipo)" % nombre)
         pr.check("desplegable" not in texto.lower() and "docs/turnos" not in texto,
                  "PDF %s: limpio para la asesoría (sin «desplegable» ni rutas internas)" % nombre)
     ruta = PDF_DIR / PDF_TODOS
@@ -806,29 +723,26 @@ def main():
     pr.check(all(sorted(horas[p].keys()) == fechas for p in TODAS), "Las 6 personas tienen los 112 días")
     pr.check([s["numero"] for s in semanas] == list(range(1, 17)), "Semanas numeradas 1..16")
 
-    # Esperado desde el JSON
+    # Esperado desde el JSON (solo el equipo; la Jefa sigue en el JSON pero no en las nóminas)
     exp_mensual = {}
-    for p in TODAS:
+    for p in PERSONAS:
         for m, nombre in MESES:
             exp_mensual[(p, m)] = stats(horas[p], [f for f in fechas if f.month == m], festivos)
     exp_semanal = {}
-    for p in TODAS:
+    for p in PERSONAS:
         for s in semanas:
             fs = [s["inicio"] + dt.timedelta(days=i) for i in range(7)]
             exp_semanal[(p, s["numero"])] = stats(horas[p], fs, festivos)
     exp_persona = {p: sumar([exp_mensual[(p, m)] for m, _ in MESES]) for p in PERSONAS}
     exp_equipo = sumar([exp_persona[p] for p in PERSONAS])
     exp_mes = {m: sumar([exp_mensual[(p, m)] for p in PERSONAS]) for m, _ in MESES}
-    exp_yo_mensual = {m: exp_mensual[(JEFA, m)] for m, _ in MESES}
-    exp_yo_semanal = {s["numero"]: exp_semanal[(JEFA, s["numero"])] for s in semanas}
-    exp_yo_tot = sumar(list(exp_yo_mensual.values()))
     # En este periodo ningún festivo cae en domingo: comprobarlo para poder exigir domingo+festivo == DyF.
     solape = [f.isoformat() for f in fechas if es_domingo(f) and es_festivo(f, festivos)]
     pr.check(not solape, "Ningún festivo del periodo cae en domingo (sin solape): %r" % (solape,))
 
-    # Esperado de nóminas: horas separadas + vacaciones y bajas por persona y mes
+    # Esperado de nóminas: horas separadas + vacaciones y bajas por persona y mes (solo el equipo)
     exp_nominas = {}
-    for p in TODAS:
+    for p in PERSONAS:
         for m, nombre in MESES:
             fs = [f for f in fechas if f.month == m]
             st = stats(horas[p], fs, festivos)
@@ -853,7 +767,7 @@ def main():
     pr.check(set(por_mes.keys()) == set(NOMBRES_MES.values()),
              "Bloque de totales por mes: %r" % (sorted(por_mes),))
     pr.check(not any(str(w).strip() == JEFA for w in list(por_persona) + [w for w, _ in filas]),
-             "YO no aparece en la hoja «Resumen mensual» (va en «Jefa (YO)»)")
+             "YO no aparece en la hoja «Resumen mensual» (solo el equipo)")
 
     for p in PERSONAS:
         for m, nombre in MESES:
@@ -1071,93 +985,6 @@ def main():
     pr.check(ws3.auto_filter.ref is not None, "El detalle por día tiene autofiltro")
     pr.check(ws3.freeze_panes is not None, "El detalle por día tiene la cabecera fija")
 
-    # ------------------------------------------------------------------ 4
-    pr.bloque("4 · Jefa (YO), en hoja aparte y sin mezclarse")
-    ws4 = wb["Jefa (YO)"]
-    j_mensual, j_total_mensual, j_semanal, j_total_semanal, j_diario, j_totales = leer_jefa(ws4)
-    pr.check(set(j_mensual.keys()) == set(NOMBRES_MES.values()),
-             "Jefa (YO) · meses del resumen: %r" % (sorted(j_mensual),))
-    pr.check(set(j_semanal.keys()) == set(range(1, 17)), "Jefa (YO) · 16 semanas en el detalle semanal")
-    pr.check(len(j_diario) == exp_yo_tot["dias"],
-             "Jefa (YO) · %d días trabajados listados (esperados %d)" % (len(j_diario), exp_yo_tot["dias"]))
-    for m, nombre in MESES:
-        le = j_mensual[nombre]
-        ex = exp_yo_mensual[m]
-        pr.num(le["total"], ex["total"], "Jefa (YO) · %s · horas" % nombre)
-        pr.num(le["dyf"], ex["dyf"], "Jefa (YO) · %s · DyF" % nombre)
-        pr.num(le["nodyf"], ex["nodyf"], "Jefa (YO) · %s · no-DyF" % nombre)
-        pr.entero(le["dias"], ex["dias"], "Jefa (YO) · %s · días" % nombre)
-        pr.num(le["total"], le["dyf"] + le["nodyf"], "Jefa (YO) · %s · (c) total = DyF + no-DyF" % nombre)
-    pr.num(j_total_mensual["total"], exp_yo_tot["total"], "Jefa (YO) · total")
-    pr.num(j_total_mensual["dyf"], exp_yo_tot["dyf"], "Jefa (YO) · DyF")
-    pr.num(j_total_mensual["nodyf"], exp_yo_tot["nodyf"], "Jefa (YO) · no-DyF")
-    pr.entero(j_total_mensual["dias"], exp_yo_tot["dias"], "Jefa (YO) · días")
-    pr.num(j_total_mensual["total"], sum(j_mensual[n]["total"] for _, n in MESES),
-           "Jefa (YO) · total = suma de los 5 meses")
-    pr.num(j_total_mensual["dyf"], sum(j_mensual[n]["dyf"] for _, n in MESES),
-           "Jefa (YO) · DyF = suma de los 5 meses")
-    for s in semanas:
-        wk = s["numero"]
-        le = j_semanal[wk]
-        ex = exp_yo_semanal[wk]
-        pr.num(le["total"], ex["total"], "Jefa (YO) · semana %d · horas" % wk)
-        pr.num(le["dyf"], ex["dyf"], "Jefa (YO) · semana %d · DyF" % wk)
-        pr.num(le["nodyf"], ex["nodyf"], "Jefa (YO) · semana %d · no-DyF" % wk)
-        pr.entero(le["dias"], ex["dias"], "Jefa (YO) · semana %d · días" % wk)
-        pr.num(le["domingo"], ex["domingo"], "Jefa (YO) · semana %d · horas domingo" % wk)
-        pr.num(le["festivo"], ex["festivo"], "Jefa (YO) · semana %d · horas festivo" % wk)
-        pr.num(le["dyf"], ex["domingo"] + ex["festivo"],
-               "Jefa (YO) · semana %d · (b) DyF = domingos + festivos" % wk)
-        pr.num(le["total"], le["dyf"] + le["nodyf"],
-               "Jefa (YO) · semana %d · (c) total = DyF + no-DyF" % wk)
-        pr.texto(le["fechas"], s["texto"], "Jefa (YO) · semana %d · fechas" % wk)
-    pr.num(sum(j_semanal[w]["total"] for w in range(1, 17)), j_total_mensual["total"],
-           "Jefa (YO) · (a) suma de las 16 semanas = su total")
-    pr.num(sum(j_semanal[w]["dyf"] for w in range(1, 17)), j_total_mensual["dyf"],
-           "Jefa (YO) · (a) suma de DyF de las 16 semanas = su DyF")
-    pr.num(j_total_semanal["total"], exp_yo_tot["total"], "Jefa (YO) · total semanal")
-    pr.num(j_total_semanal["dyf"], exp_yo_tot["dyf"], "Jefa (YO) · DyF semanal")
-    pr.num(j_total_semanal["nodyf"], exp_yo_tot["nodyf"], "Jefa (YO) · no-DyF semanal")
-    pr.entero(j_total_semanal["dias"], exp_yo_tot["dias"], "Jefa (YO) · días semanal")
-    pr.num(j_total_semanal["domingo"], exp_yo_tot["domingo"], "Jefa (YO) · horas domingo (total)")
-    pr.num(j_total_semanal["festivo"], exp_yo_tot["festivo"], "Jefa (YO) · horas festivo (total)")
-    pr.num(j_total_semanal["dyf"], j_total_semanal["domingo"] + j_total_semanal["festivo"],
-           "Jefa (YO) · (b) DyF total = domingos + festivos")
-
-    dias_yo_esperados = [f for f in fechas if horas[JEFA][f] > 0]
-    pr.check([d["fecha"] for d in j_diario] == dias_yo_esperados,
-             "Jefa (YO) · detalle diario = días con horas (en orden)")
-    for d in j_diario:
-        f = d["fecha"]
-        et = "Jefa (YO) · %s" % f.isoformat()
-        pr.num(d["horas"], horas[JEFA][f], et + " · horas")
-        pr.check(horas[JEFA][f] > 0, et + " · solo días con horas")
-        pr.texto(d["dia"], DIAS_SEMANA[f.weekday()], et + " · día")
-        pr.texto(d["festivo"], "Sí" if es_festivo(f, festivos) else "No", et + " · festivo")
-        pr.texto(d["dyf"], "Sí" if es_dyf(f, festivos) else "No", et + " · ¿DyF?")
-        pr.texto(d["mes"], NOMBRES_MES.get(f.month, ""), et + " · mes")
-    claves_j = list(j_totales.keys())
-    def tot_j(prefijo):
-        for k in claves_j:
-            if k.startswith(prefijo):
-                return j_totales[k]
-        sys.exit("[FALLO] No encuentro la fila de totales «%s» en Jefa (YO)" % prefijo)
-    pr.num(tot_j("TOTAL YO"), exp_yo_tot["total"], "Jefa (YO) · total de días trabajados")
-    pr.num(tot_j("DE ELLAS"), exp_yo_tot["dyf"], "Jefa (YO) · DyF de días trabajados")
-    pr.num(tot_j("RESTO NO"), exp_yo_tot["nodyf"], "Jefa (YO) · no-DyF de días trabajados")
-    pr.num(tot_j("TOTAL YO"), tot_j("DE ELLAS") + tot_j("RESTO NO"),
-           "Jefa (YO) · (c) total = DyF + no-DyF (días)")
-    pr.num(sum(d["horas"] for d in j_diario), exp_yo_tot["total"], "Jefa (YO) · suma de días = total")
-    pr.num(sum(d["horas"] for d in j_diario if es_dyf(d["fecha"], festivos)), exp_yo_tot["dyf"],
-           "Jefa (YO) · (b) DyF = suma de horas de domingos/festivos")
-    for m, nombre in MESES:
-        tot_m = round(sum(d["horas"] for d in j_diario if d["fecha"].month == m), 2)
-        dyf_m = round(sum(d["horas"] for d in j_diario if d["fecha"].month == m
-                          and es_dyf(d["fecha"], festivos)), 2)
-        pr.num(tot_m, j_mensual[nombre]["total"], "Jefa (YO) · diario → %s · horas" % nombre)
-        pr.num(dyf_m, j_mensual[nombre]["dyf"], "Jefa (YO) · diario → %s · DyF" % nombre)
-    pr.check(ws4.auto_filter.ref is not None, "Jefa (YO) · detalle semanal con autofiltro")
-
     # ------------------------------------------------------------------ 5
     pr.bloque("5 · Resumen del mes (nóminas · desplegable de mes)")
     ws_mes = wb[HOJA_MES]
@@ -1248,30 +1075,13 @@ def main():
     pr.num(tot["festivas"], tot["domingo"] + tot["festivo"],
            et + " · festivas = domingos + festivos")
 
-    # Bloque de la Jefa (YO), aparte y sin sumar al equipo
-    pr.check(nom["yo"]["nombre"] == "YO (Jefa)", "Bloque de la Jefa: nombre %r" % (nom["yo"]["nombre"],))
-    pr.check("YO" not in nom["filas"], "La Jefa no está mezclada en la tabla del equipo")
-    yo_ex = exp_nominas[(JEFA, m_sel)]
-    yo = nom["yo"]
-    et = "YO (Jefa) · %s" % mes_sel
-    pr.num(yo["total"], yo_ex["total"], et + " · horas totales")
-    pr.num(yo["festivas"], yo_ex["dyf"], et + " · horas festivas")
-    pr.num(yo["domingo"], yo_ex["domingo"], et + " · domingo")
-    pr.num(yo["festivo"], yo_ex["festivo"], et + " · festivo")
-    pr.num(yo["laborables"], yo_ex["nodyf"], et + " · laborables")
-    pr.entero(yo["dias"], yo_ex["dias"], et + " · días trabajados")
-    pr.texto(yo["vac_periodo"], yo_ex["vac_periodo"], et + " · periodo de vacaciones")
-    pr.entero(yo["vac_dias"], yo_ex["vac_dias"], et + " · días de vacaciones")
-    pr.texto(yo["baja_periodo"], yo_ex["baja_periodo"], et + " · periodo de baja")
-    pr.entero(yo["baja_dias"], yo_ex["baja_dias"], et + " · días de baja")
-    pr.num(yo["total"], yo["festivas"] + yo["laborables"], et + " · total = festivas + laborables")
-    pr.num(yo["festivas"], yo["domingo"] + yo["festivo"], et + " · festivas = domingos + festivos")
-    pr.check(mes_sel in j_mensual, "La hoja «Jefa (YO)» tiene el mes %r" % mes_sel)
-    if mes_sel in j_mensual:
-        pr.num(yo["total"], j_mensual[mes_sel]["total"], et + " = total del «Jefa (YO)»")
-        pr.num(yo["festivas"], j_mensual[mes_sel]["dyf"], et + " · festivas = DyF del «Jefa (YO)»")
-    pr.num(tot["total"], sum(nom["filas"][p]["total"] for p in PERSONAS),
-           "El TOTAL EQUIPO no incluye a la Jefa (solo las 5)")
+    # La Jefa (YO) no entra en las nóminas para la asesoría
+    pr.check(nom.get("hay_tabla_jefa") is False,
+             "La página no tiene segunda tabla (la Jefa no entra en las nóminas)")
+    pr.check("YO" not in nom["filas"] and not any("Jefa" in k for k in nom["filas"]),
+             "La Jefa no está en la tabla del equipo")
+    pr.check(tot["total"] == round(sum(nom["filas"][p]["total"] for p in PERSONAS), 2),
+             "El TOTAL EQUIPO es solo la suma de las 5 (sin la Jefa)")
 
     # Fila de comprobación visible
     pr.check(isinstance(nom["comprobacion"], str) and nom["comprobacion"].startswith("Cuadre OK"),
@@ -1282,7 +1092,6 @@ def main():
 
     # Fórmulas (no valores fijos): el desplegable (B5) y «Base nóminas» alimentan la tabla
     r_tot = nom["h1"] + 7
-    r_yo = nom["h2"] + 2
     f_b11 = ws_mes_f.cell(nom["h1"] + 2, 2).value
     pr.check(isinstance(f_b11, str) and f_b11.startswith("=") and "INDEX(" in f_b11
              and "Base nóminas" in f_b11 and "$B$5" in f_b11,
@@ -1295,9 +1104,8 @@ def main():
     f_tot = ws_mes_f.cell(r_tot, 2).value
     pr.check(isinstance(f_tot, str) and f_tot.upper().startswith("=SUM("),
              "Fila TOTAL EQUIPO: fórmula =SUM(...) (no un valor fijo)")
-    f_yo = ws_mes_f.cell(r_yo, 2).value
-    pr.check(isinstance(f_yo, str) and "INDEX(" in f_yo and "\"YO\"" in f_yo and "$B$5" in f_yo,
-             "Fila de la Jefa: fórmula INDEX/MATCH con la clave \"YO\" y $B$5")
+    pr.check("YO" not in nom["filas"],
+             "La página no tiene fila de la Jefa (fórmulas solo de las 5 trabajadoras)")
     f_tit = ws_mes_f.cell(nom["h1"] - 1, 1).value
     pr.check(isinstance(f_tit, str) and "RESUMEN DEL MES" in f_tit and "$B$5" in f_tit,
              "Cabecera del bloque: fórmula que usa el mes de $B$5")
@@ -1327,10 +1135,12 @@ def main():
                   "Base · %s · días del mes" % nombre)
         pr.texto(info.get("festivos"), festivos_mes_txt(m, fechas, festivos),
                  "Base · %s · festivos" % nombre)
-    pr.check(len(base_xl) == 30, "Base · %d filas (esperadas 30 = 6 personas × 5 meses)" % len(base_xl))
-    claves_base = {"%s|%s" % (p, nombre) for p in TODAS for _, nombre in MESES}
+    pr.check(len(base_xl) == 25, "Base · %d filas (esperadas 25 = 5 trabajadoras × 5 meses)" % len(base_xl))
+    claves_base = {"%s|%s" % (p, nombre) for p in PERSONAS for _, nombre in MESES}
     pr.check(set(base_xl.keys()) == claves_base, "Base · claves trabajadora|mes exactas")
-    for p in TODAS:
+    pr.check(not any(str(k).startswith("YO|") for k in base_xl),
+             "Base · sin filas de la Jefa (YO): solo el equipo")
+    for p in PERSONAS:
         for m, nombre in MESES:
             clave = "%s|%s" % (p, nombre)
             le = base_xl.get(clave, {})
@@ -1352,29 +1162,23 @@ def main():
                    et + " · total = festivas + laborables")
             pr.num(le.get("festivas"), le.get("domingo") + le.get("festivo"),
                    et + " · festivas = domingos + festivos")
-            if p == JEFA:
-                pr.num(le.get("total"), j_mensual[nombre]["total"],
-                       et + " = total del «Jefa (YO)»")
-                pr.num(le.get("festivas"), j_mensual[nombre]["dyf"],
-                       et + " · festivas = DyF del «Jefa (YO)»")
-            else:
-                pr.num(le.get("total"), filas[(p, nombre)]["total"],
-                       et + " = total del «Resumen mensual»")
-                pr.num(le.get("festivas"), filas[(p, nombre)]["dyf"],
-                       et + " · festivas = DyF del «Resumen mensual»")
-                pr.num(le.get("laborables"), filas[(p, nombre)]["nodyf"],
-                       et + " · laborables = no-DyF del «Resumen mensual»")
-                pr.entero(le.get("dias"), filas[(p, nombre)]["dias"],
-                          et + " · días = los del «Resumen mensual»")
-    # Vacaciones y bajas: totales del periodo y casos concretos
-    vac_json = {p: sum(exp_nominas[(p, m)]["vac_dias"] for m, _ in MESES) for p in TODAS}
-    vac_xl = {p: sum(base_xl["%s|%s" % (p, n)]["vac_dias"] for _, n in MESES) for p in TODAS}
+            pr.num(le.get("total"), filas[(p, nombre)]["total"],
+                   et + " = total del «Resumen mensual»")
+            pr.num(le.get("festivas"), filas[(p, nombre)]["dyf"],
+                   et + " · festivas = DyF del «Resumen mensual»")
+            pr.num(le.get("laborables"), filas[(p, nombre)]["nodyf"],
+                   et + " · laborables = no-DyF del «Resumen mensual»")
+            pr.entero(le.get("dias"), filas[(p, nombre)]["dias"],
+                      et + " · días = los del «Resumen mensual»")
+    # Vacaciones y bajas: totales del periodo y casos concretos (solo el equipo)
+    vac_json = {p: sum(exp_nominas[(p, m)]["vac_dias"] for m, _ in MESES) for p in PERSONAS}
+    vac_xl = {p: sum(base_xl["%s|%s" % (p, n)]["vac_dias"] for _, n in MESES) for p in PERSONAS}
     pr.check(vac_json == vac_xl, "Base · vacaciones por trabajadora = JSON: %r" % (vac_json,))
     pr.entero(sum(vac_xl.values()),
-              sum(1 for p in TODAS for f in fechas if estados[p][f]["estado"] == "vac"),
+              sum(1 for p in PERSONAS for f in fechas if estados[p][f]["estado"] == "vac"),
               "Base · total de días de vacaciones = días VAC del JSON")
-    pr.entero(sum(base_xl["%s|%s" % (p, n)]["baja_dias"] for p in TODAS for _, n in MESES),
-              sum(1 for p in TODAS for f in fechas if es_baja_info(estados[p][f])),
+    pr.entero(sum(base_xl["%s|%s" % (p, n)]["baja_dias"] for p in PERSONAS for _, n in MESES),
+              sum(1 for p in PERSONAS for f in fechas if es_baja_info(estados[p][f])),
               "Base · total de días de baja = días de baja del JSON (0: no hay bajas)")
     pr.texto(base_xl["OP 3|Junio 2026"]["vac_periodo"], "22/06–30/06",
              "Base · OP 3 · vacaciones de junio (tramo partido)")
@@ -1384,8 +1188,6 @@ def main():
              "Base · OP 1 · vacaciones de agosto")
     pr.texto(base_xl["COORD 1|Agosto 2026"]["vac_periodo"], "—",
              "Base · COORD 1 · sin vacaciones")
-    pr.texto(base_xl["YO|Agosto 2026"]["vac_periodo"], "—",
-             "Base · YO · sin vacaciones")
     pr.texto(base_xl["OP 3|Septiembre 2026"]["baja_periodo"], "—",
              "Base · OP 3 · sin baja")
     pr.texto(ws_base["J6"].value, "Días vacaciones", "Base · cabecera de días de vacaciones")
@@ -1436,6 +1238,12 @@ def main():
     pr.check("un pdf por mes" in todo.lower(),
              "Notas: explica que hay un PDF por mes para la asesoría")
     pr.check("--todos-los-meses" in todo, "Notas: menciona la opción --todos-los-meses de la prueba")
+    pr.check("no entra en" in todo,
+             "Notas: aclara que la Jefa (YO) no entra en las nóminas para la asesoría")
+    pr.check("Crear Excel" in todo and "PDF del mes" in todo,
+             "Notas: menciona los botones «Crear Excel» y «PDF del mes» de la app")
+    pr.check("Jefa (YO)" not in wb.sheetnames,
+             "El libro no tiene hoja «Jefa (YO)» (solo el equipo)")
 
     # ------------------------------------------------------------------ 8
     pr.bloque("8 · Cuadre global (a) (b) (c)")
@@ -1443,8 +1251,6 @@ def main():
     for p in PERSONAS:
         pr.num(sum(matriz[(p, w)][0] for w in range(1, 17)), por_persona[p]["total"],
                "(a) %s: suma de semanas (matriz) = total del Resumen" % p)
-        pr.num(sum(j_semanal[w]["total"] for w in range(1, 17)), j_total_mensual["total"],
-               "(a) Jefa (YO): suma de semanas = total")
     # (b) DyF = domingos + festivos, en totales
     dyf_diario_equipo = round(sum(d["horas"][p] for d in diario for p in PERSONAS
                                   if es_dyf(d["fecha"], festivos)), 2)
@@ -1452,16 +1258,12 @@ def main():
            "(b) DyF equipo del Resumen = horas de domingos + festivos del día a día")
     pr.num(total_1["dyf"], exp_equipo["domingo"] + exp_equipo["festivo"],
            "(b) DyF equipo = horas domingo + horas festivo (desde el JSON)")
-    pr.num(j_total_mensual["dyf"], exp_yo_tot["domingo"] + exp_yo_tot["festivo"],
-           "(b) DyF Jefa (YO) = horas domingo + horas festivo")
     # (c) total = DyF + no-DyF en todos los niveles
     pr.num(total_1["total"], total_1["dyf"] + total_1["nodyf"], "(c) equipo: total = DyF + no-DyF")
     pr.num(total_2["total"], total_2["dyf"] + total_2["nodyf"], "(c) totales por trabajadora")
     pr.num(total_3["total"], total_3["dyf"] + total_3["nodyf"], "(c) totales por mes")
     pr.num(total_matriz["EQUIPO"][0], total_matriz["EQUIPO"][1] + exp_equipo["nodyf"],
            "(c) equipo (matriz semanal): total = DyF + no-DyF")
-    pr.num(j_total_mensual["total"], j_total_mensual["dyf"] + j_total_mensual["nodyf"],
-           "(c) Jefa (YO): total = DyF + no-DyF")
 
     # ------------------------------------------------------------------ 9
     pr.bloque("9 · PDFs de nóminas para la asesoría (docs/turnos/pdf-nominas/)")
@@ -1484,14 +1286,7 @@ def main():
     print("  " + "-" * 58)
     print("  %-14s %10.2f %10.2f %12.2f %6d"
           % ("TOTAL EQUIPO", total_2["total"], total_2["dyf"], total_2["nodyf"], int(total_2["dias"])))
-    print("  %-14s %10.2f %10.2f %12.2f %6d"
-          % ("Jefa (YO)", j_total_mensual["total"], j_total_mensual["dyf"],
-             j_total_mensual["nodyf"], int(j_total_mensual["dias"])))
-    print("  %-14s %10.2f %10.2f %12.2f %6d"
-          % ("TOTAL + YO", total_2["total"] + j_total_mensual["total"],
-             total_2["dyf"] + j_total_mensual["dyf"],
-             total_2["nodyf"] + j_total_mensual["nodyf"],
-             int(total_2["dias"] + j_total_mensual["dias"])))
+    print("  (Solo el equipo: la Jefa (YO) no entra en las nóminas; sus horas siguen en el JSON.)")
 
     # Tabla 2: trabajadora × mes (total (DyF))
     print("\n  HORAS POR TRABAJADORA Y MES · formato: total (DyF)")
@@ -1523,7 +1318,7 @@ def main():
           % ("TOTAL", total_3["total"], total_3["dyf"], total_3["nodyf"], int(total_3["dias"])))
 
     # Tabla del mes elegido en el desplegable de «Resumen del mes»
-    print("\n  RESUMEN DEL MES (nóminas) · mes elegido en B5: %s" % mes_sel)
+    print("\n  RESUMEN DEL MES (nóminas · solo equipo) · mes elegido en B5: %s" % mes_sel)
     print("  %-16s %9s %9s %9s %9s %10s %5s  %-22s %5s  %-14s %5s"
           % ("Trabajadora", "Total", "Festivas", "Domingos", "Festivos", "Laborables", "Días",
              "Vacaciones (periodo)", "Días", "Baja (periodo)", "Días"))
@@ -1538,7 +1333,6 @@ def main():
     for p in PERSONAS:
         linea_nom(p, nom["filas"][p])
     linea_nom("TOTAL EQUIPO (5)", nom["total"])
-    linea_nom("YO (Jefa)", nom["yo"])
     print("  " + "-" * 124)
     print("  Comprobación: %s" % nom["comprobacion"])
 
