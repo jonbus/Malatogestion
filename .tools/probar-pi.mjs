@@ -717,9 +717,9 @@ try {
         const esperadaAb = origen
           ? (origen.f + '|' + pref + '|ab:' + origen.kk)
           : (fechaSel + '|' + pref + '|ab:' + k);
-        if (!nuevas.includes(esperadaAb)) {
+        if (!nuevas.includes(esperadaAb) && !(esperadaAb in antes)) {   /* ya abierta en datos reales: el clic la cierra, vale */
           fallo(ctx, 'la casilla de una tarea con partes no la abre; esperaba ' + esperadaAb + ' y salió ' + JSON.stringify(nuevas), fila);
-        } else {
+        } else if (nuevas.includes(esperadaAb)) {   /* si ya estaba abierta en datos reales, el clic la cierra */
           const nf = filaActual(ref);
           if (!nf) fallo(ctx, 'la fila desaparece al abrir las partes', fila);
           else {
@@ -737,9 +737,9 @@ try {
                 const esperada = origen
                   ? (origen.f + '|' + pref + '|' + origen.kk + '.0')
                   : (fechaSel + '|' + pref + '|' + k + '.0');
-                if (!nuevas2.includes(esperada)) {
+                if (!nuevas2.includes(esperada) && !(esperada in antes2)) {   /* ya hecha: el clic la destica */
                   fallo(ctx, 'pulsar la primera parte no marca ' + esperada + '; salió ' + JSON.stringify(nuevas2), nf);
-                } else {
+                } else if (nuevas2.includes(esperada)) {   /* si la parte ya estaba hecha, el clic la destica */
                   const nf2 = filaActual(ref);
                   const p2 = nf2 && nf2.querySelector('.parte');
                   if (p2 && !p2.classList.contains('hecha')) fallo(ctx, 'la parte no se ve como hecha', nf2);
@@ -752,7 +752,7 @@ try {
         const esperada = origen
           ? (origen.f + '|' + pref + '|' + origen.kk)
           : (fechaSel + '|' + pref + '|' + k);
-        if (!nuevas.includes(esperada))
+        if (!nuevas.includes(esperada) && !(esperada in antes))   /* ya hecha en datos reales: el clic la destica */
           fallo(ctx, 'la casilla no marca ' + esperada + '; salió ' + JSON.stringify(nuevas), fila);
         const nf = filaActual(ref);
         if (k.startsWith('arr')) {
