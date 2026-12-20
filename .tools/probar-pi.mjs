@@ -482,6 +482,483 @@ try {
   })()`);
   salida.jefa = jefa;
 
+  /* 5c · TODA tarea de Actividades se tiene que poder tickear (D-417).
+     Recorre tienda, coordinación y la Jefa; abre los bloques, prueba cada
+     fila (casilla -> marca de verdad; si tiene partes, abre las partes y
+     marca la primera) y lo deshace todo. También comprueba «SIN HACER»,
+     «pasadas a este día» y «hacer de otro puesto». No manda nada al
+     servidor: durante la prueba se paran el envío y el refresco de fondo y
+     al final se deja el estado local como estaba. */
+  const actividades = await evaluar(`(async () => {
+    const r = { ok: false, probados: 0, conPartes: 0, conPartesReales: 0,
+                arrPartes: 0, pasadasPartes: 0, hayPartes: false, hayPartesPorDia: false,
+                fallos: [], sinCaja: [], pantallas: [] };
+    const espera = ms => new Promise(ok => setTimeout(ok, ms));
+    const fallo = (ctx, motivo, fila) => {
+      if (r.fallos.length < 40) r.fallos.push({ ctx: ctx, motivo: motivo,
+        k: fila ? (fila.dataset.k || '') : '',
+        t: fila ? (((fila.querySelector('.txt b') || {}).textContent) || '') : '' });
+    };
+    if (typeof window.cargarActividades !== 'function') {
+      fallo('inicio', 'el panel de Actividades no está cargado');
+      return r;
+    }
+    const orig = { quien: quien, prestado: prestado, tab: tab, fechaSel: fechaSel,
+      patron: patron, bloquesAbierto: Object.assign({}, bloquesAbierto),
+      PLEGADOS: Object.assign({}, PLEGADOS), cargar: cargar, programarEnvio: programarEnvio,
+      lanzarCascada: lanzarCascada, apuntarEnRegistro: apuntarEnRegistro,
+      mandarEncargo: mandarEncargo, enviarEstadoTarea: enviarEstadoTarea };
+    quien = { puesto: 'coordinacion', numero: 1, id: 'co1' }; prestado = '';
+    await cargar();
+    const snapM = JSON.parse(JSON.stringify(marcas || {}));
+    const snapE = JSON.parse(JSON.stringify(estados || {}));
+    const snapT = JSON.parse(JSON.stringify(traslados || {}));
+    /* que nada de fuera pise las marcas ni se cuele nada al servidor:
+       ni el envío de marcas, ni el registro, ni las cascadas que nacen al
+       marcar una tarea, ni el encargo de la bollería. La prueba se deshace
+       a sí misma y no tiene que dejar ni una marca ni un encargo. */
+    cargar = async function(){ return true; };
+    programarEnvio = function(){};
+    lanzarCascada = async function(){};
+    apuntarEnRegistro = function(){};
+    mandarEncargo = async function(){};
+    enviarEstadoTarea = async function(){};
+    await window.cargarActividades();
+
+    /* ¿hay tareas con partes en las actividades cargadas? así la prueba sabe
+       si tiene que haberlas probado o si de verdad no hay ninguna */
+    const conPartesEn = o => {
+      if (!o || typeof o !== 'object') return false;
+      if (Array.isArray(o)) return o.some(conPartesEn);
+      if (typeof o.t === 'string' && !o.aviso && (o.partes || []).length) return true;
+      return Object.keys(o).some(k => conPartesEn(o[k]));
+    };
+    r.hayPartes = conPartesEn(DATOS.tienda) || conPartesEn(DATOS.coordinacion) || conPartesEn(DATOS.gerencia);
+    r.hayPartesPorDia = [DATOS.tienda.manana, DATOS.tienda.tarde, DATOS.coordinacion.dia].some(D =>
+      Object.keys((D && D.porDia) || {}).some(w =>
+        ((D.porDia || {})[w] || []).some(t => t && !t.aviso && (t.partes || []).length)));
+
+    let baseM = snapM, baseE = snapE;
+    const restaurarBase = () => {
+      marcas = JSON.parse(JSON.stringify(baseM));
+      estados = JSON.parse(JSON.stringify(baseE));
+      pendientes = {};
+    };
+    const restaurarTodo = () => {
+      marcas = JSON.parse(JSON.stringify(snapM));
+      estados = JSON.parse(JSON.stringify(snapE));
+      traslados = JSON.parse(JSON.stringify(snapT));
+      pendientes = {};
+      baseM = snapM; baseE = snapE;
+    };
+    const textoFila = fila => (((fila.querySelector('.txt b') || {}).textContent) || '');
+    const tablaDe = nombre => {
+      if (nombre === 'tienda-manana') return DATOS.tienda.manana.porDia || {};
+      if (nombre === 'tienda-tarde') return DATOS.tienda.tarde.porDia || {};
+      return DATOS.coordinacion.dia.porDia || {};
+    };
+    const fechaConDia = w => {
+      for (let i = 0; i < 7; i++) { const c = sumarDias(DIA, -i); if (semanaDe(c) === w) return c; }
+      return DIA;
+    };
+    const filaActual = ref => {
+      const items = [...document.querySelectorAll('#cuerpo .item')];
+      if (ref.k && !/^(arr|pas)/.test(ref.k))
+        return items.find(it => it.dataset.k === ref.k) || null;
+      return items.find(it => {
+        if (!it.dataset.k || !it.dataset.k.startsWith(ref.k.slice(0, 3))) return false;
+        if (textoFila(it) !== ref.titulo) return false;
+        const e = it.querySelector(ref.k.startsWith('arr') ? '.arrastre-de' : '.venia');
+        return (e ? e.textContent : '') === ref.extra;
+      }) || null;
+    };
+
+    const probarFila = async (ctx, tablaNombre, fila) => {
+      const k = fila.dataset.k || '';
+      if (!k || k.startsWith('enc') || fila.classList.contains('es-extra')) return;
+      const ref = { k: k, titulo: textoFila(fila),
+        extra: (((fila.querySelector('.arrastre-de') || fila.querySelector('.venia') || {}).textContent) || ''),
+        panel: !!fila.querySelector('.partes'), nPartes: fila.querySelectorAll('.parte').length };
+      const pref = (typeof puestoQueSeHace === 'function' ? puestoQueSeHace() : quien.puesto) === 'tienda' ? 'op' : 'co';
+      let origen = null;
+      if (k.startsWith('arr')) {
+        const a = ARR[k];
+        if (!a) { fallo(ctx, 'no hay datos de la tarea de SIN HACER (' + k + ')', fila); return; }
+        origen = { f: a.f, kk: a.k };
+        const lista = tablaDe(tablaNombre)[semanaDe(a.f)] || [];
+        const idx = parseInt(String(a.k).replace(/^[a-z]+/, ''), 10);
+        if (!lista[idx] || lista[idx].t !== a.t.t)
+          fallo(ctx, 'SIN HACER saca la tarea de otra tabla (' + ((lista[idx] && lista[idx].t) || 'no está') + ')', fila);
+        if ((a.partes || []).length) r.arrPartes++;
+      } else if (k.startsWith('pas')) {
+        const a = PAS[k];
+        if (!a) { fallo(ctx, 'no hay datos de la tarea pasada (' + k + ')', fila); return; }
+        origen = { f: a.f, kk: a.k };
+        const lista = tablaDe(tablaNombre)[semanaDe(a.f)] || [];
+        const idx = parseInt(String(a.k).replace(/^[a-z]+/, ''), 10);
+        if (!lista[idx] || lista[idx].t !== a.t.t)
+          fallo(ctx, 'la tarea pasada no sale de la tabla de esta pantalla', fila);
+      }
+      r.probados++;
+      if (ref.panel) r.conPartes++;
+      if (ref.nPartes) r.conPartesReales++;
+      const antes = JSON.parse(JSON.stringify(marcas || {}));
+      fila.querySelector('.caja').click();
+      await espera(5);
+      const nuevas = Object.keys(marcas).filter(x => !(x in antes));
+      if (ref.panel) {
+        const esperadaAb = origen
+          ? (origen.f + '|' + pref + '|ab:' + origen.kk)
+          : (fechaSel + '|' + pref + '|ab:' + k);
+        if (!nuevas.includes(esperadaAb)) {
+          fallo(ctx, 'la casilla de una tarea con partes no la abre; esperaba ' + esperadaAb + ' y salió ' + JSON.stringify(nuevas), fila);
+        } else {
+          const nf = filaActual(ref);
+          if (!nf) fallo(ctx, 'la fila desaparece al abrir las partes', fila);
+          else {
+            if (!nf.classList.contains('abierta')) fallo(ctx, 'la fila no queda abierta', nf);
+            const pn = nf.querySelector('.partes');
+            if (pn && getComputedStyle(pn).display === 'none') fallo(ctx, 'las partes siguen ocultas', nf);
+            if (ref.nPartes) {
+              const p = nf.querySelector('.parte');
+              if (!p) fallo(ctx, 'no hay ninguna parte que pulsar', nf);
+              else {
+                const antes2 = JSON.parse(JSON.stringify(marcas || {}));
+                p.click();
+                await espera(5);
+                const nuevas2 = Object.keys(marcas).filter(x => !(x in antes2));
+                const esperada = origen
+                  ? (origen.f + '|' + pref + '|' + origen.kk + '.0')
+                  : (fechaSel + '|' + pref + '|' + k + '.0');
+                if (!nuevas2.includes(esperada)) {
+                  fallo(ctx, 'pulsar la primera parte no marca ' + esperada + '; salió ' + JSON.stringify(nuevas2), nf);
+                } else {
+                  const nf2 = filaActual(ref);
+                  const p2 = nf2 && nf2.querySelector('.parte');
+                  if (p2 && !p2.classList.contains('hecha')) fallo(ctx, 'la parte no se ve como hecha', nf2);
+                }
+              }
+            }
+          }
+        }
+      } else {
+        const esperada = origen
+          ? (origen.f + '|' + pref + '|' + origen.kk)
+          : (fechaSel + '|' + pref + '|' + k);
+        if (!nuevas.includes(esperada))
+          fallo(ctx, 'la casilla no marca ' + esperada + '; salió ' + JSON.stringify(nuevas), fila);
+        const nf = filaActual(ref);
+        if (k.startsWith('arr')) {
+          if (nf && nuevas.includes(esperada)) fallo(ctx, 'la tarea sigue en SIN HACER después de marcarla', nf);
+        } else if (nf && nuevas.includes(esperada) && !nf.classList.contains('hecha')) {
+          fallo(ctx, 'la tarea no se ve como hecha', nf);
+        }
+      }
+      restaurarBase();
+      pinta();
+      await espera(5);
+    };
+
+    const auditar = async (ctx, tablaNombre, solo) => {
+      const filas = [...document.querySelectorAll('#cuerpo .item')].filter(it => {
+        const k = it.dataset.k || '';
+        if (!k || k.startsWith('enc') || it.classList.contains('es-extra')) return false;
+        if (solo === 'bloque') { if (/^(arr|pas)/.test(k)) return false; }
+        else if (solo === 'arr') { if (!k.startsWith('arr')) return false; }
+        else if (solo === 'pas') { if (!k.startsWith('pas')) return false; }
+        else if (solo && !k.startsWith(solo)) return false;
+        return true;
+      });
+      r.pantallas.push({ ctx: ctx, filas: filas.length });
+      for (const f of filas) {
+        const actual = document.querySelector('#cuerpo .item[data-k="' + CSS.escape(f.dataset.k) + '"]') || f;
+        if (!actual.isConnected) continue;
+        if (!actual.querySelector('.caja')) {
+          if (r.sinCaja.length < 40) r.sinCaja.push({ ctx: ctx, k: actual.dataset.k || '', t: textoFila(actual) });
+          continue;
+        }
+        await probarFila(ctx, tablaNombre, actual);
+      }
+    };
+
+    const abrirPlegables = async () => {
+      for (let i = 0; i < 30; i++) {
+        const c = [...document.querySelectorAll('#cuerpo h2.plega')]
+          .find(h => ((h.querySelector('.flecha') || {}).textContent || '') === '▸');
+        if (!c) break;
+        c.click();
+        await espera(5);
+      }
+    };
+
+    /* deja la tarea pendiente aunque estuviera marcada, para poder probar
+       «SIN HACER» y «pasadas» también cuando el día está ya hecho */
+    const limpiarMarcaTarea = (f, k, pref) => {
+      const base = f + '|' + pref + '|' + k;
+      delete marcas[base];
+      delete marcas[f + '|' + pref + '|ab:' + k];
+      for (let j = 0; j < 30; j++) delete marcas[base + '.' + j];
+      delete traslados[base];
+    };
+    const prepararSinHacer = (tabla, pre, pref) => {
+      marcas = JSON.parse(JSON.stringify(snapM)); estados = JSON.parse(JSON.stringify(snapE));
+      traslados = JSON.parse(JSON.stringify(snapT));
+      let simplePendiente = false, simpleCandidato = null;
+      for (let i = 1; i <= 7; i++) {
+        const f = sumarDias(fechaSel, -i);
+        if (f < ARRANQUE) continue;
+        const lista = tabla[semanaDe(f)] || [];
+        lista.forEach((t, idx) => {
+          if (!t || t.aviso) return;
+          const partes = t.partes || [];
+          const k = pre + idx;
+          if (partes.length) { limpiarMarcaTarea(f, k, pref); return; }
+          const base = f + '|' + pref + '|' + k;
+          if (!marcas[base] && !traslados[base]) simplePendiente = true;
+          else if (!simpleCandidato) simpleCandidato = { f: f, k: k };
+        });
+      }
+      if (!simplePendiente && simpleCandidato) limpiarMarcaTarea(simpleCandidato.f, simpleCandidato.k, pref);
+      baseM = JSON.parse(JSON.stringify(marcas)); baseE = JSON.parse(JSON.stringify(estados));
+      pinta();
+    };
+    const prepararPasadas = (tabla, pre, pref, tabDestino) => {
+      marcas = JSON.parse(JSON.stringify(snapM)); estados = JSON.parse(JSON.stringify(snapE));
+      traslados = JSON.parse(JSON.stringify(snapT));
+      let conPartes = null, simple = null;
+      for (let i = 1; i <= 7 && (!conPartes || !simple); i++) {
+        const f = sumarDias(fechaSel, -i);
+        if (f < ARRANQUE) continue;
+        const lista = tabla[semanaDe(f)] || [];
+        lista.forEach((t, idx) => {
+          if (!t || t.aviso) return;
+          const k = pre + idx;
+          if ((t.partes || []).length) { if (!conPartes) conPartes = { f: f, k: k }; }
+          else { if (!simple) simple = { f: f, k: k }; }
+        });
+      }
+      [conPartes, simple].forEach(c => {
+        if (!c) return;
+        limpiarMarcaTarea(c.f, c.k, pref);
+        traslados[c.f + '|' + pref + '|' + c.k] = { f: fechaSel, t: tabDestino };
+      });
+      baseM = JSON.parse(JSON.stringify(marcas)); baseE = JSON.parse(JSON.stringify(estados));
+      pinta();
+    };
+    const probarPasadaCompleta = async (ctx) => {
+      const k = Object.keys(PAS).find(x => (PAS[x].partes || []).length);
+      if (!k) return;
+      let fila = [...document.querySelectorAll('#cuerpo .item')].find(it => it.dataset.k === k);
+      if (!fila) { fallo(ctx, 'no sale en pantalla la tarea pasada con partes'); return; }
+      /* se busca por título y procedencia, no por data-k: al desaparecer la
+         tarea, el índice «pas0» lo hereda la siguiente fila de la lista */
+      const ref = { k: 'pas', titulo: textoFila(fila),
+        extra: ((fila.querySelector('.venia') || {}).textContent) || '' };
+      fila.querySelector('.caja').click();
+      await espera(5);
+      for (let n = 0; n < 30; n++) {
+        const nf = filaActual(ref);
+        if (!nf) break;
+        const p = nf.querySelector('.parte:not(.hecha)');
+        if (!p) break;
+        p.click();
+        await espera(5);
+      }
+      const sigue = filaActual(ref);
+      if (sigue) fallo(ctx, 'la tarea pasada con partes sigue en «Pasadas a este día» con todas las partes hechas', sigue);
+      else r.pasadasPartes++;
+      restaurarBase();
+      pinta();
+      await espera(5);
+    };
+
+    /* ---------------------------------------------------- coordinación */
+    for (let i = 0; i < 7; i++) {
+      const f = sumarDias(DIA, -i);
+      quien = { puesto: 'coordinacion', numero: 1, id: 'co1' }; prestado = '';
+      tab = 'dia'; fechaSel = f; bloquesAbierto = {}; pinta();
+      for (let bi = 0; bi < 2; bi++) {
+        if (bi === 0 && i > 0) continue;   /* la rutina es la misma todos los días */
+        bloquesAbierto.dia = String(bi); pinta();
+        await auditar('coord-dia ' + f + ' bloque ' + bi, 'coord-dia', 'bloque');
+      }
+    }
+    quien = { puesto: 'coordinacion', numero: 1, id: 'co1' }; prestado = '';
+    tab = 'dia'; fechaSel = DIA; bloquesAbierto = {}; pinta();
+    prepararSinHacer(DATOS.coordinacion.dia.porDia || {}, 'dd', 'co');
+    await auditar('coord-dia SIN HACER', 'coord-dia', 'arr');
+    restaurarTodo(); pinta();
+
+    for (const pat of ['A', 'B']) {
+      quien = { puesto: 'coordinacion', numero: 1, id: 'co1' }; prestado = '';
+      tab = 'apertura'; patron = pat; fechaSel = DIA; bloquesAbierto = {}; pinta();
+      const bl = (DATOS.coordinacion.apertura[pat] || {}).bloques || [];
+      for (let bi = 0; bi < bl.length; bi++) {
+        bloquesAbierto.apertura = String(bi); pinta();
+        await auditar('coord-apertura ' + pat + ' bloque ' + bi, 'coord-dia', 'bloque');
+      }
+    }
+    quien = { puesto: 'coordinacion', numero: 1, id: 'co1' }; prestado = '';
+    tab = 'cierre'; fechaSel = DIA; bloquesAbierto = {}; pinta();
+    for (let bi = 0; bi < (DATOS.coordinacion.cierre || []).length; bi++) {
+      bloquesAbierto.cierre = String(bi); pinta();
+      await auditar('coord-cierre bloque ' + bi, 'coord-dia', 'bloque');
+    }
+
+    /* ---------------------------------------------------- tienda */
+    for (const tb of ['manana', 'tarde']) {
+      for (let i = 0; i < 7; i++) {
+        const f = sumarDias(DIA, -i);
+        quien = { puesto: 'tienda', numero: 1, id: 'op1' }; prestado = '';
+        tab = tb; fechaSel = f; bloquesAbierto = {}; pinta();
+        for (let bi = 0; bi < 3; bi++) {
+          if (bi !== 1 && i > 0) continue;   /* rutina y «antes de irse» no cambian */
+          bloquesAbierto['tienda-' + tb] = String(bi); pinta();
+          await auditar('tienda-' + tb + ' ' + f + ' bloque ' + bi, 'tienda-' + tb, 'bloque');
+        }
+        if (i === 0) {
+          bloquesAbierto['tienda-' + tb] = ''; pinta();
+          prepararSinHacer(DATOS.tienda[tb].porDia || {}, tb[0] + 'd', 'op');
+          await auditar('tienda-' + tb + ' SIN HACER', 'tienda-' + tb, 'arr');
+          restaurarTodo(); pinta();
+        }
+      }
+    }
+    quien = { puesto: 'tienda', numero: 1, id: 'op1' }; prestado = '';
+    tab = 'cierre'; fechaSel = DIA; bloquesAbierto = {}; PLEGADOS = {}; pinta();
+    await abrirPlegables();
+    await auditar('tienda-cierre', 'tienda-tarde', 'bloque');
+    PLEGADOS = Object.assign({}, orig.PLEGADOS);
+
+    /* ---------------------------------------------------- Jefa */
+    for (const w of ['LUN', 'MAR', 'MIE', 'SAB']) {
+      const f = fechaConDia(w);
+      quien = { puesto: 'gerencia', numero: 1, id: 'ge1' }; prestado = '';
+      tab = 'general'; fechaSel = f; bloquesAbierto = {}; PLEGADOS = {}; pinta();
+      await abrirPlegables();
+      await auditar('gerencia ' + w + ' ' + f, 'coord-dia', 'bloque');
+      PLEGADOS = Object.assign({}, orig.PLEGADOS);
+    }
+
+    /* un bloque NUEVO dado de alta para la Jefa en Actividades (gx) tiene
+       que salir y tickearse igual que los de siempre */
+    const extraAntes = DATOS.gerencia.extra;
+    const ocultosAntes = DATOS.gerencia.ocultos;
+    DATOS.gerencia.extra = (extraAntes || []).concat([{ nombre: 'Bloque nuevo de prueba', momento: 'Día',
+      tareas: [{ t: 'Tarea nueva de prueba', partes: ['uno', 'dos'] }, { t: 'Otra tarea nueva de prueba' }] }]);
+    if (DATOS.gerencia.ocultos) delete DATOS.gerencia.ocultos;
+    const preNuevo = 'gx' + ((extraAntes || []).length) + '_';
+    quien = { puesto: 'gerencia', numero: 1, id: 'ge1' }; prestado = '';
+    tab = 'general'; fechaSel = fechaConDia('LUN'); bloquesAbierto = {}; PLEGADOS = {}; pinta();
+    await abrirPlegables();
+    if (![...document.querySelectorAll('#cuerpo .item')].some(it => (it.dataset.k || '').startsWith(preNuevo)))
+      fallo('gerencia bloque nuevo', 'no sale un bloque nuevo dado de alta en Actividades');
+    else await auditar('gerencia bloque nuevo de Actividades', 'coord-dia', preNuevo);
+    DATOS.gerencia.extra = extraAntes;
+    if (extraAntes === undefined) delete DATOS.gerencia.extra;
+    if (ocultosAntes !== undefined) DATOS.gerencia.ocultos = ocultosAntes;
+    PLEGADOS = Object.assign({}, orig.PLEGADOS);
+
+    /* lo que la Jefa quita en Actividades («ocultos») no sale; lo demás sí */
+    DATOS.gerencia.ocultos = { hoy: true };
+    quien = { puesto: 'gerencia', numero: 1, id: 'ge1' }; prestado = '';
+    tab = 'general'; fechaSel = fechaConDia('LUN'); bloquesAbierto = {}; PLEGADOS = {}; pinta();
+    await abrirPlegables();
+    if (document.querySelectorAll('#cuerpo .item[data-k^="gh"]').length)
+      fallo('gerencia ocultos', 'salen tareas de un bloque que está oculto en Actividades');
+    if (!document.querySelectorAll('#cuerpo .item[data-k^="ge"]').length)
+      fallo('gerencia ocultos', 'al ocultar «Lo de cada día» se va también «Lo primero»');
+    if (ocultosAntes !== undefined) DATOS.gerencia.ocultos = ocultosAntes;
+    else delete DATOS.gerencia.ocultos;
+    PLEGADOS = Object.assign({}, orig.PLEGADOS);
+
+    /* los miércoles y Frutas Tito salen en su día aunque no haya ventanas abiertas */
+    const ventOriginal = ventanasMes;
+    ventanasMes = function(){
+      return ['horas', 'asesoria', 'hipoteca', 'extracto'].map(k => ({ k: k, abierta: false, plazo: DIA, dias: 0 }));
+    };
+    quien = { puesto: 'gerencia', numero: 1, id: 'ge1' }; prestado = '';
+    tab = 'general'; fechaSel = fechaConDia('MIE'); bloquesAbierto = {}; PLEGADOS = {}; pinta();
+    await abrirPlegables();
+    if (!document.querySelectorAll('#cuerpo .item[data-k^="gmi"]').length)
+      fallo('gerencia sin ventanas', 'no salen las tareas de «Los miércoles» aunque no haya ventanas abiertas');
+    quien = { puesto: 'gerencia', numero: 1, id: 'ge1' }; prestado = '';
+    tab = 'general'; fechaSel = fechaConDia('LUN'); bloquesAbierto = {}; PLEGADOS = {}; pinta();
+    await abrirPlegables();
+    if (!document.querySelectorAll('#cuerpo .item[data-k^="gf"]').length)
+      fallo('gerencia sin ventanas', 'no salen las tareas de «Frutas Tito» aunque no haya ventanas abiertas');
+    ventanasMes = ventOriginal;
+    PLEGADOS = Object.assign({}, orig.PLEGADOS);
+
+    /* ---------------------------------------------------- hacer de otro puesto */
+    /* un día con tareas propias en «Lo de hoy» de la mañana de tienda (hoy
+       puede ser domingo y solo traer el aviso) */
+    let fHacerTienda = DIA;
+    for (let i = 0; i < 7; i++) {
+      const c = sumarDias(DIA, -i);
+      const lista = (DATOS.tienda.manana.porDia || {})[semanaDe(c)] || [];
+      if (lista.some(t => t && !t.aviso)) { fHacerTienda = c; break; }
+    }
+    for (const q of [{ puesto: 'coordinacion', numero: 1, id: 'co1' }, { puesto: 'gerencia', numero: 1, id: 'ge1' }]) {
+      quien = q; prestado = 'tienda'; tab = 'manana'; fechaSel = fHacerTienda; bloquesAbierto = {}; pinta();
+      bloquesAbierto['tienda-manana'] = '1'; pinta();
+      await auditar('hacer-de-tienda (' + q.puesto + ') bloque 1', 'tienda-manana', 'bloque');
+      bloquesAbierto['tienda-manana'] = ''; pinta();
+      prepararSinHacer(DATOS.tienda.manana.porDia || {}, 'md', 'op');
+      await auditar('hacer-de-tienda (' + q.puesto + ') SIN HACER', 'tienda-manana', 'arr');
+      restaurarTodo(); pinta();
+    }
+    quien = { puesto: 'gerencia', numero: 1, id: 'ge1' }; prestado = 'coordinacion';
+    tab = 'dia'; fechaSel = DIA; bloquesAbierto = {}; pinta();
+    bloquesAbierto.dia = '1'; pinta();
+    await auditar('hacer-de-coordinacion (gerencia) bloque 1', 'coord-dia', 'bloque');
+    bloquesAbierto.dia = ''; pinta();
+    prepararSinHacer(DATOS.coordinacion.dia.porDia || {}, 'dd', 'co');
+    await auditar('hacer-de-coordinacion (gerencia) SIN HACER', 'coord-dia', 'arr');
+    restaurarTodo(); pinta();
+
+    /* ---------------------------------------------------- pasadas a este día */
+    quien = { puesto: 'coordinacion', numero: 1, id: 'co1' }; prestado = '';
+    tab = 'dia'; fechaSel = DIA; bloquesAbierto = {}; pinta();
+    prepararPasadas(DATOS.coordinacion.dia.porDia || {}, 'dd', 'co', 'dia');
+    await auditar('coord-dia pasadas', 'coord-dia', 'pas');
+    await probarPasadaCompleta('coord-dia pasadas');
+    restaurarTodo(); pinta();
+
+    for (const tb of ['manana', 'tarde']) {
+      quien = { puesto: 'tienda', numero: 1, id: 'op1' }; prestado = '';
+      tab = tb; fechaSel = DIA; bloquesAbierto = {}; pinta();
+      prepararPasadas(DATOS.tienda[tb].porDia || {}, tb[0] + 'd', 'op', tb);
+      await auditar('tienda-' + tb + ' pasadas', 'tienda-' + tb, 'pas');
+      await probarPasadaCompleta('tienda-' + tb + ' pasadas');
+      restaurarTodo(); pinta();
+    }
+    quien = { puesto: 'gerencia', numero: 1, id: 'ge1' }; prestado = 'tienda';
+    tab = 'manana'; fechaSel = DIA; bloquesAbierto = {}; pinta();
+    prepararPasadas(DATOS.tienda.manana.porDia || {}, 'md', 'op', 'manana');
+    await auditar('hacer-de-tienda (gerencia) pasadas', 'tienda-manana', 'pas');
+    await probarPasadaCompleta('hacer-de-tienda (gerencia) pasadas');
+    restaurarTodo(); pinta();
+
+    /* ---------------------------------------------------- dejar todo como estaba */
+    restaurarTodo();
+    quien = orig.quien; prestado = orig.prestado; tab = orig.tab; fechaSel = orig.fechaSel;
+    patron = orig.patron;
+    bloquesAbierto = Object.assign({}, orig.bloquesAbierto);
+    PLEGADOS = Object.assign({}, orig.PLEGADOS);
+    cargar = orig.cargar; programarEnvio = orig.programarEnvio;
+    lanzarCascada = orig.lanzarCascada; apuntarEnRegistro = orig.apuntarEnRegistro;
+    mandarEncargo = orig.mandarEncargo; enviarEstadoTarea = orig.enviarEstadoTarea;
+    try { pinta(); } catch (e) {}
+    r.errores = window.__errores || [];
+    r.ok = true;
+    return r;
+  })()`);
+  salida.actividades = actividades;
+  if (actividades && actividades.errores && actividades.errores.length) {
+    salida.errores = (salida.errores || []).concat(actividades.errores);
+  }
+
   /* 6 · ¿ha escrito algo sin querer? el estado no debe haber cambiado */
   const antes = await fetch(PAGINA + 'api/estado').then(r => r.json());
   salida.versionEstado = antes.version;
@@ -606,6 +1083,26 @@ if (!salida.hacerDe || salida.hacerDe.banda !== true) fallos.push('no sale la ba
 if (!salida.hacerDe || salida.hacerDe.marco !== true) fallos.push('la pantalla no se marca con el marco naranja');
 if (!salida.hacerDe || salida.hacerDe.cabeceraMarca !== true) fallos.push('la cabecera no dice «TAREAS DE TIENDA»');
 if (!salida.hacerDe || salida.hacerDe.botonSalir !== true) fallos.push('el botón de arriba no dice de dónde se sale');
+/* 5c · las tareas de Actividades se tickean de verdad (D-417) */
+if (!salida.actividades) {
+  fallos.push('no se pudo ejecutar la prueba de tickeo de Actividades');
+} else {
+  const A = salida.actividades;
+  if (A.ok !== true) fallos.push('la prueba de tickeo de Actividades no terminó');
+  if ((A.fallos || []).length) {
+    fallos.push('tareas de Actividades que no se tickean: ' +
+      A.fallos.slice(0, 4).map(f => f.ctx + ' · ' + (f.t || f.k) + ': ' + f.motivo).join(' | '));
+  }
+  if ((A.sinCaja || []).length) {
+    fallos.push('filas de tarea sin casilla: ' +
+      A.sinCaja.slice(0, 4).map(f => f.ctx + ' · ' + (f.t || f.k)).join(' | '));
+  }
+  if (!(A.probados > 0)) fallos.push('la prueba de Actividades no ha probado ninguna tarea');
+  if (!(A.pantallas || []).length) fallos.push('la prueba de Actividades no ha recorrido ninguna pantalla');
+  if (A.hayPartes && !(A.conPartesReales > 0)) fallos.push('la prueba de Actividades no ha probado ninguna tarea con partes');
+  if (A.hayPartesPorDia && !(A.arrPartes > 0)) fallos.push('no se ha comprobado ninguna tarea con partes en «SIN HACER»');
+  if (A.hayPartesPorDia && !(A.pasadasPartes > 0)) fallos.push('no se ha comprobado una tarea pasada con partes');
+}
 if (salida.errores && salida.errores.length) fallos.push('errores JS: ' + salida.errores.join(' | '));
 
 console.log(fallos.length ? '\n   FALLOS: ' + fallos.join(' | ') : '\n   TODO BIEN');

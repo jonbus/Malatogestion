@@ -1869,7 +1869,12 @@ const ARRANQUE = "2026-10-26";
 const DIAS_ATRAS = 7;
 
 function tablaDia(){
-  if(quien.puesto === "tienda"){
+  /* OJO: el puesto de la LISTA que se está haciendo, no el de quien está
+     delante. Si la Jefa o coordinación hacen de Tienda, «SIN HACER» tiene
+     que salir de la tabla de tienda y no de la de coordinación (D-415):
+     antes salían tareas de coordinación con claves md/td de tienda y se
+     tachaba otra tarea distinta. */
+  if(puestoQueSeHace() === "tienda"){
     return (tab && DATOS.tienda[tab] && DATOS.tienda[tab].porDia) || null;
   }
   return DATOS.coordinacion.dia.porDia;
@@ -1912,12 +1917,16 @@ function pasadasA(){
     const idx = parseInt(String(k).replace(/^[a-z]+/, ""), 10);
     const t = lista[idx];
     if(!t || t.aviso) continue;
-    const tabOrigen = quien.puesto === "tienda" ? (k[0] === "m" ? "manana" : "tarde") : "dia";
+    /* igual que en tablaDia(): manda el puesto de la lista que se hace */
+    const tabOrigen = puestoQueSeHace() === "tienda" ? (k[0] === "m" ? "manana" : "tarde") : "dia";
     const tabDestino = tr.t || tabOrigen;
     if(tabDestino !== tab) continue;
-    if(hechaEn(f, k)) continue;
-    salida.push({ t: t, f: f, k: k, partes: t.partes || [],
-                  hechasN: (t.partes || []).filter((_, j) => hechaEn(f, k + "." + j)).length });
+    const partes = t.partes || [];
+    const hn = partes.filter((_, j) => hechaEn(f, k + "." + j)).length;
+    /* con partes, la tarea está hecha cuando están todas (no cuando está
+       marcada la clave madre, que no se usa en ese caso) */
+    if(partes.length ? hn === partes.length : hechaEn(f, k)) continue;
+    salida.push({ t: t, f: f, k: k, partes: partes, hechasN: hn });
   }
   return salida;
 }
@@ -3842,7 +3851,7 @@ function bloqueSinDia(pre){
 /* Las que ya tienen día: salen en su día, con la marca de donde vienen. */
 /* el recuento del asador del lunes, pendiente hasta que se haga (D-412) */
 function bloqueRecuentoPendiente(){
-  if(quien.puesto !== "tienda") return "";
+  if(puestoQueSeHace() !== "tienda") return "";
   if(semanaDe(fechaSel) === "LUN") return "";   /* el lunes ya sale en su bloque */
   const P = DATOS.tienda[(tab === "tarde") ? "tarde" : "manana"];
   const lista = (P.porDia && P.porDia.LUN) || [];
@@ -3893,7 +3902,7 @@ function menuPasar(a, k){
   const man = sumarDias(DIA, 1);
   const dos = sumarDias(DIA, 2);
   const opciones = [];
-  if(quien.puesto === "tienda"){
+  if(puestoQueSeHace() === "tienda"){
     opciones.push([`Mañana por la mañana · ${bonito(man)}`, { f: man, t: "manana" }]);
     opciones.push([`Mañana por la tarde · ${bonito(man)}`, { f: man, t: "tarde" }]);
   } else {
@@ -7042,10 +7051,20 @@ function atenderClic(e){
   if(!it) return;
   if(e.target.closest(".partes")) return;
   const k = it.dataset.k;
-    /* las de «SIN HACER» se tachan EN SU DÍA, no en el que se está mirando */
+    /* las de «SIN HACER» se tachan EN SU DÍA, no en el que se está mirando.
+       Y si la tarea tiene PARTES, la casilla abre la lista de partes (igual
+       que en cualquier bloque): antes marcaba la clave de la tarea madre,
+       que no cuenta para nada, y las partes seguían ocultas; parecía que
+       las tareas con subtareas no se podían tickear. */
     if(String(k).indexOf("arr") === 0){
       const a = ARR[k];
-      if(a) tocarEn(a.f, a.k, !hechaEn(a.f, a.k));
+      if(a){
+        if((a.partes || []).length){
+          tocarEn(a.f, "ab:" + a.k, !hechaEn(a.f, "ab:" + a.k));
+        } else {
+          tocarEn(a.f, a.k, !hechaEn(a.f, a.k));
+        }
+      }
       return;
     }
   if(!k) return;
@@ -7323,14 +7342,20 @@ function pintaGerencia(){
       Abajo tienes todo lo que hay, por si quieres adelantar algo.</div></div>`;
   }
 
+  /* lo que la Jefa haya quitado en Actividades («ocultos») no se pinta aquí */
+  const ocultos = (DATOS.gerencia && DATOS.gerencia.ocultos) || {};
   if(laborable){
-    html += bloque("Lo primero", DATOS.gerencia.entrada, "ge");
-    sumar2(DATOS.gerencia.entrada, "ge");
+    if(!ocultos.entrada){
+      html += bloque("Lo primero", DATOS.gerencia.entrada, "ge");
+      sumar2(DATOS.gerencia.entrada, "ge");
+    }
     html += "";
     html += bloqueViene(fechaSel);
     html += bloqueRecuentoVer();
-    html += bloque("Lo de cada día", DATOS.gerencia.hoy, "gh");
-    sumar2(DATOS.gerencia.hoy, "gh");
+    if(!ocultos.hoy){
+      html += bloque("Lo de cada día", DATOS.gerencia.hoy, "gh");
+      sumar2(DATOS.gerencia.hoy, "gh");
+    }
   } else {
     /* las extra van en su bloque, arriba: aqui no se repiten */
     html += bloqueViene(fechaSel);
@@ -7338,36 +7363,55 @@ function pintaGerencia(){
   }
 
   if(W === "LUN"){
-    if(W === "LUN") html += bloque("Los lunes · los pedidos", DATOS.gerencia.lunes, "gl");
-    sumar2(DATOS.gerencia.lunes, "gl");
-  } else {
+    if(!ocultos.lunes){
+      html += bloque("Los lunes · los pedidos", DATOS.gerencia.lunes, "gl");
+      sumar2(DATOS.gerencia.lunes, "gl");
+    }
+  } else if(!ocultos.lunes){
     html += `<h2 class="bloque bloque-apagado">Los lunes · los pedidos<small>hoy no toca</small></h2>
       <div class="lista"><div class="aviso-item">Se hace en lunes. Son los cuatro bloques de pedidos,
       uno con hora límite a las 11:00.</div></div>`;
   }
 
   if(W === "MAR"){
-    if(W === "MAR") html += bloque("Los martes · cerrar lo del lunes",
+    if(!ocultos.martes){
+      html += bloque("Los martes · cerrar lo del lunes",
                       DATOS.gerencia.martes, "gm");
-    sumar2(DATOS.gerencia.martes, "gm");
-  } else {
+      sumar2(DATOS.gerencia.martes, "gm");
+    }
+  } else if(!ocultos.martes){
     html += `<h2 class="bloque bloque-apagado">Los martes · cerrar lo del lunes<small>hoy no toca</small></h2>`;
   }
 
-  if(abiertas.length){
+  /* los miércoles y Frutas Tito van en SU día, haya o no ventanas abiertas.
+     Antes estaban dentro de «si hay ventanas» y esos días no salían. */
+  if(W === "MIE" && !ocultos.miercoles){
+    html += bloque("Los miércoles · adelantar los pedidos",
+                    DATOS.gerencia.miercoles, "gmi");
+    sumar2(DATOS.gerencia.miercoles, "gmi");
+  }
+  if((W === "LUN" || W === "VIE") && !ocultos.frutas){
+    html += bloque("Frutas Tito · precios y etiquetas",
+                    DATOS.gerencia.frutas, "gf");
+    sumar2(DATOS.gerencia.frutas, "gf");
+  }
+  if(abiertas.length && !ocultos.mes){
     const tareas = DATOS.gerencia.mes.filter(t => abiertas.some(v => v.k === t.cuando));
-    if(W === "MIE") html += bloque("Los miércoles · adelantar los pedidos",
-                      DATOS.gerencia.miercoles, "gmi");
-  if(W === "LUN" || W === "VIE") html += bloque("Frutas Tito · precios y etiquetas",
-                      DATOS.gerencia.frutas, "gf");
-  html += bloque("Abierto este mes", tareas, "gv");
+    html += bloque("Abierto este mes", tareas, "gv");
     sumar2(tareas, "gv");
   }
+
+  /* bloques nuevos dados de alta para la Jefa en Actividades (gx) */
+  (DATOS.gerencia.extra || []).forEach((b, i)=>{
+    const pre = "gx" + i + "_";
+    html += bloque(b.nombre || "Bloque nuevo", b.tareas || [], pre);
+    sumar2(b.tareas || [], pre);
+  });
 
   /* en el mismo bloque de las ofertas van las ya dadas de alta, con su
      título y su fecha, en orden. Pueden convivir varias en las mismas fechas. */
   html += bloqueRecuento(false, true);   /* la Jefa lo mira, no lo apunta */
-  html += bloque("Las ofertas", DATOS.gerencia.ofertas, "go", listaOfertas());
+  if(!ocultos.ofertas) html += bloque("Las ofertas", DATOS.gerencia.ofertas, "go", listaOfertas());
 
   /* dar de alta las ofertas nuevas y lanzar la cascada */
   const lunes = proximoLunes();
@@ -7390,7 +7434,7 @@ function pintaGerencia(){
         <span class="pista">Al terminar de prepararlas, la tarea salta a coordinación</span>
       </div>`;
   }
-  sumar2(DATOS.gerencia.ofertas, "go");
+  if(!ocultos.ofertas) sumar2(DATOS.gerencia.ofertas, "go");
 
 
   /* el estado de las cuatro ventanas: se tickean y no se cierran hasta hacerlo (D-359) */

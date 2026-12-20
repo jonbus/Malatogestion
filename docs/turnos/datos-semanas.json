@@ -1,0 +1,6478 @@
+{
+ "meta": {
+  "titulo": "Horarios de verano 2026",
+  "fuente": "docs/referencia/horarios-verano-2026-anonimizado.xlsx · hoja VacasTodas2026 · sección con etiquetas OP 1-3 / COORD 1-2 / YO",
+  "personas": [
+   "OP 1",
+   "OP 2",
+   "OP 3",
+   "COORD 1",
+   "COORD 2",
+   "YO"
+  ],
+  "dias": [
+   "lunes",
+   "martes",
+   "miércoles",
+   "jueves",
+   "viernes",
+   "sábado",
+   "domingo"
+  ]
+ },
+ "semanas": [
+  {
+   "id": "15/06-21/06",
+   "numero": 1,
+   "inicio": "2026-06-15",
+   "filas": [
+    {
+     "persona": "OP 1",
+     "marca": "FD",
+     "total": 18.5,
+     "totalHoja": 18.5,
+     "dias": [
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:00",
+         "fin": "15:00"
+        },
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 10.5,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "OP 2",
+     "marca": "M",
+     "total": 11.5,
+     "totalHoja": 11.5,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "11:30",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 3.0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:30",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 5.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "11:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 3.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "OP 3",
+     "marca": "T",
+     "total": 16.0,
+     "totalHoja": 16.0,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "COORD 1",
+     "marca": "2ª",
+     "total": 35.5,
+     "totalHoja": 35.5,
+     "dias": [
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "07:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 7.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "07:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 7.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "07:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 7.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 6.0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "COORD 2",
+     "marca": "2ª",
+     "total": 14.5,
+     "totalHoja": 14.5,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "07:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 7.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "YO",
+     "marca": "",
+     "total": 7.0,
+     "totalHoja": null,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "22/06-28/06",
+   "numero": 2,
+   "inicio": "2026-06-22",
+   "filas": [
+    {
+     "persona": "OP 1",
+     "marca": "M",
+     "total": 0,
+     "totalHoja": 0.0,
+     "dias": [
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "OP 2",
+     "marca": "T",
+     "total": 26.5,
+     "totalHoja": 26.5,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:00",
+         "fin": "15:00"
+        },
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 10.5,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "OP 3",
+     "marca": "FD",
+     "total": 0,
+     "totalHoja": 0.0,
+     "dias": [
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "COORD 1",
+     "marca": "3ª",
+     "total": 26.5,
+     "totalHoja": 26.5,
+     "dias": [
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "07:00",
+         "fin": "14:30"
+        },
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 11.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "07:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 7.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "07:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 7.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "COORD 2",
+     "marca": "3ª",
+     "total": 27.5,
+     "totalHoja": 27.5,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "11:30",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 3.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "07:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 7.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 6.0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "YO",
+     "marca": "",
+     "total": 14.0,
+     "totalHoja": null,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "29/06-05/07",
+   "numero": 3,
+   "inicio": "2026-06-29",
+   "filas": [
+    {
+     "persona": "OP 1",
+     "marca": "T",
+     "total": 20.0,
+     "totalHoja": 20.0,
+     "dias": [
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "OP 2",
+     "marca": "FD",
+     "total": 17.5,
+     "totalHoja": 17.5,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "11:30",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 3.0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:00",
+         "fin": "15:00"
+        },
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 10.5,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "OP 3",
+     "marca": "M",
+     "total": 0,
+     "totalHoja": 0.0,
+     "dias": [
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "COORD 1",
+     "marca": "4ª",
+     "total": 36.5,
+     "totalHoja": 36.5,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "07:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 7.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "07:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 7.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "07:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 7.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "COORD 2",
+     "marca": "4ª",
+     "total": 29.0,
+     "totalHoja": 29.0,
+     "dias": [
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 6.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "11:30",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 3.0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 6.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 6.0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "YO",
+     "marca": "",
+     "total": 0,
+     "totalHoja": null,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "06/07-12/07",
+   "numero": 4,
+   "inicio": "2026-07-06",
+   "filas": [
+    {
+     "persona": "OP 1",
+     "marca": "FD",
+     "total": 18.5,
+     "totalHoja": 18.5,
+     "dias": [
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:00",
+         "fin": "15:00"
+        },
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 10.5,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "OP 2",
+     "marca": "M",
+     "total": 16.0,
+     "totalHoja": 16.0,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "OP 3",
+     "marca": "T",
+     "total": 8.5,
+     "totalHoja": 8.5,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "10:30",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "10:30",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 4.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "COORD 1",
+     "marca": "1ª",
+     "total": 39.0,
+     "totalHoja": 39.0,
+     "dias": [
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 6.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 6.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 6.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 6.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 6.0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "COORD 2",
+     "marca": "1ª",
+     "total": 9.5,
+     "totalHoja": 9.5,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 6.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:00",
+         "fin": "12:00"
+        }
+       ],
+       "horas": 3.0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "YO",
+     "marca": "",
+     "total": 7.0,
+     "totalHoja": null,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "13/07-19/07",
+   "numero": 5,
+   "inicio": "2026-07-13",
+   "filas": [
+    {
+     "persona": "OP 1",
+     "marca": "M",
+     "total": 12.0,
+     "totalHoja": 12.0,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "OP 2",
+     "marca": "T",
+     "total": 0,
+     "totalHoja": 0.0,
+     "dias": [
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "OP 3",
+     "marca": "FD",
+     "total": 25.5,
+     "totalHoja": 25.5,
+     "dias": [
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "11:30",
+         "fin": "14:30"
+        },
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:00",
+         "fin": "15:00"
+        },
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 10.5,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "COORD 1",
+     "marca": "2ª",
+     "total": 32.5,
+     "totalHoja": 32.5,
+     "dias": [
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 6.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 6.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 6.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 6.0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "COORD 2",
+     "marca": "2ª",
+     "total": 24.5,
+     "totalHoja": 24.5,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:30",
+         "fin": "13:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 6.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "YO",
+     "marca": "",
+     "total": 0,
+     "totalHoja": null,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "20/07-26/07",
+   "numero": 6,
+   "inicio": "2026-07-20",
+   "filas": [
+    {
+     "persona": "OP 1",
+     "marca": "T",
+     "total": 20.5,
+     "totalHoja": 20.5,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "10:30",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 4.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "OP 2",
+     "marca": "FD",
+     "total": 0,
+     "totalHoja": 0.0,
+     "dias": [
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "OP 3",
+     "marca": "M",
+     "total": 14.5,
+     "totalHoja": 14.5,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:00",
+         "fin": "15:00"
+        },
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 10.5,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "COORD 1",
+     "marca": "3ª",
+     "total": 23.5,
+     "totalHoja": 23.5,
+     "dias": [
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        },
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 10.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 6.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 6.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "COORD 2",
+     "marca": "3ª",
+     "total": 30.0,
+     "totalHoja": 30.0,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 6.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:30",
+         "fin": "13:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 6.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 6.0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "YO",
+     "marca": "",
+     "total": 9.0,
+     "totalHoja": null,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "10:00"
+        }
+       ],
+       "horas": 2.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "27/07-02/08",
+   "numero": 7,
+   "inicio": "2026-07-27",
+   "filas": [
+    {
+     "persona": "OP 1",
+     "marca": "FD",
+     "total": 25.0,
+     "totalHoja": 25.0,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "11:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 3.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "11:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 3.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:30",
+         "fin": "13:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "11:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 3.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:00",
+         "fin": "15:00"
+        },
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 10.5,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "OP 2",
+     "marca": "M",
+     "total": 16.0,
+     "totalHoja": 16.0,
+     "dias": [
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "11:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 3.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "10:30",
+         "fin": "15:00"
+        },
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 8.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "OP 3",
+     "marca": "T",
+     "total": 16.0,
+     "totalHoja": 16.0,
+     "dias": [
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "COORD 1",
+     "marca": "4ª",
+     "total": 33.5,
+     "totalHoja": 33.5,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 6.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 6.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 6.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "COORD 2",
+     "marca": "4ª",
+     "total": 27.5,
+     "totalHoja": 27.5,
+     "dias": [
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 6.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:30",
+         "fin": "13:30"
+        }
+       ],
+       "horas": 3.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "13:00"
+        }
+       ],
+       "horas": 5.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 6.0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "YO",
+     "marca": "",
+     "total": 0,
+     "totalHoja": null,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "03/08-09/08",
+   "numero": 8,
+   "inicio": "2026-08-03",
+   "filas": [
+    {
+     "persona": "OP 1",
+     "marca": "M",
+     "total": 16.5,
+     "totalHoja": 16.5,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "11:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 3.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:30",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 5.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "11:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 3.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "10:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 4.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "OP 2",
+     "marca": "T",
+     "total": 20.5,
+     "totalHoja": 20.5,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "10:30",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 4.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "OP 3",
+     "marca": "FD",
+     "total": 30.0,
+     "totalHoja": 30.0,
+     "dias": [
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "11:00",
+         "fin": "14:30"
+        },
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 7.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:30",
+         "fin": "13:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:30",
+         "fin": "13:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:00",
+         "fin": "15:00"
+        },
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 10.5,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "COORD 1",
+     "marca": "1ª",
+     "total": 32.5,
+     "totalHoja": 32.5,
+     "dias": [
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 6.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 6.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 6.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 6.0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "COORD 2",
+     "marca": "1ª",
+     "total": 6.5,
+     "totalHoja": 6.5,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 6.5,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "YO",
+     "marca": "",
+     "total": 7.0,
+     "totalHoja": null,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "10/08-16/08",
+   "numero": 9,
+   "inicio": "2026-08-10",
+   "filas": [
+    {
+     "persona": "OP 1",
+     "marca": "T",
+     "total": 18.5,
+     "totalHoja": 18.5,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "11:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 3.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "11:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 4.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:00",
+         "fin": "15:00"
+        },
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 10.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "OP 2",
+     "marca": "FD",
+     "total": 29.0,
+     "totalHoja": 29.0,
+     "dias": [
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "11:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 3.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "10:00",
+         "fin": "13:00"
+        },
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:00",
+         "fin": "15:00"
+        },
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 10.5,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "OP 3",
+     "marca": "M",
+     "total": 11.0,
+     "totalHoja": 11.0,
+     "dias": [
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "11:00",
+         "fin": "14:30"
+        },
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 3.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "11:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 3.5,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "COORD 1",
+     "marca": "2ª",
+     "total": 32.5,
+     "totalHoja": 32.5,
+     "dias": [
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 6.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 6.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 6.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 6.0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "COORD 2",
+     "marca": "2ª",
+     "total": 20.5,
+     "totalHoja": 20.5,
+     "dias": [
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 6.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "YO",
+     "marca": "",
+     "total": 0,
+     "totalHoja": null,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "17/08-23/08",
+   "numero": 10,
+   "inicio": "2026-08-17",
+   "filas": [
+    {
+     "persona": "OP 1",
+     "marca": "FD",
+     "total": 0,
+     "totalHoja": 0.0,
+     "dias": [
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "OP 2",
+     "marca": "M",
+     "total": 0,
+     "totalHoja": 0.0,
+     "dias": [
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "OP 3",
+     "marca": "T",
+     "total": 29.5,
+     "totalHoja": 29.5,
+     "dias": [
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "11:30",
+         "fin": "14:30"
+        },
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:00",
+         "fin": "15:00"
+        },
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 10.5,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "COORD 1",
+     "marca": "3ª",
+     "total": 32.0,
+     "totalHoja": 32.0,
+     "dias": [
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 6.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 6.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 6.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 6.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 6.0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "COORD 2",
+     "marca": "3ª",
+     "total": 25.5,
+     "totalHoja": 25.5,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:30",
+         "fin": "13:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 6.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "YO",
+     "marca": "",
+     "total": 14.0,
+     "totalHoja": null,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "24/08-30/08",
+   "numero": 11,
+   "inicio": "2026-08-24",
+   "filas": [
+    {
+     "persona": "OP 1",
+     "marca": "M",
+     "total": 0,
+     "totalHoja": 0.0,
+     "dias": [
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "OP 2",
+     "marca": "T",
+     "total": 0,
+     "totalHoja": 0.0,
+     "dias": [
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "OP 3",
+     "marca": "FD",
+     "total": 34.5,
+     "totalHoja": 34.5,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "10:30",
+         "fin": "14:30"
+        },
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 8.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "10:30",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:00",
+         "fin": "15:00"
+        },
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 10.5,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "COORD 1",
+     "marca": "4ª",
+     "total": 36.5,
+     "totalHoja": 36.5,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "13:30"
+        },
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 9.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 6.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 6.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "COORD 2",
+     "marca": "4ª",
+     "total": 34.0,
+     "totalHoja": 34.0,
+     "dias": [
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        },
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 10.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:30",
+         "fin": "13:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 6.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 6.0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "YO",
+     "marca": "",
+     "total": 0,
+     "totalHoja": null,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "31/08-06/09",
+   "numero": 12,
+   "inicio": "2026-08-31",
+   "filas": [
+    {
+     "persona": "OP 1",
+     "marca": "T",
+     "total": 16.0,
+     "totalHoja": 16.0,
+     "dias": [
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "OP 2",
+     "marca": "FD",
+     "total": 18.5,
+     "totalHoja": 18.5,
+     "dias": [
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:30",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:00",
+         "fin": "15:00"
+        },
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 10.5,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "OP 3",
+     "marca": "M",
+     "total": 15.5,
+     "totalHoja": 15.5,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "11:30",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 3.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "10:30",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "10:30",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "10:30",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 4.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "COORD 1",
+     "marca": "1ª",
+     "total": 34.5,
+     "totalHoja": 34.5,
+     "dias": [
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 6.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "07:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 7.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "07:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 7.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": "$$$$$"
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 6.0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "COORD 2",
+     "marca": "1ª",
+     "total": 0,
+     "totalHoja": 0.0,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "YO",
+     "marca": "",
+     "total": 7.0,
+     "totalHoja": null,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "07/09-13/09",
+   "numero": 13,
+   "inicio": "2026-09-07",
+   "filas": [
+    {
+     "persona": "OP 1",
+     "marca": "FD",
+     "total": 19.5,
+     "totalHoja": 19.5,
+     "dias": [
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:00",
+         "fin": "15:00"
+        },
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 10.5,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "OP 2",
+     "marca": "M",
+     "total": 20.0,
+     "totalHoja": 20.0,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": "xx"
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "11:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 3.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "11:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 3.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:30",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 5.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "11:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 3.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "10:30",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 4.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "OP 3",
+     "marca": "T",
+     "total": 18.0,
+     "totalHoja": 18.0,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "COORD 1",
+     "marca": "2ª",
+     "total": 29.5,
+     "totalHoja": 29.5,
+     "dias": [
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "07:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 7.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "07:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 7.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "07:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 7.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": "$$$$$"
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "COORD 2",
+     "marca": "2ª",
+     "total": 0,
+     "totalHoja": 0.0,
+     "dias": [
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "YO",
+     "marca": "",
+     "total": 7.0,
+     "totalHoja": null,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "14/09-20/09",
+   "numero": 14,
+   "inicio": "2026-09-14",
+   "filas": [
+    {
+     "persona": "OP 1",
+     "marca": "M",
+     "total": 21.0,
+     "totalHoja": 21.0,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "11:30",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 3.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "OP 2",
+     "marca": "T",
+     "total": 24.0,
+     "totalHoja": 24.0,
+     "dias": [
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "10:30",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 4.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:00",
+         "fin": "15:00"
+        },
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 10.5,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "OP 3",
+     "marca": "FD",
+     "total": 0,
+     "totalHoja": 0.0,
+     "dias": [
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "COORD 1",
+     "marca": "3ª",
+     "total": 22.5,
+     "totalHoja": 22.5,
+     "dias": [
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "07:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 7.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "07:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 7.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "07:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 7.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "COORD 2",
+     "marca": "3ª",
+     "total": 23.5,
+     "totalHoja": 23.5,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "10:00",
+         "fin": "13:00"
+        }
+       ],
+       "horas": 3.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "07:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 7.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": "$$$$$"
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 6.0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "YO",
+     "marca": "",
+     "total": 9.0,
+     "totalHoja": null,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "10:00"
+        }
+       ],
+       "horas": 2.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "21/09-27/09",
+   "numero": 15,
+   "inicio": "2026-09-21",
+   "filas": [
+    {
+     "persona": "OP 1",
+     "marca": "T",
+     "total": 12.0,
+     "totalHoja": 12.0,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "11:30",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 3.0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "OP 2",
+     "marca": "FD",
+     "total": 28.5,
+     "totalHoja": 28.5,
+     "dias": [
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:00",
+         "fin": "15:00"
+        },
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 10.5,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "OP 3",
+     "marca": "M",
+     "total": 12.0,
+     "totalHoja": 12.0,
+     "dias": [
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "vac",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "10:30",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 4.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "11:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 3.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "10:30",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 4.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "COORD 1",
+     "marca": "4ª",
+     "total": 36.5,
+     "totalHoja": 36.5,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "07:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 7.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "07:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 7.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "07:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 7.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "COORD 2",
+     "marca": "4ª",
+     "total": 24.5,
+     "totalHoja": 24.5,
+     "dias": [
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "07:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 7.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "07:00",
+         "fin": "13:00"
+        }
+       ],
+       "horas": 6.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "10:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 5.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 6.0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "YO",
+     "marca": "",
+     "total": 0,
+     "totalHoja": null,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "28/09-04/10",
+   "numero": 16,
+   "inicio": "2026-09-28",
+   "filas": [
+    {
+     "persona": "OP 1",
+     "marca": "FD",
+     "total": 15.0,
+     "totalHoja": 15.0,
+     "dias": [
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:00",
+         "fin": "15:00"
+        },
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 10.5,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "OP 2",
+     "marca": "M",
+     "total": 24.0,
+     "totalHoja": 24.0,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "11:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 3.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "11:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 3.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "10:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 4.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "11:00",
+         "fin": "14:30"
+        },
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 8.0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "10:30",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 4.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "OP 3",
+     "marca": "T",
+     "total": 8.0,
+     "totalHoja": 8.0,
+     "dias": [
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "11:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 3.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "17:00",
+         "fin": "21:30"
+        }
+       ],
+       "horas": 4.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "COORD 1",
+     "marca": "1ª",
+     "total": 35.5,
+     "totalHoja": 35.5,
+     "dias": [
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "07:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 7.5,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "07:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 7.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "07:00",
+         "fin": "14:30"
+        }
+       ],
+       "horas": 7.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "08:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 7.0,
+       "nota": "$$$$$"
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "09:00",
+         "fin": "15:00"
+        }
+       ],
+       "horas": 6.0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "COORD 2",
+     "marca": "1ª",
+     "total": 9.5,
+     "totalHoja": 9.5,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "07:00",
+         "fin": "13:30"
+        }
+       ],
+       "horas": 6.5,
+       "nota": ""
+      },
+      {
+       "estado": "turno",
+       "tramos": [
+        {
+         "ini": "10:00",
+         "fin": "13:00"
+        }
+       ],
+       "horas": 3.0,
+       "nota": "Venir con SA"
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    },
+    {
+     "persona": "YO",
+     "marca": "",
+     "total": 0,
+     "totalHoja": null,
+     "dias": [
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      },
+      {
+       "estado": "libre",
+       "tramos": [],
+       "horas": 0,
+       "nota": ""
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
