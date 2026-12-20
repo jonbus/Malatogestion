@@ -33,14 +33,14 @@ Pasos:
 2. Valida que la carpeta existe y que contiene esos archivos. No reescribas el plugin a mano ni copies archivos al perfil a mano.
 3. Instala el bundle con plugin_manager install_bundle usando la ruta absoluta de la carpeta del plugin.
 4. Comprueba que el bundle @local/work-value queda enabled y active, sin warnings y sin restart-required. Si hace falta recargar, pídeme que recargue la página.
-5. Pídeme que abra la barra lateral izquierda y comprueba que aparece «Valor del trabajo». Abre la página y verifica que muestra proyectos, sesiones y peticiones con su contador. En el chat de una sesión debe aparecer una barra «Valor de la sesión» debajo del redactor y una tira de métricas encima de cada petición que escriba código.
+5. Pídeme que abra la barra lateral izquierda y comprueba que aparece «Valor del trabajo». Abre la página y verifica que muestra proyectos, sesiones y peticiones con su contador. En el chat de cada sesión debe aparecer una barra debajo del redactor con la sesión y el acumulado del proyecto (todas las sesiones anteriores), y una tira de métricas encima de cada petición que escriba código. La barra debe salir en todas las sesiones, también en las que aún no tienen código.
 6. Si algo falla, dime el error exacto y el estado del bundle; no inventes una instalación alternativa.
 7. Al terminar, explícame cómo cambiar el precio/hora y las líneas/hora desde la propia página (se guardan en el navegador).
 
 Criterios de aceptación:
 - Entrada «Valor del trabajo» visible y activa en la barra lateral izquierda.
 - Página con contador por proyecto y detalle por sesión/petición.
-- Barra de valor de la sesión en el chat y tira por petición, actualizándose al trabajar.
+- Barra en el chat con sesión + acumulado del proyecto, presente en todas las sesiones, y tira por petición actualizándose al trabajar.
 - Sin errores en la consola del navegador y sin cambios en la aplicación de la tienda.
 
 Notas:
