@@ -1103,7 +1103,7 @@
   }
   async function traerTurnos(){
     try {
-      const r = await fetch('/api/turnos', { cache: 'no-store', headers: { Accept: 'application/json' } });
+      const r = await fetch('api/turnos', { cache: 'no-store', headers: { Accept: 'application/json' } });
       const texto = await r.text();
       let d = null;
       try { d = JSON.parse(texto); } catch (e) { d = null; }
@@ -1160,7 +1160,7 @@
     let final = 'Borrador guardado';
     actualizarBarra('Guardando borrador…');
     try {
-      const r = await fetch('/api/turnos/borrador', {
+      const r = await fetch('api/turnos/borrador', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ ediciones: estado.ediciones, autor: 'Jefa' })
@@ -1186,7 +1186,7 @@
     clearTimeout(temporizadorRemoto);
     actualizarBarra('Publicando…');
     try {
-      const r = await fetch('/api/turnos/publicar', {
+      const r = await fetch('api/turnos/publicar', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
