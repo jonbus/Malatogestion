@@ -482,6 +482,113 @@ try {
   })()`);
   salida.jefa = jefa;
 
+  /* 5d · la pestaña «Turno» de la Jefa es la tabla semanal de turnos (D-418):
+     se ve la tabla dentro de la app y se puede editar una casilla; la información
+     antigua ya no sale. No manda nada al servidor: la edición va a localStorage
+     del navegador y al final se deja como estaba. */
+  const turnosJefa = await evaluar(`(async () => {
+    const r = {};
+    const espera = ms => new Promise(ok => setTimeout(ok, ms));
+    const limpio = t => String(t || '').replace(/\\s+/g, ' ').trim();
+    try {
+      /* la Jefa entra en «Turno» */
+      quien = { puesto: 'gerencia', numero: 1, id: 'ge1', ini: 'J' };
+      prestado = ''; tab = 'turno'; fechaSel = DIA;
+      pintaTabs(); pinta();
+      await espera(400);
+      const marco = document.querySelector('#cuerpo #turnosAEmbed');
+      r.hayIframe = !!marco;
+      r.ancho = document.body.classList.contains('turnos-ancho');
+      const textoCuerpo = limpio(document.getElementById('cuerpo').textContent);
+      r.sinInfoVieja = !/Los siete días siguientes/.test(textoCuerpo) && !/trabajan este día/.test(textoCuerpo) && !/quién trabaja y en qué turno/.test(textoCuerpo);
+      r.sub = limpio(document.getElementById('sub').textContent);
+      /* esperar a que la tabla esté pintada dentro del iframe */
+      let doc = null;
+      for (let i = 0; i < 60; i++) {
+        try { doc = marco && marco.contentDocument; if (doc && doc.querySelector('.semana-panel .tabla .celda')) break; } catch (e) {}
+        await espera(150);
+      }
+      r.tablaDentro = !!(doc && doc.querySelector('.semana-panel .tabla'));
+      r.filas = doc ? doc.querySelectorAll('.semana-panel tbody tr').length : 0;
+      r.celdas = doc ? doc.querySelectorAll('.semana-panel .celda').length : 0;
+      r.dias = doc ? doc.querySelectorAll('.semana-panel thead th.col-dia').length : 0;
+      r.cabeceraSemana = doc ? limpio((doc.querySelector('.semana-panel .tabla-cab h2') || {}).textContent) : '';
+      r.totalSemana = doc ? limpio((doc.querySelector('#total-semana') || {}).textContent) : '';
+      r.rotacion = doc ? doc.querySelectorAll('.semana-panel .rotacion .rchip').length : 0;
+      r.cabeceras = doc ? [...doc.querySelectorAll('.semana-panel thead th.col-res')].map(x => limpio(x.textContent)) : [];
+      r.leyenda = doc ? limpio((doc.querySelector('.leyenda') || {}).textContent) : '';
+      r.cabeceraDemoOculta = doc ? (!doc.querySelector('.cab') || doc.defaultView.getComputedStyle(doc.querySelector('.cab')).display === 'none') : false;
+      r.notasDemoOcultas = doc ? (!doc.querySelector('.notas') || doc.defaultView.getComputedStyle(doc.querySelector('.notas')).display === 'none') : false;
+      r.mismoAncho = !!(doc && (doc.defaultView.matchMedia('(min-width:1120px)').matches === (marco.getBoundingClientRect().width >= 1120)));
+      /* editar una casilla: OP 3 · martes 16 jun (pi=2, di=1) → +2 h en la entrada y guardar */
+      const E = {};
+      if (doc) {
+        const win = marco.contentWindow;
+        const celda = doc.querySelector('.semana-panel .celda[data-pi="2"][data-di="1"]');
+        E.antes = celda ? limpio(celda.textContent) : '';
+        if (celda) {
+          celda.click();
+          await espera(350);
+          E.editorAbierto = !!(doc.querySelector('#editor') && !doc.querySelector('#editor').hidden);
+          const ini = doc.querySelector('#ed-ini1');
+          E.iniAntes = ini ? ini.value : '';
+          const mas2 = doc.querySelector('.at[data-acc="ini1:120"]');
+          if (mas2) mas2.click();
+          await espera(250);
+          E.iniDespues = ini ? ini.value : '';
+          const guardar = doc.querySelector('#ed-guardar');
+          if (guardar) guardar.click();
+          await espera(650);
+          const celda2 = doc.querySelector('.semana-panel .celda[data-pi="2"][data-di="1"]');
+          E.despues = celda2 ? limpio(celda2.textContent) : '';
+          E.editada = !!(celda2 && celda2.classList.contains('editada'));
+          E.total = limpio((doc.querySelector('#total-semana') || {}).textContent);
+          const pie = doc.querySelectorAll('.semana-panel tfoot td');
+          E.martes = pie[1] ? limpio(pie[1].textContent) : '';
+          const filaOP3 = doc.querySelectorAll('.semana-panel tbody tr')[2];
+          E.porPersonaOP3 = filaOP3 ? limpio((filaOP3.querySelector('td.c-tot') || {}).textContent) : '';
+          try {
+            const raw = win.localStorage.getItem('malato.turnos.diasA.v1');
+            E.guardado = !!(raw && /19:30/.test(raw) && /"ediciones"/.test(raw));
+          } catch (e) { E.guardado = false; }
+          /* volver a datos de partida: la tabla queda como al principio */
+          const reset = doc.querySelector('#btn-reset');
+          if (reset) { reset.click(); await espera(400); }
+          const si = doc.querySelector('#conf-si');
+          if (si) { si.click(); await espera(650); }
+          const celda3 = doc.querySelector('.semana-panel .celda[data-pi="2"][data-di="1"]');
+          E.restaurada = celda3 ? limpio(celda3.textContent) : '';
+          E.totalFinal = limpio((doc.querySelector('#total-semana') || {}).textContent);
+          E.sinEdiciones = false;
+          try {
+            const d2 = JSON.parse(win.localStorage.getItem('malato.turnos.diasA.v1') || '{}');
+            E.sinEdiciones = Object.keys(d2.ediciones || {}).length === 0;
+          } catch (e) { E.sinEdiciones = false; }
+          try { win.localStorage.removeItem('malato.turnos.diasA.v1'); } catch (e) {}
+        }
+      }
+      r.edicion = E;
+      /* repintar la misma pestaña no recarga la tabla (no se pierde la semana ni el scroll) */
+      const marcoAntes = document.querySelector('#cuerpo #turnosAEmbed');
+      pinta(); await espera(300);
+      r.mismoIframe = document.querySelector('#cuerpo #turnosAEmbed') === marcoAntes;
+      /* «El día» (general) de coordinación sigue siendo el de siempre: no se ha tocado */
+      quien = { puesto: 'coordinacion', numero: 2, id: 'co2' }; prestado = ''; tab = 'general'; pinta();
+      await espera(300);
+      r.generalCoord = limpio(document.getElementById('cuerpo').textContent).includes('trabajan este día');
+      r.sinIframeCoord = !document.querySelector('#cuerpo #turnosAEmbed');
+      r.anchoFuera = !document.body.classList.contains('turnos-ancho');
+      /* «El día» (general) de la Jefa sigue siendo su pantalla de tareas */
+      quien = { puesto: 'gerencia', numero: 1, id: 'ge1', ini: 'J' }; prestado = ''; tab = 'general'; pinta();
+      await espera(300);
+      r.generalJefaSinIframe = !document.querySelector('#cuerpo #turnosAEmbed');
+      r.generalJefaTareas = !!(document.querySelector('#cuerpo') && document.querySelector('#cuerpo').children.length > 0) && !/Semana 1/.test(limpio(document.getElementById('cuerpo').textContent));
+      r.errores = (window.__errores || []).slice();
+    } catch (e) { r.excepcion = String(e && e.stack || e); }
+    return r;
+  })()`);
+  salida.turnosJefa = turnosJefa;
+
   /* 5c · TODA tarea de Actividades se tiene que poder tickear (D-417).
      Recorre tienda, coordinación y la Jefa; abre los bloques, prueba cada
      fila (casilla -> marca de verdad; si tiene partes, abre las partes y
@@ -1104,6 +1211,34 @@ if (!salida.actividades) {
   if (A.hayPartesPorDia && !(A.pasadasPartes > 0)) fallos.push('no se ha comprobado una tarea pasada con partes');
 }
 if (salida.errores && salida.errores.length) fallos.push('errores JS: ' + salida.errores.join(' | '));
+
+/* 5d · la pestaña «Turno» de la Jefa es la tabla semanal (D-418) */
+const TJ = salida.turnosJefa || {};
+if (TJ.excepcion) fallos.push('turno Jefa: ' + TJ.excepcion);
+if (TJ.hayIframe !== true) fallos.push('la pestaña Turno de la Jefa no abre la tabla semanal');
+if (TJ.ancho !== true) fallos.push('la pestaña Turno de la Jefa no aprovecha el ancho');
+if (TJ.sinInfoVieja !== true) fallos.push('la pestaña Turno de la Jefa sigue enseñando la información antigua');
+if (TJ.tablaDentro !== true) fallos.push('la tabla semanal no se pinta dentro de la app');
+if (TJ.filas !== 5 || TJ.celdas !== 35 || TJ.dias !== 7) fallos.push('la tabla semanal no trae 5 filas x 7 dias (filas ' + TJ.filas + ', celdas ' + TJ.celdas + ', dias ' + TJ.dias + ')');
+if (!/Semana 1/.test(TJ.cabeceraSemana || '') || TJ.totalSemana !== '96,00 h') fallos.push('la tabla semanal no abre en la Semana 1 con 96,00 h (' + TJ.cabeceraSemana + ' · ' + TJ.totalSemana + ')');
+if (TJ.rotacion !== 5) fallos.push('la tabla semanal no trae los turnos de la semana');
+const cabecerasTJ = (TJ.cabeceras || []).join(' | ');
+if (!/ M /.test(' ' + cabecerasTJ + ' ') || !/ T /.test(' ' + cabecerasTJ + ' ') || !/DyF/.test(cabecerasTJ)) fallos.push('la tabla semanal no trae las columnas M / T / DyF (' + cabecerasTJ + ')');
+if (!/Mañana/.test(TJ.leyenda || '') || !/DyF/.test(TJ.leyenda || '')) fallos.push('la tabla semanal no trae la leyenda de colores');
+if (TJ.cabeceraDemoOculta !== true || TJ.notasDemoOcultas !== true) fallos.push('la tabla incrustada ensena la cabecera o las notas de la demo');
+if (TJ.mismoAncho !== true) fallos.push('la tabla incrustada no se adapta al ancho del iframe');
+const EJ = TJ.edicion || {};
+if (EJ.editorAbierto !== true) fallos.push('tocar una casilla de la tabla de la Jefa no abre el editor');
+if (EJ.iniAntes !== '17:30' || EJ.iniDespues !== '19:30') fallos.push('el atajo +2 h de la entrada no funciona (' + EJ.iniAntes + ' -> ' + EJ.iniDespues + ')');
+if (EJ.editada !== true || !/19:30–21:30/.test(EJ.despues || '') || !/2,00 h/.test(EJ.despues || '')) fallos.push('la casilla editada no queda en 19:30–21:30 · 2,00 h (' + EJ.despues + ')');
+if (EJ.total !== '94,00 h') fallos.push('la semana no baja a 94,00 h tras el cambio (' + EJ.total + ')');
+if (!/5,00 h/.test(EJ.martes || '') || EJ.porPersonaOP3 !== '14,00 h') fallos.push('el martes no baja a 5,00 h o OP 3 no queda en 14,00 h (' + EJ.martes + ' / ' + EJ.porPersonaOP3 + ')');
+if (EJ.guardado !== true) fallos.push('el cambio de la tabla no se guarda en localStorage');
+if (!/17:30–21:30/.test(EJ.restaurada || '') || EJ.totalFinal !== '96,00 h' || EJ.sinEdiciones !== true) fallos.push('«Volver a datos de partida» no deja la tabla como estaba (' + EJ.restaurada + ' · ' + EJ.totalFinal + ')');
+if (TJ.mismoIframe !== true) fallos.push('al repintar la pestaña se recarga la tabla y se pierde el estado');
+if (TJ.generalCoord !== true || TJ.sinIframeCoord !== true || TJ.anchoFuera !== true) fallos.push('«El día» de tienda/coordinacion se ha roto o le ha salido la tabla');
+if (TJ.generalJefaSinIframe !== true || TJ.generalJefaTareas !== true) fallos.push('«El día» de la Jefa no es su pantalla de siempre');
+if ((TJ.errores || []).length) fallos.push('errores JS en Turno Jefa: ' + TJ.errores.join(' | '));
 
 console.log(fallos.length ? '\n   FALLOS: ' + fallos.join(' | ') : '\n   TODO BIEN');
 process.exit(fallos.length ? 1 : 0);

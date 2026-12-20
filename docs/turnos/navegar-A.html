@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turnos · Panel de navegación · Propuesta A · Tienda Malato</title>
+<!--
+  PANEL DE NAVEGACIÓN de la Propuesta A (tabla clásica de turnos).
+  Autónomo: HTML + CSS, sin CDN, sin dependencias, sin JavaScript.
+  Se abre con doble clic (file://). Enlaza a propuesta-dias-A.html (misma carpeta) y a las capturas (../capturas/).
+  No toca la app, ni datos, ni git. Muestra lo que hay y lo que haría falta para publicarlo en GitHub / la Orange.
+-->
+<style>
+  :root{
+    --verde:#2EC258; --verde-oscuro:#1E9A45; --verde-claro:#5CD47F;
+    --verde-suave:#EFFAF2; --tinta:#13251A; --gris:#5E6E63; --borde:#D6EDDD;
+    --manana:#86D9A6; --manana-b:#3FAE72; --tarde:#86C5EE; --tarde-b:#3E93CB;
+    --dom:#FFCB6B; --dom-b:#D39A2E; --festivo:#FFB3A7; --festivo-b:#DE7A6B;
+    --lila:#7C5CFC; --lila-suave:#F3EFFF; --paso:#334155;
+    --sombra:0 1px 2px rgba(19,37,26,.05), 0 10px 26px rgba(19,37,26,.07);
+    --radio:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:#F1FAF4; color:var(--tinta); line-height:1.45;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased; -webkit-text-size-adjust:100%}
+  a{color:inherit; text-decoration:none}
+  a:focus-visible{outline:2px solid var(--verde-oscuro); outline-offset:2px; border-radius:6px}
+  .cab{background:linear-gradient(135deg,#1E9A45 0%,#2EC258 58%,#48CE6E 100%); color:#fff; padding:14px 14px 16px;
+    position:relative; overflow:hidden}
+  .cab::before{content:""; position:absolute; right:-70px; top:-90px; width:230px; height:230px; border-radius:50%; background:rgba(255,255,255,.09)}
+  .cab::after{content:""; position:absolute; right:70px; bottom:-110px; width:170px; height:170px; border-radius:50%; background:rgba(255,255,255,.06)}
+  .cab-in{max-width:1120px; margin:0 auto; position:relative; z-index:1}
+  .marca{display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:10px; font-weight:800; letter-spacing:.15em; text-transform:uppercase; opacity:.95}
+  .logo{width:24px; height:24px; border-radius:8px; background:#fff; color:#1E9A45; display:grid; place-items:center; font-weight:900; font-size:14px; letter-spacing:0; flex:0 0 auto}
+  .badge{display:inline-block; background:#FFE7B3; color:#6B4300; font-size:9.5px; font-weight:900; letter-spacing:.08em; text-transform:uppercase; padding:2.5px 8px; border-radius:999px}
+  .cab h1{margin:7px 0 2px; font-size:clamp(22px,5.8vw,32px); line-height:1.1; letter-spacing:-.015em; font-weight:800}
+  .cab .sub{margin:0; font-size:clamp(12px,3vw,14px); opacity:.95; font-weight:500; max-width:820px}
+  main{max-width:1120px; margin:0 auto; padding:14px 10px 34px}
+  @media(min-width:700px){ main{padding:20px 20px 44px} }
+  .panel{background:#fff; border:1px solid var(--borde); border-radius:var(--radio); box-shadow:var(--sombra); padding:14px 12px; margin-bottom:12px}
+  @media(min-width:700px){ .panel{padding:18px 20px} }
+  .panel h2{margin:0 0 4px; font-size:clamp(16px,4.2vw,19px); font-weight:900; letter-spacing:-.01em}
+  .panel .pista{margin:0 0 12px; font-size:11.5px; color:#5E6E63; line-height:1.5}
+  .panel .pista b{color:#1C3326}
+
+  /* abrir la tabla */
+  .abrir{display:grid; gap:9px; grid-template-columns:1fr}
+  @media(min-width:640px){ .abrir{grid-template-columns:repeat(2,1fr)} }
+  .btn{display:flex; align-items:center; gap:10px; min-height:56px; padding:10px 13px; border-radius:14px; border:1.5px solid var(--borde);
+    background:#F8FCF9; color:#1C3326; transition:border-color .12s, background .12s, transform .08s}
+  .btn:hover{border-color:#8FD4AA; background:#EEF9F2}
+  .btn:active{transform:translateY(1px)}
+  .btn .ico{width:36px; height:36px; border-radius:11px; display:grid; place-items:center; flex:0 0 auto; background:#E4F7EB; color:#14532D; font-size:18px; font-weight:900}
+  .btn .txt{min-width:0}
+  .btn .t{display:block; font-size:13px; font-weight:900; line-height:1.25}
+  .btn .d{display:block; font-size:10.5px; color:#6B7A70; font-weight:600; line-height:1.35; margin-top:1px}
+  .btn.primario{background:linear-gradient(135deg,#1E9A45,#2EC258); border-color:#1E9A45; color:#fff; box-shadow:0 8px 20px rgba(30,154,69,.25); grid-column:1/-1}
+  .btn.primario .ico{background:rgba(255,255,255,.22); color:#fff}
+  .btn.primario .d{color:rgba(255,255,255,.9)}
+  .btn.primario:hover{filter:brightness(1.04); border-color:#1E9A45; background:linear-gradient(135deg,#1E9A45,#2EC258)}
+  .btn.violeta{border-color:#C9BCFF; background:var(--lila-suave); color:#2A1A66}
+  .btn.violeta .ico{background:#E4DCFF; color:#3B249E}
+  .btn.violeta .d{color:#5B4A9E}
+
+  /* semanas */
+  .semanas{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px}
+  @media(min-width:560px){ .semanas{grid-template-columns:repeat(4,minmax(0,1fr))} }
+  @media(min-width:960px){ .semanas{grid-template-columns:repeat(8,minmax(0,1fr))} }
+  .semana{display:block; border:1.5px solid var(--borde); border-radius:12px; padding:8px 9px; background:#F8FCF9; transition:border-color .12s, background .12s, transform .08s}
+  .semana:hover{border-color:#8FD4AA; background:#EEF9F2}
+  .semana:active{transform:translateY(1px)}
+  .semana .n{display:block; font-size:11px; font-weight:900; letter-spacing:.03em; color:#14532D}
+  .semana .f{display:block; font-size:10px; font-weight:700; color:#3C5446; margin-top:1px; white-space:nowrap}
+  .semana .h{display:block; font-size:10px; font-weight:700; color:#7A8B80; margin-top:2px; white-space:nowrap}
+  .semana .h b{color:#1B5E37; font-weight:900}
+
+  /* cómo se lee */
+  .cols{display:grid; gap:10px; grid-template-columns:1fr}
+  @media(min-width:760px){ .cols{grid-template-columns:repeat(2,1fr)} }
+  .caja{border:1px solid #E3F1E7; border-radius:13px; padding:11px 12px; background:#FBFEFC}
+  .caja h3{margin:0 0 5px; font-size:12.5px; font-weight:900; color:#14532D; letter-spacing:.01em}
+  .caja ul{margin:0; padding-left:17px; font-size:11.5px; line-height:1.55; color:#3C5446}
+  .caja li{margin-bottom:3px}
+  .caja b{color:#1C3326}
+  .chips{display:flex; flex-wrap:wrap; gap:5px; margin-top:7px}
+  .chip{display:inline-flex; align-items:center; gap:5px; font-size:10px; font-weight:800; padding:3px 8px; border-radius:999px; border:1px solid #E3F1E7; background:#fff; color:#2C4A38; white-space:nowrap}
+  .dot{width:11px; height:11px; border-radius:3px; display:inline-block; border:1px solid transparent}
+  .d-manana{background:var(--manana); border-color:var(--manana-b)}
+  .d-tarde{background:var(--tarde); border-color:var(--tarde-b)}
+  .d-dom{background:var(--dom); border-color:var(--dom-b)}
+  .d-fest{background:var(--festivo); border-color:var(--festivo-b)}
+  .d-lila{background:linear-gradient(135deg,var(--manana) 0 50%,var(--tarde) 50% 100%); border-color:var(--lila)}
+  .d-libre{background:#F5F3EC; border-color:#E2DFD3; border-style:dashed}
+  .d-vac{background:#FDEBF3; border-color:#F3B6D1}
+
+  /* capturas */
+  .grupo{margin-top:12px}
+  .grupo:first-of-type{margin-top:0}
+  .grupo h3{margin:0 0 7px; font-size:11px; font-weight:900; letter-spacing:.08em; text-transform:uppercase; color:#7A8B80}
+  .galeria{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px}
+  @media(min-width:700px){ .galeria{grid-template-columns:repeat(3,minmax(0,1fr))} }
+  .cap{display:flex; flex-direction:column; border:1px solid #E3F1E7; border-radius:13px; overflow:hidden; background:#FBFEFC; transition:border-color .12s, transform .08s, box-shadow .12s}
+  .cap:hover{border-color:#8FD4AA; box-shadow:0 6px 16px rgba(19,37,26,.1); transform:translateY(-1px)}
+  .cap .vista{display:block; background:#EFF6F1; aspect-ratio:16/10; overflow:hidden}
+  .cap .vista img{display:block; width:100%; height:100%; object-fit:cover; object-position:top center}
+  .cap .vista.movil{aspect-ratio:16/10; display:flex; justify-content:center; background:#E9F3EC}
+  .cap .vista.movil img{width:auto; max-width:100%; height:100%; object-fit:contain; object-position:top center}
+  .cap .pie{padding:8px 10px 9px}
+  .cap .t{display:block; font-size:11.5px; font-weight:900; color:#1C3326; line-height:1.3}
+  .cap .d{display:block; font-size:9.5px; font-weight:600; color:#7A8B80; line-height:1.35; margin-top:1px}
+  .cap .ver{display:inline-block; margin-top:5px; font-size:10px; font-weight:900; color:var(--verde-oscuro)}
+
+  /* publicar */
+  .publicar{background:linear-gradient(135deg,#F7FCF9,#EFFAF2); border-color:#BFE8CD}
+  .publicar h2{color:#14532D}
+  .pasos{display:grid; gap:8px; margin:12px 0 0}
+  @media(min-width:760px){ .pasos{grid-template-columns:repeat(3,1fr)} }
+  .paso{border:1px solid #D6EDDD; border-radius:13px; padding:10px 11px; background:#fff}
+  .paso .num{display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%; background:var(--verde-oscuro); color:#fff; font-size:11px; font-weight:900; margin-bottom:5px}
+  .paso b{display:block; font-size:12px; font-weight:900; color:#14532D; margin-bottom:2px}
+  .paso span{display:block; font-size:10.5px; color:#4A5E51; line-height:1.45}
+  .aviso{margin-top:12px; border:1.5px dashed #F1D7A8; background:#FFF9EF; border-radius:13px; padding:10px 12px; font-size:11px; color:#6B4300; line-height:1.55}
+  .aviso b{color:#7A4B00}
+  .pie{text-align:center; font-size:10.5px; color:#7A8B80; padding:6px 12px 26px; line-height:1.6}
+  .pie a{color:var(--verde-oscuro); font-weight:800; text-decoration:underline}
+</style>
+</head>
+<body>
+
+<header class="cab">
+  <div class="cab-in">
+    <div class="marca">
+      <span class="logo">M</span> Tienda Malato
+      <span class="badge">Propuesta A · Panel de navegación</span>
+    </div>
+    <h1>Turnos de la semana</h1>
+    <p class="sub">Un solo sitio para abrir la tabla, saltar a cualquier semana, ver varias seguidas, probar el editor del accidente o mirar las capturas. Todo funciona con doble clic (file://), sin internet.</p>
+  </div>
+</header>
+
+<main>
+  <!-- ============================ ABRIR ============================ -->
+  <section class="panel" aria-label="Abrir la tabla operativa">
+    <h2>Abrir la tabla operativa</h2>
+    <p class="pista">La tabla de verdad es <b>propuesta-dias-A.html</b>; estos botones la abren ya puesta en cada caso. Desde la tabla se navega con <b>‹ ›</b>, con el desplegable de las 16 semanas o con «Varias semanas».</p>
+    <div class="abrir">
+      <a class="btn primario" href="propuesta-dias-A.html">
+        <span class="ico" aria-hidden="true">▶</span>
+        <span class="txt">
+          <span class="t">Abrir la Semana 1 (la tabla completa)</span>
+          <span class="d">Semana 1 · 15/06 – 21/06 · 96,00 h (sin YO). Días en columnas, trabajadoras en filas, turno de la semana, M / T / DyF y totales.</span>
+        </span>
+      </a>
+      <a class="btn violeta" href="propuesta-dias-A.html#varias=1-4">
+        <span class="ico" aria-hidden="true">≡</span>
+        <span class="txt">
+          <span class="t">Ver varias semanas seguidas (1 a 4)</span>
+          <span class="d">Las semanas se apilan de arriba abajo, cada una con su turno, su total y sus totales; todas editables.</span>
+        </span>
+      </a>
+      <a class="btn" href="propuesta-dias-A.html#editar=OP3-1&amp;accidente=1">
+        <span class="ico" aria-hidden="true">✎</span>
+        <span class="txt">
+          <span class="t">Probar el editor: accidente de OP 3 (llega 2 h más tarde)</span>
+          <span class="d">Abre OP 3 · martes con +2 h en la entrada: 19:30–21:30 · 2,00 h. Vista previa 96,00 → 94,00 h y T 16,00 → 14,00.</span>
+        </span>
+      </a>
+      <a class="btn" href="propuesta-dias-A.html#varias=1-16">
+        <span class="ico" aria-hidden="true">⤓</span>
+        <span class="txt">
+          <span class="t">Todo el verano (16 semanas)</span>
+          <span class="d">Semana 1 a Semana 16 apiladas: 1.549,50 h (sin YO). Con chips para saltar a cada semana.</span>
+        </span>
+      </a>
+      <a class="btn" href="propuesta-dias-A.html#semana=1&amp;yo=1">
+        <span class="ico" aria-hidden="true">👥</span>
+        <span class="txt">
+          <span class="t">Incluir mi fila (YO)</span>
+          <span class="d">La fila de la Jefa entra en la tabla y en los totales: 96,00 → 103,00 h. Se activa o se quita con el interruptor.</span>
+        </span>
+      </a>
+      <a class="btn" href="propuesta-dias-A.html#solo=1">
+        <span class="ico" aria-hidden="true">🔒</span>
+        <span class="txt">
+          <span class="t">Modo solo lectura</span>
+          <span class="d">La tabla se ve (y se puede enseñar) sin riesgo de tocar nada. Se quita con el botón «Solo lectura».</span>
+        </span>
+      </a>
+    </div>
+  </section>
+
+  <!-- ============================ 16 SEMANAS ============================ -->
+  <section class="panel" aria-label="Ir a una semana">
+    <h2>Ir a una semana</h2>
+    <p class="pista">Las <b>16 semanas reales</b> del verano 2026 (15/06 → 04/10). Toca una para abrir la tabla en esa semana. Las horas son las de las 5 trabajadoras y coordinadoras (la fila YO se añade con el interruptor).</p>
+    <div class="semanas">
+      <a class="semana" href="propuesta-dias-A.html#semana=1"><span class="n">Semana 1</span><span class="f">15/06 – 21/06</span><span class="h"><b>96,00 h</b> · sin YO</span></a>
+      <a class="semana" href="propuesta-dias-A.html#semana=2"><span class="n">Semana 2</span><span class="f">22/06 – 28/06</span><span class="h"><b>80,50 h</b> · sin YO</span></a>
+      <a class="semana" href="propuesta-dias-A.html#semana=3"><span class="n">Semana 3</span><span class="f">29/06 – 05/07</span><span class="h"><b>103,00 h</b> · sin YO</span></a>
+      <a class="semana" href="propuesta-dias-A.html#semana=4"><span class="n">Semana 4</span><span class="f">06/07 – 12/07</span><span class="h"><b>91,50 h</b> · sin YO</span></a>
+      <a class="semana" href="propuesta-dias-A.html#semana=5"><span class="n">Semana 5</span><span class="f">13/07 – 19/07</span><span class="h"><b>94,50 h</b> · sin YO</span></a>
+      <a class="semana" href="propuesta-dias-A.html#semana=6"><span class="n">Semana 6</span><span class="f">20/07 – 26/07</span><span class="h"><b>88,50 h</b> · sin YO</span></a>
+      <a class="semana" href="propuesta-dias-A.html#semana=7"><span class="n">Semana 7</span><span class="f">27/07 – 02/08</span><span class="h"><b>118,00 h</b> · sin YO</span></a>
+      <a class="semana" href="propuesta-dias-A.html#semana=8"><span class="n">Semana 8</span><span class="f">03/08 – 09/08</span><span class="h"><b>106,00 h</b> · sin YO</span></a>
+      <a class="semana" href="propuesta-dias-A.html#semana=9"><span class="n">Semana 9</span><span class="f">10/08 – 16/08</span><span class="h"><b>111,50 h</b> · sin YO</span></a>
+      <a class="semana" href="propuesta-dias-A.html#semana=10"><span class="n">Semana 10</span><span class="f">17/08 – 23/08</span><span class="h"><b>87,00 h</b> · sin YO</span></a>
+      <a class="semana" href="propuesta-dias-A.html#semana=11"><span class="n">Semana 11</span><span class="f">24/08 – 30/08</span><span class="h"><b>105,00 h</b> · sin YO</span></a>
+      <a class="semana" href="propuesta-dias-A.html#semana=12"><span class="n">Semana 12</span><span class="f">31/08 – 06/09</span><span class="h"><b>84,50 h</b> · sin YO</span></a>
+      <a class="semana" href="propuesta-dias-A.html#semana=13"><span class="n">Semana 13</span><span class="f">07/09 – 13/09</span><span class="h"><b>87,00 h</b> · sin YO</span></a>
+      <a class="semana" href="propuesta-dias-A.html#semana=14"><span class="n">Semana 14</span><span class="f">14/09 – 20/09</span><span class="h"><b>91,00 h</b> · sin YO</span></a>
+      <a class="semana" href="propuesta-dias-A.html#semana=15"><span class="n">Semana 15</span><span class="f">21/09 – 27/09</span><span class="h"><b>113,50 h</b> · sin YO</span></a>
+      <a class="semana" href="propuesta-dias-A.html#semana=16"><span class="n">Semana 16</span><span class="f">28/09 – 04/10</span><span class="h"><b>92,00 h</b> · sin YO</span></a>
+    </div>
+  </section>
+
+  <!-- ============================ CÓMO SE LEE ============================ -->
+  <section class="panel" aria-label="Cómo se lee y qué se puede hacer">
+    <h2>Cómo se lee y qué se puede hacer</h2>
+    <div class="cols">
+      <div class="caja">
+        <h3>La tabla, de un vistazo</h3>
+        <ul>
+          <li><b>Filas</b>: OP 1, OP 2, OP 3, COORD 1, COORD 2 (y <b>YO</b> si se enciende el interruptor).</li>
+          <li><b>Columnas</b>: LUNES → DOMINGO, con su fecha.</li>
+          <li>Cada casilla: <b>horario grande</b> y horas pequeñas <b>solo si está de turno</b>; si no, <b>libre</b> discreto (o <b>Vacaciones</b> en rosa).</li>
+          <li>Junto a cada nombre: su <b>turno de la semana</b> (Turno A · Mañana / B · Tarde / C · Finde; Semana 1–4 en coordinación y Jefa) y la marca de la hoja.</li>
+          <li>Derecha: <b>M</b> mañanas L–S · <b>T</b> tardes L–S · <b>DyF</b> domingos y festivos · <b>TOTAL</b>. Abajo: horas y personas de cada día.</li>
+          <li><b>M + T + DyF = total</b>. El sábado va a M o T según el tramo; solo domingo y festivos son DyF.</li>
+        </ul>
+        <div class="chips" aria-label="Colores">
+          <span class="chip"><i class="dot d-manana"></i>Mañana</span>
+          <span class="chip"><i class="dot d-tarde"></i>Tarde</span>
+          <span class="chip"><i class="dot d-dom"></i>Domingo · DyF</span>
+          <span class="chip"><i class="dot d-lila"></i>Partido</span>
+          <span class="chip"><i class="dot d-fest"></i>Festivo</span>
+          <span class="chip"><i class="dot d-libre"></i>Libre</span>
+          <span class="chip"><i class="dot d-vac"></i>Vacaciones</span>
+        </div>
+      </div>
+      <div class="caja">
+        <h3>Lo que se puede cambiar</h3>
+        <ul>
+          <li><b>Toca una casilla</b> → editor en la misma pantalla: entrada, salida, turno de la lista, segundo tramo (partido) y nota.</li>
+          <li><b>Atajos ±1 h / ±2 h</b>: si una operaria llega 2 horas más tarde, <b>+2 h</b> en la entrada; si sale antes o después, en la salida.</li>
+          <li>Vista previa <b>antes → después</b> con el día, la semana y el reparto M/T/DyF. Al guardar se recalcula todo y la casilla queda marcada con <b>✎</b> y borde violeta.</li>
+          <li><b>Varias semanas</b>: «Varias semanas» → Desde / Hasta (o 2, 4, 8, todo el verano) y se apilan de arriba abajo; todas editables.</li>
+          <li><b>YO</b> (interruptor), <b>Solo lectura</b>, <b>Volver a datos de partida</b> (con confirmación) y <b>Quitar este cambio</b> dentro del editor.</li>
+          <li>Los cambios se guardan <b>solo en este navegador</b> (localStorage, clave <code>malato.turnos.diasA.v1</code>); no se envía nada.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ CAPTURAS ============================ -->
+  <section class="panel" aria-label="Capturas">
+    <h2>Capturas</h2>
+    <p class="pista">Están en <b>docs/capturas/</b> (mismas que se enseñan a la dueña). Toca una para abrirla a tamaño real. Las rutas son relativas: si se publica, hay que subir también la carpeta <code>capturas/</code>.</p>
+
+    <div class="grupo">
+      <h3>Dentro de la app · Jefa → Turno</h3>
+      <div class="galeria">
+        <a class="cap" href="../capturas/turnos-dia-a-en-app.png">
+          <span class="vista"><img src="../capturas/turnos-dia-a-en-app.png" alt="La pestaña Turno de la Jefa dentro de la app, con la tabla semanal" loading="lazy"></span>
+          <span class="pie"><span class="t">Turno de la Jefa · en la app</span><span class="d">La tabla semanal dentro de la app (M / T / DyF), con el menú de la Jefa arriba.</span><span class="ver">Abrir captura →</span></span>
+        </a>
+        <a class="cap" href="../capturas/turnos-dia-a-en-app-editor.png">
+          <span class="vista"><img src="../capturas/turnos-dia-a-en-app-editor.png" alt="El editor de una casilla abierto dentro de la app" loading="lazy"></span>
+          <span class="pie"><span class="t">Editor dentro de la app</span><span class="d">OP 3 · martes: +2 h en la entrada → 19:30–21:30 · 2,00 h; semana 96,00 → 94,00 h.</span><span class="ver">Abrir captura →</span></span>
+        </a>
+        <a class="cap" href="../capturas/turnos-dia-a-en-app-movil.png">
+          <span class="vista movil"><img src="../capturas/turnos-dia-a-en-app-movil.png" alt="La pestaña Turno de la Jefa en el móvil dentro de la app" loading="lazy"></span>
+          <span class="pie"><span class="t">Turno de la Jefa · móvil</span><span class="d">La misma tabla dentro de la app en el móvil (390 px).</span><span class="ver">Abrir captura →</span></span>
+        </a>
+      </div>
+    </div>
+
+    <div class="grupo">
+      <h3>Escritorio · demo autónoma</h3>
+      <div class="galeria">
+        <a class="cap" href="../capturas/turnos-dias-A-escritorio.png">
+          <span class="vista"><img src="../capturas/turnos-dias-A-escritorio.png" alt="Tabla de la Semana 1 en escritorio, 1366×768, con M/T/DyF" loading="lazy"></span>
+          <span class="pie"><span class="t">Una semana · 1366×768</span><span class="d">La tabla entera + leyenda + turno de la semana (Semana 1, M/T/DyF).</span><span class="ver">Abrir captura →</span></span>
+        </a>
+        <a class="cap" href="../capturas/turnos-dias-A-escritorio2.png">
+          <span class="vista"><img src="../capturas/turnos-dias-A-escritorio2.png" alt="Varias semanas seguidas en escritorio, 1440×900" loading="lazy"></span>
+          <span class="pie"><span class="t">Varias semanas · 1440×900</span><span class="d">«Semana 1 a Semana 3 · 3 semanas»: barra, Semana 1 completa y Semana 2 empezando.</span><span class="ver">Abrir captura →</span></span>
+        </a>
+        <a class="cap" href="../capturas/turnos-dias-A-escritorio-varias.png">
+          <span class="vista"><img src="../capturas/turnos-dias-A-escritorio-varias.png" alt="Varias semanas seguidas en escritorio, 1440×1400" loading="lazy"></span>
+          <span class="pie"><span class="t">Varias semanas · 1440×1400</span><span class="d">Semana 1 y Semana 2 enteras + Semana 3 empezando, cada una con su rotación.</span><span class="ver">Abrir captura →</span></span>
+        </a>
+        <a class="cap" href="../capturas/turnos-dias-A-escritorio-1440.png">
+          <span class="vista"><img src="../capturas/turnos-dias-A-escritorio-1440.png" alt="Tabla de la Semana 1 en escritorio, 1440×900" loading="lazy"></span>
+          <span class="pie"><span class="t">Una semana · 1440×900</span><span class="d">La misma tabla con más aire y el comienzo de las instrucciones.</span><span class="ver">Abrir captura →</span></span>
+        </a>
+      </div>
+    </div>
+
+    <div class="grupo">
+      <h3>Móvil (390 px)</h3>
+      <div class="galeria">
+        <a class="cap" href="../capturas/turnos-dias-A-movil.png">
+          <span class="vista movil"><img src="../capturas/turnos-dias-A-movil.png" alt="Portada de la propuesta A en móvil" loading="lazy"></span>
+          <span class="pie"><span class="t">Portada</span><span class="d">Selector de semana, total, botones y leyenda.</span><span class="ver">Abrir captura →</span></span>
+        </a>
+        <a class="cap" href="../capturas/turnos-dias-A-movil-semana.png">
+          <span class="vista movil"><img src="../capturas/turnos-dias-A-movil-semana.png" alt="Tabla completa en móvil desde el lunes" loading="lazy"></span>
+          <span class="pie"><span class="t">La tabla · desde el lunes</span><span class="d">Nombres fijos a la izquierda; se desliza para ver la semana.</span><span class="ver">Abrir captura →</span></span>
+        </a>
+        <a class="cap" href="../capturas/turnos-dias-A-movil-dia.png">
+          <span class="vista movil"><img src="../capturas/turnos-dias-A-movil-dia.png" alt="Martes en móvil con la tira de días" loading="lazy"></span>
+          <span class="pie"><span class="t">Un día · martes</span><span class="d">La tira de días lleva a cada columna; martes: OP 2 mañana y OP 3 tarde.</span><span class="ver">Abrir captura →</span></span>
+        </a>
+        <a class="cap" href="../capturas/turnos-dias-A-movil-totales.png">
+          <span class="vista movil"><img src="../capturas/turnos-dias-A-movil-totales.png" alt="Totales M/T/DyF en móvil" loading="lazy"></span>
+          <span class="pie"><span class="t">Totales · M / T / DyF</span><span class="d">M 55,50 · T 24,00 · DyF 16,50 = 96,00 h (Semana 1).</span><span class="ver">Abrir captura →</span></span>
+        </a>
+        <a class="cap" href="../capturas/turnos-dias-A-movil-editor.png">
+          <span class="vista movil"><img src="../capturas/turnos-dias-A-movil-editor.png" alt="Editor abierto con el ejemplo del accidente" loading="lazy"></span>
+          <span class="pie"><span class="t">Editor · accidente</span><span class="d">+2 h en la entrada: 19:30–21:30 · 2,00 h; 96,00 → 94,00 h.</span><span class="ver">Abrir captura →</span></span>
+        </a>
+        <a class="cap" href="../capturas/turnos-dias-A-movil-cambio.png">
+          <span class="vista movil"><img src="../capturas/turnos-dias-A-movil-cambio.png" alt="Después de guardar el cambio del accidente" loading="lazy"></span>
+          <span class="pie"><span class="t">Después de guardar</span><span class="d">Casilla con ✎ y borde violeta, martes 5,00 h, semana 94,00 h.</span><span class="ver">Abrir captura →</span></span>
+        </a>
+        <a class="cap" href="../capturas/turnos-dias-A-movil-completa.png">
+          <span class="vista movil"><img src="../capturas/turnos-dias-A-movil-completa.png" alt="Página completa en móvil" loading="lazy"></span>
+          <span class="pie"><span class="t">Página completa</span><span class="d">Cabecera, controles, leyenda, tabla y resumen.</span><span class="ver">Abrir captura →</span></span>
+        </a>
+        <a class="cap" href="../capturas/turnos-dias-A-movil-varias.png">
+          <span class="vista movil"><img src="../capturas/turnos-dias-A-movil-varias.png" alt="Varias semanas en móvil" loading="lazy"></span>
+          <span class="pie"><span class="t">Varias semanas · portada</span><span class="d">Barra «Semana 1 a Semana 3 · 3 semanas» y accesos.</span><span class="ver">Abrir captura →</span></span>
+        </a>
+        <a class="cap" href="../capturas/turnos-dias-A-movil-varias-completa.png">
+          <span class="vista movil"><img src="../capturas/turnos-dias-A-movil-varias-completa.png" alt="Semanas apiladas en móvil" loading="lazy"></span>
+          <span class="pie"><span class="t">Varias semanas · apiladas</span><span class="d">Semana 1 entera y Semana 2 empezando, de arriba abajo.</span><span class="ver">Abrir captura →</span></span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ PUBLICAR ============================ -->
+  <section class="panel publicar" aria-label="En la app, GitHub y la OrangePi">
+    <h2>Ya está dentro de la app: Jefa → Turno</h2>
+    <p class="pista">La dueña lo pidió así: <b>«Crea el acceso desde el botón "turno" de jefa y quita la información que hay ahí»</b>. Desde esta versión, en la app de la tienda la pestaña <b>Turno</b> de la Jefa (menú → Turno) es esta misma tabla: la información antigua (quién trabaja hoy y los siete días siguientes) ya no sale. Va incrustada en el propio <code>index.html</code>, sin ficheros nuevos; el resto de pantallas no cambia. <b>Los cambios de la tabla se guardan en este navegador</b> (<code>localStorage</code>, clave <code>malato.turnos.diasA.v1</code>), no en la nube.</p>
+    <div class="pasos">
+      <div class="paso">
+        <span class="num">1</span>
+        <b>En la app (Jefa → Turno)</b>
+        <span>Generada con <code>.tools/generar-nube.py</code> en <code>docs/nube/public/index.html</code>. Se despliega en la OrangePi con <code>.tools/subir-pi.ps1</code> (copia, reinicia y comprueba). Capturas: <a href="../capturas/turnos-dia-a-en-app.png">turnos-dia-a-en-app.png</a>, <a href="../capturas/turnos-dia-a-en-app-editor.png">…-editor.png</a> y <a href="../capturas/turnos-dia-a-en-app-movil.png">…-movil.png</a>.</span>
+      </div>
+      <div class="paso">
+        <span class="num">2</span>
+        <b>GitHub</b>
+        <span>Repositorio <b>jonbus/Malatogestion</b>, rama <code>main</code>. Se sube <code>docs/turnos/</code> (esta demo, este panel, capturas, datos y Excel), <code>.tools/generar-nube.py</code>, <code>docs/nube/public/index.html</code> y <code>docs/DECISIONES.md</code> (D-418).</span>
+      </div>
+      <div class="paso">
+        <span class="num">3</span>
+        <b>La OrangePi</b>
+        <span>El despliegue lo hace el Lead con <code>.tools/subir-pi.ps1</code> (guarda copia de lo anterior, reinicia <code>malato-gestion</code> y comprueba que la app sigue en pie). Después se pasa <code>.tools/probar-pi.mjs</code> contra la Pi: entre otras cosas comprueba que la tabla sale en Turno y que editar una casilla recalcula los totales.</span>
+      </div>
+    </div>
+    <p class="aviso"><b>Por qué merece la pena:</b> un único archivo, sin dependencias, que se abre en cualquier navegador y en cualquier equipo; las 16 semanas reales ya están dentro; se edita en la misma pantalla y guarda los cambios en el navegador; se lee igual de bien en el móvil (390 px) y en el ordenador; y la tabla de siempre, con el turno de cada semana y el desglose M / T / DyF, se entiende de un vistazo. <b>Comprobado</b> en local con <code>probar-pi.mjs</code>: TODO BIEN (la tabla en Turno, edición de OP 3 del martes +2 h → 19:30–21:30 · 2,00 h, martes 5,00 h, semana 94,00 h, y «Volver a datos de partida» → 96,00 h).</p>
+  </section>
+</main>
+
+<footer class="pie">
+  Propuesta A · tabla clásica · panel de navegación local · Tienda Malato · sin CDN y sin conexión<br>
+  <a href="propuesta-dias-A.html">Abrir la tabla de turnos →</a>
+</footer>
+
+</body>
+</html>

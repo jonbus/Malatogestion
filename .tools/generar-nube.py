@@ -272,6 +272,12 @@ HTML = """<!DOCTYPE html>
   .punto.trabajando{background:var(--ambar)}
 
   main{max-width:760px; margin:0 auto; padding:14px 16px 80px}
+  /* D-418: la pestaña «Turno» de la Jefa (la tabla semanal) necesita más ancho */
+  body.turnos-ancho main{max-width:1360px; padding-bottom:18px}
+  #cuerpo .turno-marco{position:relative; border-radius:16px; overflow:hidden; background:#F1FAF4;
+       border:1px solid var(--borde); box-shadow:0 1px 2px rgba(19,37,26,.05), 0 10px 26px rgba(19,37,26,.07)}
+  #cuerpo .turno-marco iframe{display:block; width:100%; height:calc(100vh - 170px); height:calc(100dvh - 170px);
+       min-height:560px; border:0; background:#F1FAF4}
   .tabs{display:flex; gap:7px; margin-bottom:12px; overflow-x:auto; padding-bottom:3px}
   .tab{flex:1 0 auto; border:2px solid var(--verde); background:#fff; color:var(--verde-oscuro);
        border-radius:10px; padding:9px 12px; font-size:13.5px; font-weight:700; cursor:pointer; white-space:nowrap}
@@ -1094,8 +1100,22 @@ function abrirPuerta(){
 
 <footer id="pie"><span id="version"></span></footer>
 
+<!-- D-418: la tabla de turnos de la Jefa (Propuesta A) va incrustada aquí en base64; la rellena generar-nube.py -->
+<script id="turnos-a-b64" type="application/octet-stream">__TURNOS_A_B64__</script>
+
 <script>
 const DATOS = __DATOS__;
+/* D-418: la tabla semanal de la propuesta A (HTML autónomo) se abre en la pestaña «Turno» de la Jefa */
+const TURNOS_A_HTML = (() => {
+  try {
+    const el = document.getElementById("turnos-a-b64");
+    if (!el) return "";
+    const bin = atob((el.textContent || "").replace(/\\s+/g, ""));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder("utf-8").decode(bytes);
+  } catch (e) { return ""; }
+})();
 const DIAS = [["LUN","Lunes"],["MAR","Martes"],["MIE","Miércoles"],["JUE","Jueves"],
               ["VIE","Viernes"],["SAB","Sábado"],["DOM","Domingo"]];
 const HOY_SEMANA = ["DOM","LUN","MAR","MIE","JUE","VIE","SAB"][new Date().getDay()];
@@ -7166,6 +7186,35 @@ function pintaTurnos(){
   document.getElementById("pbar").style.width = "0%";
 }
 
+/* D-418 · LA PESTAÑA «TURNO» DE LA JEFA: la tabla semanal (Propuesta A), editable.
+   La información antigua (quién trabaja hoy y los siete días siguientes) se retira:
+   la sustituye la tabla con las 16 semanas reales, el turno de cada semana, M / T / DyF,
+   el editor de casillas (entrada/salida con atajos, turno, libre/vacaciones/festivo,
+   segundo tramo y nota) y el modo de varias semanas. Va incrustada en la propia app
+   (iframe srcdoc) y los cambios se guardan en este navegador:
+   localStorage «malato.turnos.diasA.v1». No se toca pintaTurnos de tienda/coordinación. */
+function pintaTurnoJefa(){
+  const c = document.getElementById("cuerpo");
+  const sub = document.getElementById("sub");
+  if(!c) return;
+  /* si la tabla ya está abierta, no se recarga: conserva semana, scroll y edición */
+  if(c.querySelector("#turnosAEmbed")){
+    if(sub) sub.textContent = "Turnos · tabla de la semana (M / T / DyF)";
+    return;
+  }
+  if(!TURNOS_A_HTML){
+    c.innerHTML = `<div class="lista"><div class="aviso-item">No se ha podido abrir la tabla de turnos.</div></div>`;
+    if(sub) sub.textContent = "Turnos";
+    return;
+  }
+  c.innerHTML = `<div class="turno-marco"><iframe id="turnosAEmbed" title="Turnos de la semana · M / T / DyF" src="about:blank"></iframe></div>`;
+  try { document.getElementById("turnosAEmbed").srcdoc = TURNOS_A_HTML; } catch (e) {}
+  if(sub) sub.textContent = "Turnos · tabla de la semana (M / T / DyF)";
+  const pt = document.getElementById("ptxt"); if(pt) pt.textContent = "—";
+  const pp = document.getElementById("ppct"); if(pp) pp.textContent = "";
+  const pb = document.getElementById("pbar"); if(pb) pb.style.width = "0%";
+}
+
 /* El aviso: solo lo ve quien tiene tareas extra hoy. */
 /* «para el 3/12» o, si es para arreglar, «desde el 28/11 · hace 3 días» (D-344) */
 function etiquetaCuando(e){
@@ -8082,6 +8131,8 @@ function pintaInformesJefa(){
 function pintaPantalla(){
   /* el marco naranja de la pantalla cuando se hacen las tareas de otro puesto */
   try{ document.body.classList.toggle("haciendo-de", !!prestado); }catch(e){}
+  /* D-418: la pestaña «Turno» de la Jefa (la tabla semanal) va a lo ancho */
+  try{ document.body.classList.toggle("turnos-ancho", !!(quien && quien.puesto === "gerencia" && !prestado && tab === "turno")); }catch(e){}
   /* el bocadillo de «¿seguro?» al borrar: va lo primero, porque el calendario
      y el menú se pintan aparte y se vuelven antes de llegar al final */
   pintaConfirmarBorrar();
@@ -8099,7 +8150,7 @@ function pintaPantalla(){
   if(tab === "general" && quien.puesto !== "gerencia"){ pintaTurnos(); return; }
   if(tab === "calendario"){ pintaCalendario(); return; }
   if(quien.puesto === "gerencia" && !prestado){
-    if(tab === "turno"){ pintaTurnos(); return; }
+    if(tab === "turno"){ pintaTurnoJefa(); return; }   /* D-418: la tabla semanal, no la info antigua */
     if(tab === "calendario"){ pintaCalendario(); return; }
     pintaGerencia(); return;
   }
@@ -8408,7 +8459,7 @@ document.addEventListener("keydown", function(ev){
 }, true);
 
 /* arranque */
-const VERSION = "v-2026-10-27-101";
+const VERSION = "v-2026-12-20-102";   /* D-418: Turno de la Jefa = tabla semanal */
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();
@@ -8461,4 +8512,8 @@ _LOGO_VERDE = "data:image/png;base64," + __import__("base64").b64encode(
 html = (HTML.replace("__LOGO_VERDE__", _LOGO_VERDE)
             .replace("__LOGO__", LOGO)
             .replace("__DATOS__", json.dumps(DATOS, ensure_ascii=False)))
+# D-418: la tabla de turnos de la Jefa (Propuesta A, autónoma) va incrustada en el HTML
+with open("docs/turnos/propuesta-dias-A.html", "rb") as _ft:
+    _turnos_b64 = base64.b64encode(_ft.read()).decode("ascii")
+html = html.replace("__TURNOS_A_B64__", _turnos_b64)
 open("docs/nube/public/index.html", "w", encoding="utf-8").write(html)

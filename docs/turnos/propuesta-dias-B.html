@@ -1,0 +1,1695 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Turnos · cuadrícula semanal (Propuesta B)</title>
+<meta name="theme-color" content="#1E9A45">
+<!--
+  DEMO LOCAL · Propuesta B · Turnos de la tienda (verano 2026)
+  ------------------------------------------------------------------
+  · Se abre sola: doble clic en este archivo (file://) o por un servidor local.
+  · Sin dependencias externas: todo va dentro (CSS, JS, datos reales y fuente).
+  · Datos reales: docs/turnos/datos-semanas.json (16 semanas, 15/06 → 04/10/2026,
+    etiquetas OP 1-3 / COORD 1-2 / YO).
+  · Los cambios se guardan SOLO en el localStorage de este navegador
+    (clave malato.turnos.diasB.v1). No toca la app ni sube nada.
+  · Atajos de URL (para capturas):  #semana=2  #yo=1  #solo=1
+        #editar=OP3-1  (persona y día 0-6)  #accidente=1 (con #editar: +2 h en la entrada y nota de ejemplo)
+-->
+<style>
+  :root{
+    --verde:#2EC258; --verde-oscuro:#1E9A45; --verde-claro:#5CD47F;
+    --verde-suave:#EFFAF2; --tinta:#13251A; --gris:#5E6E63; --borde:#D6EDDD;
+    /* turnos: los MISMOS colores que el «Calendario laboral» de la app */
+    --manana-bg:#86D9A6; --manana-borde:#3FAE72; --manana-txt:#0B3A21; --manana-suave:#EBF9F0; --manana-suave-b:#A9E2BE;
+    --tarde-bg:#86C5EE;  --tarde-borde:#3E93CB;  --tarde-txt:#062E45;  --tarde-suave:#ECF5FC;  --tarde-suave-b:#B4D8F2;
+    --finde-bg:#FFCB6B;  --finde-borde:#D39A2E;  --finde-txt:#4A2C00;  --finde-suave:#FFF7E4;  --finde-suave-b:#F5D593;
+    --festivo-bg:#FFB3A7; --festivo-borde:#DE7A6B; --festivo-txt:#7A1E12; --festivo-suave:#FFF0ED; --festivo-suave-b:#F6BDB4;
+    --libre-bg:#F7F6F1;  --libre-borde:#E2DFD3;  --libre-txt:#8A938C;
+    --vac-bg:#FDEBF3;    --vac-borde:#F3B6D1;    --vac-txt:#6D1236;
+    --partido:#7C5CFC;   --partido-suave:#F3EFFF; --partido-suave-b:#C9BCFF;
+    --sombra:0 1px 2px rgba(19,37,26,.05), 0 10px 26px rgba(19,37,26,.07);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:#F1FAF4; color:var(--tinta);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    line-height:1.4; -webkit-font-smoothing:antialiased; -webkit-text-size-adjust:100%;
+  }
+  button,select,input{font-family:inherit}
+  button{cursor:pointer}
+  :focus-visible{outline:2px solid var(--verde-oscuro); outline-offset:2px}
+  [hidden]{display:none !important}
+  .sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+
+  /* ============================================================ CABECERA */
+  .cab{background:linear-gradient(135deg,#1E9A45 0%,#2EC258 58%,#48CE6E 100%); color:#fff;
+       padding:10px 12px 11px; position:relative; overflow:hidden}
+  .cab::before{content:""; position:absolute; right:-70px; top:-90px; width:230px; height:230px; border-radius:50%;
+       background:rgba(255,255,255,.09)}
+  .cab::after{content:""; position:absolute; right:70px; bottom:-110px; width:170px; height:170px; border-radius:50%;
+       background:rgba(255,255,255,.06)}
+  .cab-in{max-width:1120px; margin:0 auto; position:relative; z-index:1}
+  .cab-sup{display:flex; align-items:flex-start; justify-content:space-between; gap:8px}
+  .marca-cab{display:flex; align-items:center; gap:6px; font-size:9.5px; font-weight:800;
+       letter-spacing:.14em; text-transform:uppercase; opacity:.96; padding-top:2px; min-width:0}
+  .logo{width:23px; height:23px; border-radius:8px; background:#fff; color:#1E9A45; display:grid;
+       place-items:center; font-weight:900; font-size:13px; letter-spacing:0; flex:0 0 auto}
+  .etq-B{display:inline-block; background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.34);
+       color:#fff; font-size:8px; font-weight:900; letter-spacing:.07em; padding:2px 6px; border-radius:999px;
+       text-transform:uppercase; white-space:nowrap}
+  .tot-cab{text-align:right; line-height:1.08; flex:0 0 auto; padding-top:1px}
+  .tot-et{display:block; font-size:7.5px; font-weight:800; letter-spacing:.11em; text-transform:uppercase; opacity:.9}
+  #total-semana{display:block; font-size:21px; font-weight:900; letter-spacing:-.01em; font-variant-numeric:tabular-nums; white-space:nowrap}
+  .tot-nota{display:block; font-size:8px; opacity:.92; white-space:nowrap}
+  h1{margin:5px 0 0; font-size:20px; font-weight:850; letter-spacing:-.015em; line-height:1.1}
+  .sub{margin:2px 0 0; font-size:10px; opacity:.94; line-height:1.3}
+  .cab-sem{display:flex; align-items:center; gap:5px; margin-top:9px; flex-wrap:wrap}
+  .flecha{width:32px; height:34px; border-radius:10px; border:1px solid rgba(255,255,255,.45);
+       background:rgba(255,255,255,.16); color:#fff; font-size:19px; font-weight:800; line-height:1;
+       display:grid; place-items:center; flex:0 0 auto; -webkit-tap-highlight-color:transparent}
+  .flecha:hover{background:rgba(255,255,255,.28)}
+  .flecha:disabled{opacity:.35; cursor:default; background:rgba(255,255,255,.12)}
+  #sel-semana{flex:1 1 140px; min-width:0; height:34px; border-radius:10px; border:1px solid rgba(255,255,255,.5);
+       background:#fff; color:var(--tinta); font-size:11.5px; font-weight:800; padding:0 8px; cursor:pointer}
+  .pill-cambios{background:#fff; color:#5B3FD6; font-size:10px; font-weight:900; border-radius:999px;
+       padding:4px 8px; white-space:nowrap; box-shadow:0 2px 8px rgba(10,40,20,.12)}
+
+  /* ============================================================ ESTRUCTURA */
+  .main{max-width:1120px; margin:0 auto; padding:8px 6px 28px}
+  .card{background:#fff; border:1px solid #DCEEE2; border-radius:16px; box-shadow:var(--sombra); margin-bottom:9px}
+  .tabla-card{padding:0}
+
+  /* ============================================================ TABLA (base = escritorio) */
+  .tabla-wrap{width:100%}
+  .tabla{width:100%; border-collapse:separate; border-spacing:0; table-layout:fixed; color:var(--tinta)}
+  .tabla col.c-persona{width:132px}
+  .tabla col.c-tot{width:84px}
+
+  .tabla thead th{position:sticky; top:0; z-index:5; background:#F3FBF6; border-bottom:1.5px solid #BFE3CC;
+       padding:5px 3px 6px; text-align:center; font-weight:800; color:#1E6B3A; font-size:11px; line-height:1.15;
+       vertical-align:middle}
+  .tabla thead th.trab-cab{text-align:left; padding-left:8px; background:#EAF7EE; border-radius:15px 0 0 0; z-index:7;
+       font-size:10px; letter-spacing:.05em; text-transform:uppercase; color:#1E6B3A}
+  .tabla thead th.tot-cab{border-radius:0 15px 0 0; background:#E7F7EC; z-index:7; font-size:10px; letter-spacing:.05em;
+       text-transform:uppercase; padding-left:1px; padding-right:1px}
+  .tabla thead th.col-finde{background:#FFF6E4; color:#7A4B00}
+  .tabla thead th.dia-festivo{background:#FFEDE9; color:#7A1E12}
+  .d-nom{display:block; font-weight:900; font-size:12px; letter-spacing:.02em}
+  .d-fecha{display:block; font-weight:700; font-size:9.5px; opacity:.82; font-variant-numeric:tabular-nums; margin-top:1px}
+  .d-fest{display:inline-block; margin-top:1px; font-size:8px; font-weight:900; letter-spacing:.04em; text-transform:uppercase}
+  .th-sub{display:block; font-size:8px; font-weight:800; letter-spacing:.04em; opacity:.75; margin-top:1px; text-transform:none}
+  .d-corto,.f-corta,.h-corto,.d-fest-corto{display:none}
+  .f-corta,.d-fest-corto{display:none}
+
+  .tabla tbody th.trab{background:#fff; text-align:left; padding:4px 5px 4px 8px; border-bottom:1px solid #E8F2EB;
+       vertical-align:middle; font-weight:800; color:var(--tinta); line-height:1.1}
+  .t-nombre{display:block; font-size:12.5px; font-weight:850; letter-spacing:-.01em; white-space:nowrap}
+  .t-rol{display:block; font-size:7.5px; font-weight:700; color:#7A8B80; letter-spacing:.04em;
+       text-transform:uppercase; margin-top:1px}
+  .tabla tbody tr.fila-coord > *{border-top:2px solid #CFEBD8}
+  .tabla tbody tr.fila-yo th.trab{background:#FFFDF5; box-shadow:inset 3px 0 0 #EDB54E}
+  .tabla tbody tr.fila-yo td.dia{background:#FFFDF5}
+  .tabla tbody tr.fila-yo td.tot{background:#FFF9E8}
+
+  .tabla tbody td.dia{padding:3px 3px; border-bottom:1px solid #EEF6F1; vertical-align:middle; background:#fff}
+  .tabla tbody td.dia.col-finde{background:#FCFAF3}
+  .tabla tbody td.tot{background:#F8FDF9; border-bottom:1px solid #E8F2EB; border-left:2px solid #D8EEE0;
+       text-align:center; padding:3px 2px; font-weight:900; font-variant-numeric:tabular-nums; white-space:nowrap}
+  .tot-n{font-size:13px}
+  .tot-u{font-size:8.5px; font-weight:800; color:#5E8A6C}
+
+  .casilla{position:relative; display:flex; align-items:center; justify-content:center; width:100%;
+       min-height:56px; padding:0; border:0; background:transparent; color:inherit; border-radius:10px;
+       -webkit-tap-highlight-color:transparent}
+  .casilla:not(:disabled):hover{background:rgba(46,194,88,.08)}
+  .casilla:not(:disabled):active{transform:scale(.985)}
+  .casilla:disabled{cursor:default}
+  .casilla:focus-visible{outline:2px solid var(--verde-oscuro); outline-offset:-2px}
+  .casilla.editada::after{content:""; position:absolute; top:3px; right:3px; width:7px; height:7px; border-radius:50%;
+       background:var(--partido); box-shadow:0 0 0 1.5px #fff; z-index:2}
+  .casilla.c-libre{min-height:56px; background:#FAF9F4}
+
+  .bloque{position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center;
+       gap:2px; width:100%; min-height:50px; padding:4px 3px 3px; border-radius:10px;
+       border:1px solid var(--bd); border-top:3px solid var(--bar); background:var(--bg); color:var(--tx);
+       font-weight:800; line-height:1.05; font-variant-numeric:tabular-nums; text-align:center}
+  .b-manana{--bg:#C3EFD6; --bd:#5FBF8C; --bar:#2F9E5F; --tx:#0B3A21}
+  .b-tarde{--bg:#C2E5FA; --bd:#5AA9DC; --bar:#2E86C4; --tx:#062E45}
+  .b-finde{--bg:#FFE2A6; --bd:#E0AC45; --bar:#C48A1E; --tx:#4A2C00}
+  .b-festivo{--bg:#FFCFC5; --bd:#E88C7D; --bar:#C95845; --tx:#7A1E12}
+  .b-vac{--bg:#FBD6E6; --bd:#F0A8C8; --bar:#D97BA8; --tx:#6D1236}
+  .b-partido{--bg:#EFEAFF; --bd:#B4A0FF; --bar:#7C5CFC; --tx:#2A1B6B; gap:2px}
+  .hr{display:inline-flex; flex-wrap:wrap; justify-content:center; align-items:baseline; font-size:12.5px;
+       font-weight:800; letter-spacing:-.1px; line-height:1.1; max-width:100%}
+  .hr .ini,.hr .fin,.hr .guion{white-space:nowrap}
+  .hr .guion{opacity:.72; padding:0 .5px}
+  .horas{display:inline-block; font-size:11px; font-weight:900; white-space:nowrap; margin-top:1px}
+  .horas small{font-size:8px; font-weight:800; opacity:.8}
+  .chip{display:flex; align-items:center; justify-content:center; width:100%; border-radius:7px;
+       padding:2px 2px; font-weight:800; line-height:1.05; font-variant-numeric:tabular-nums}
+  .k-manana{background:var(--manana-bg); color:var(--manana-txt)}
+  .k-tarde{background:var(--tarde-bg); color:var(--tarde-txt)}
+  .k-finde{background:var(--finde-bg); color:var(--finde-txt)}
+  .k-festivo{background:var(--festivo-bg); color:var(--festivo-txt)}
+  .libre-txt{font-size:10.5px; font-weight:700; color:#A7B0A9; font-style:italic}
+  .vac-txt{font-size:12px; font-weight:900; letter-spacing:.05em}
+  .nota-ic{display:inline-block; font-size:8.5px; line-height:1; opacity:.8; color:inherit; font-weight:900; margin-left:2px;
+       vertical-align:baseline}
+  .casilla.c-libre .nota-ic{color:#8A938C}
+
+  /* turno de la semana: etiqueta junto al nombre y tira resumen sobre la tabla */
+  .t-turno{display:inline-block; margin-top:2px; padding:1px 5px; border-radius:999px; font-size:8px; font-weight:900;
+       letter-spacing:.02em; border:1px solid transparent; white-space:nowrap; line-height:1.3}
+  .t-turno.t-A{background:#C3EFD6; border-color:#5FBF8C; color:#0B3A21}
+  .t-turno.t-B{background:#C2E5FA; border-color:#5AA9DC; color:#062E45}
+  .t-turno.t-C{background:#FFE2A6; border-color:#E0AC45; color:#4A2C00}
+  .t-turno.t-ciclo{background:#F2F7F3; border-color:#D5E6DA; color:#3C5545}
+  .tira-rot{display:flex; flex-wrap:wrap; align-items:center; gap:4px 5px; padding:8px 8px 7px; border-bottom:1px solid #EDF5EF}
+  .rot-tit{font-size:8px; font-weight:900; letter-spacing:.08em; text-transform:uppercase; color:#1E6B3A; flex:0 0 100%}
+  .rot-chip{display:inline-flex; align-items:center; gap:3px; font-size:9px; font-weight:800; padding:2px 6px;
+       border-radius:999px; border:1px solid transparent; white-space:nowrap; line-height:1.3}
+  .rot-chip .rot-sep{opacity:.45}
+  .rot-chip.t-A{background:#C3EFD6; border-color:#5FBF8C; color:#0B3A21}
+  .rot-chip.t-B{background:#C2E5FA; border-color:#5AA9DC; color:#062E45}
+  .rot-chip.t-C{background:#FFE2A6; border-color:#E0AC45; color:#4A2C00}
+  .rot-chip.t-ciclo{background:#F2F7F3; border-color:#D5E6DA; color:#3C5545}
+
+  .tabla tfoot th.trab-pie{background:#EAF7EE; text-align:left; padding:6px 5px 6px 8px; font-size:9px;
+       font-weight:900; color:#1E6B3A; letter-spacing:.06em; text-transform:uppercase;
+       border-top:2px solid #BFE3CC; vertical-align:middle}
+  .tabla tfoot td.pie{background:#F3FBF6; text-align:center; border-top:2px solid #BFE3CC; padding:6px 2px;
+       font-weight:900; font-variant-numeric:tabular-nums; white-space:nowrap}
+  .tabla tfoot td.pie.col-finde{background:#FFF9EC}
+  .tabla tfoot td.pie.dia-festivo{background:#FFEDE9}
+  .tabla tfoot td.pie-total{background:#DFF5E6; color:#14532D; border-left:2px solid #BFE3CC}
+  .pie-n{font-size:12.5px}
+  .pie-u{font-size:8px; color:#5E8A6C}
+
+  /* ============================================================ MODO COMPACTO (móvil; lo activa el JS) */
+  body.compacto .tabla col.c-persona{width:46px}
+  body.compacto .tabla col.c-tot{width:40px}
+  body.compacto .tabla thead th{padding:3px 1px 4px; font-size:8px}
+  body.compacto .tabla thead th.trab-cab{padding-left:4px; padding-right:2px; font-size:7.5px; letter-spacing:.02em}
+  body.compacto .tabla thead th.tot-cab{font-size:8px; letter-spacing:.02em}
+  body.compacto .d-nom{font-size:8.5px; letter-spacing:.01em}
+  body.compacto .d-fecha{font-size:7.5px; margin-top:0}
+  body.compacto .d-fest{font-size:6.5px}
+  body.compacto .th-sub{display:none}
+  body.compacto .d-largo,body.compacto .f-larga,body.compacto .h-largo,body.compacto .d-fest-largo{display:none}
+  body.compacto .d-corto,body.compacto .f-corta,body.compacto .h-corto,body.compacto .d-fest-corto{display:inline}
+  body.compacto .tabla tbody th.trab{padding:2px 2px 2px 4px}
+  body.compacto .t-nombre{font-size:8.5px; letter-spacing:-.2px; white-space:normal; line-height:1.02}
+  body.compacto .t-rol{display:none}
+  body.compacto .tabla tbody td.dia{padding:2px 1.5px}
+  body.compacto .casilla{min-height:46px; border-radius:7px}
+  body.compacto .casilla.c-libre{min-height:46px}
+  body.compacto .bloque{min-height:40px; padding:2px 1px 2px; border-radius:7px; border-top-width:2px; gap:0}
+  body.compacto .hr{font-size:9px; letter-spacing:-.2px; line-height:1.08}
+  body.compacto .horas{font-size:8.5px; margin-top:0}
+  body.compacto .horas small{font-size:6.5px}
+  body.compacto .chip{font-size:8.5px; padding:1px 1px; border-radius:5px; letter-spacing:-.2px}
+  body.compacto .b-partido{gap:1px}
+  body.compacto .libre-txt{font-size:8.5px}
+  body.compacto .vac-txt{font-size:9.5px}
+  body.compacto .nota-ic{font-size:7.5px; margin-left:1px}
+  body.compacto .casilla.editada::after{width:6px; height:6px; top:2px; right:2px}
+  body.compacto .t-turno{font-size:6.5px; padding:0 3px; margin-top:1px; line-height:1.35}
+  body.compacto .tira-rot{padding:7px 6px 6px; gap:3px 4px}
+  body.compacto .rot-tit{font-size:7px; letter-spacing:.07em}
+  body.compacto .rot-chip{font-size:7.5px; padding:1px 5px; gap:2px}
+  body.compacto .tabla tbody td.tot{padding:1px 1px; border-left-width:1.5px}
+  body.compacto .tot-n{font-size:8.5px}
+  body.compacto .tot-u{font-size:6.5px}
+  body.compacto .tabla tfoot th.trab-pie{padding:4px 2px 4px 4px; font-size:7.5px; letter-spacing:.02em}
+  body.compacto .tabla tfoot td.pie{padding:4px 1px}
+  body.compacto .pie-n{font-size:8.5px}
+  body.compacto .pie-u{font-size:6.5px}
+  /* teléfonos muy estrechos (< ~350 px): un paso más */
+  body.ultra .tabla col.c-persona{width:40px}
+  body.ultra .tabla col.c-tot{width:34px}
+  body.ultra .tabla thead th{font-size:7px; padding:2px 0 3px}
+  body.ultra .tabla thead th.trab-cab{font-size:6.5px}
+  body.ultra .tabla thead th.tot-cab{font-size:7px}
+  body.ultra .d-nom{font-size:7.5px}
+  body.ultra .d-fecha{font-size:6.5px}
+  body.ultra .t-nombre{font-size:7.5px}
+  body.ultra .hr{font-size:8px}
+  body.ultra .horas{font-size:7.5px}
+  body.ultra .chip{font-size:7.5px}
+  body.ultra .tot-n{font-size:7.5px}
+  body.ultra .tot-u{font-size:5.5px}
+  body.ultra .pie-n{font-size:7.5px}
+  body.ultra .pie-u{font-size:5.5px}
+  body.ultra .tabla tfoot th.trab-pie{font-size:6.5px}
+  body.ultra .bloque{border-top-width:2px; border-radius:6px; padding:1px 0 1px}
+  body.ultra .casilla{min-height:42px}
+  body.ultra .libre-txt{font-size:7.5px}
+  body.ultra .nota-ic{font-size:6.5px}
+  body.ultra .t-turno{font-size:6px; padding:0 2px}
+  body.ultra .rot-chip{font-size:7px; padding:1px 4px}
+
+  /* ============================================================ BARRA DE CONTROLES + LEYENDA + AYUDA */
+  .barra{display:flex; flex-wrap:wrap; align-items:center; gap:5px; padding:8px 8px 9px; border-top:1px solid #EDF5EF}
+  .btn-mini{display:inline-flex; align-items:center; justify-content:center; gap:4px; border:1px solid #CBE8D4;
+       background:#F7FCF8; color:#1B5E37; font-size:10px; font-weight:800; padding:6px 7px; border-radius:10px;
+       line-height:1.1; white-space:nowrap; -webkit-tap-highlight-color:transparent}
+  .btn-mini:hover{background:#EAF8EE}
+  .btn-mini[aria-pressed="true"]{background:#1E9A45; border-color:#1E9A45; color:#fff; box-shadow:0 3px 10px rgba(30,154,69,.25)}
+  .btn-mini:disabled{opacity:.42; cursor:not-allowed}
+  #btn-reset{margin-left:auto; color:#8A3B12; border-color:#F1D2B5; background:#FFF9F3}
+  #btn-reset:hover{background:#FFF1E3}
+  #btn-reset:disabled{opacity:.42}
+
+  .leyenda-card{padding:9px 10px 10px}
+  .leyenda-tit{font-size:8.5px; font-weight:900; letter-spacing:.11em; text-transform:uppercase; color:#1E6B3A; margin-bottom:5px}
+  .leyenda{display:flex; flex-wrap:wrap; gap:5px 5px; align-items:center}
+  .lchip{display:inline-flex; align-items:center; gap:4px; font-size:9.5px; font-weight:750; color:#33443A;
+       background:#F7FBF8; border:1px solid #E3F0E7; border-radius:999px; padding:3px 7px 3px 5px; white-space:nowrap}
+  .lchip small{font-weight:600; color:#7A8B80; font-size:8px}
+  .lp{width:11px; height:11px; border-radius:3px; border:1px solid rgba(0,0,0,.12); flex:0 0 auto}
+  .lp.p-manana{background:var(--manana-bg)} .lp.p-tarde{background:var(--tarde-bg)} .lp.p-finde{background:var(--finde-bg)}
+  .lp.p-festivo{background:var(--festivo-bg)} .lp.p-vac{background:#FBD6E6} .lp.p-libre{background:#F1EFE6}
+  .lp.p-partido{background:linear-gradient(135deg,var(--manana-bg) 0 50%,var(--tarde-bg) 50% 100%)}
+  .lchip-marca{background:#fff}
+  .punto{display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--partido)}
+  .l-nota{font-size:9px; opacity:.75}
+  .leyenda-pie{margin:6px 0 0; font-size:8.5px; color:#6F8076; line-height:1.4}
+
+  .ayuda-card{padding:10px 11px 11px}
+  .ayuda-card h2{margin:0 0 5px; font-size:8.5px; font-weight:900; letter-spacing:.11em; text-transform:uppercase; color:#1E6B3A}
+  .ayuda-card ul{margin:0; padding-left:15px; font-size:10px; color:#33443A; line-height:1.42}
+  .ayuda-card li{margin-bottom:3px}
+  .ayuda-card b{color:#16301F}
+  .nota-pie{margin:7px 0 0; font-size:8px; color:#7A8B80; line-height:1.4}
+
+  /* ============================================================ HOJA DE EDICIÓN (inferior en móvil, diálogo en escritorio) */
+  .velo{position:fixed; inset:0; z-index:60; background:rgba(10,26,18,.46); opacity:0; pointer-events:none;
+       transition:opacity .18s ease}
+  .velo.abierto{opacity:1; pointer-events:auto}
+  .hoja{position:fixed; z-index:70; left:0; right:0; bottom:0; width:100%; max-width:560px; margin:0 auto;
+       background:#fff; border-radius:22px 22px 0 0; box-shadow:0 -14px 44px rgba(10,26,18,.3);
+       display:flex; flex-direction:column; max-height:93vh; transform:translateY(104%); visibility:hidden;
+       transition:transform .22s ease, visibility .22s ease}
+  .hoja.abierta{transform:translateY(0); visibility:visible}
+  .asa{width:38px; height:4px; border-radius:999px; background:#D6E4DB; margin:7px auto 2px; flex:0 0 auto}
+  .hoja-cab{display:flex; align-items:flex-start; gap:8px; padding:3px 14px 8px; flex:0 0 auto}
+  .hoja-tit{flex:1 1 auto; min-width:0}
+  .hoja-sup{display:block; font-size:8px; font-weight:900; letter-spacing:.1em; text-transform:uppercase; color:#1E9A45}
+  #ed-titulo{margin:1px 0 0; font-size:16px; font-weight:850; letter-spacing:-.01em; line-height:1.15}
+  .hoja-der{display:flex; align-items:center; gap:6px; flex:0 0 auto; padding-top:2px}
+  .ed-tipo{font-size:8px; font-weight:900; text-transform:uppercase; letter-spacing:.04em; padding:3px 7px;
+       border-radius:999px; background:#EEF6F1; color:#33443A; white-space:nowrap}
+  .ed-tipo.t-manana{background:#C3EFD6; color:#0B3A21} .ed-tipo.t-tarde{background:#C2E5FA; color:#062E45}
+  .ed-tipo.t-finde{background:#FFE2A6; color:#4A2C00} .ed-tipo.t-festivo{background:#FFCFC5; color:#7A1E12}
+  .ed-tipo.t-vac{background:#FBD6E6; color:#6D1236} .ed-tipo.t-partido{background:#EFEAFF; color:#2A1B6B}
+  .ed-tipo.t-libre{background:#F1EFE6; color:#5E6E63}
+  .cerrar{width:32px; height:32px; border-radius:50%; border:1px solid #DCEBE1; background:#F7FBF8; color:#33443A;
+       font-size:14px; font-weight:800; display:grid; place-items:center; flex:0 0 auto; line-height:1}
+  .cerrar:hover{background:#EEF7F1}
+  .hoja-cuerpo{overflow-y:auto; padding:0 14px 10px; display:flex; flex-direction:column; gap:9px;
+       -webkit-overflow-scrolling:touch; overscroll-behavior:contain}
+  .hoja-pie{flex:0 0 auto; display:flex; align-items:center; flex-wrap:wrap; gap:6px; padding:9px 14px 11px;
+       border-top:1px solid #EDF5EF; background:#fff; border-radius:0 0 22px 22px}
+  .pie-der{display:flex; gap:6px; margin-left:auto}
+
+  .prev{display:flex; align-items:center; gap:9px; background:#F7FBF8; border:1px solid #E1F0E6;
+       border-radius:13px; padding:8px 9px}
+  .prev-chip{width:80px; min-height:58px; flex:0 0 auto; display:flex; align-items:center; justify-content:center;
+       border-radius:10px; background:#fff; border:1px dashed #D6E4DB; padding:3px 4px}
+  .prev-chip.prev-vacio{color:#9AA69E; font-weight:900; font-size:16px}
+  .prev-chip .bloque{min-height:48px; padding:3px 3px 2px; font-size:11px}
+  .prev-chip .hr{font-size:11px}
+  .prev-chip .horas{font-size:10px}
+  .prev-chip .chip{font-size:10px}
+  .mini-celda{width:100%; display:flex; align-items:center; justify-content:center}
+  .prev-txt{font-size:10.5px; color:#33443A; line-height:1.4; flex:1 1 auto; min-width:0}
+  .prev-txt b{color:#13251A}
+
+  .campo{display:flex; flex-direction:column; gap:5px}
+  .et{font-size:8.5px; font-weight:900; letter-spacing:.09em; text-transform:uppercase; color:#1E6B3A}
+  .presets{display:grid; grid-template-columns:1fr 1fr; gap:5px}
+  .preset{display:flex; flex-direction:column; align-items:flex-start; gap:1px; text-align:left;
+       border:1px solid #D9ECE0; background:#FAFDFB; border-radius:10px; padding:6px 8px; color:#20352A;
+       min-height:40px; -webkit-tap-highlight-color:transparent}
+  .preset:hover{background:#F1FAF4}
+  .preset .p-et{font-size:11px; font-weight:850; line-height:1.1}
+  .preset .p-sub{font-size:8px; font-weight:700; color:#7A8B80; line-height:1.15}
+  .preset.ancho{grid-column:1 / -1; flex-direction:row; align-items:center; justify-content:space-between; gap:8px; min-height:34px}
+  .preset.activo{background:#EAF8EE; border-color:#2EC258; box-shadow:0 0 0 2px rgba(46,194,88,.18)}
+  .preset.activo .p-sub{color:#1E7A40}
+
+  .tramo{display:flex; flex-direction:column; gap:5px; background:#FBFDFB; border:1px solid #E3F0E7;
+       border-radius:12px; padding:7px 8px 8px}
+  .tramo + .tramo{margin-top:6px}
+  .tramo-cab{display:flex; align-items:center; justify-content:space-between; gap:6px}
+  .tramo-et{font-size:8px; font-weight:900; letter-spacing:.08em; text-transform:uppercase; color:#1E6B3A}
+  .mini-borrar{border:0; background:transparent; color:#A4532A; font-size:8.5px; font-weight:800; padding:2px 2px;
+       text-decoration:underline dotted; text-underline-offset:2px}
+  .campo-hora{display:flex; align-items:center; gap:5px; flex-wrap:wrap}
+  .campo-hora label{flex:0 0 44px; font-size:10px; font-weight:800; color:#33443A}
+  .campo-hora input[type=time]{width:96px; height:34px; border:1px solid #CFE4D6; border-radius:9px; background:#fff;
+       color:var(--tinta); font-size:12.5px; font-weight:800; padding:0 6px; font-variant-numeric:tabular-nums}
+  .atajos{display:flex; gap:3px; margin-left:auto; flex-wrap:wrap; justify-content:flex-end}
+  .atajos button{height:30px; min-width:32px; padding:0 5px; border-radius:8px; border:1px solid #CFE4D6;
+       background:#fff; color:#1B5E37; font-size:9px; font-weight:900; white-space:nowrap;
+       font-variant-numeric:tabular-nums; -webkit-tap-highlight-color:transparent}
+  .atajos button:hover{background:#EAF8EE}
+  .atajos button:active{background:#D6F3DF; transform:scale(.96)}
+  .tramo-botones{display:flex; flex-wrap:wrap; gap:5px}
+  .mini{display:inline-flex; align-items:center; justify-content:center; gap:4px; border:1px dashed #B9DFC7;
+       background:#F7FCF8; color:#1B5E37; font-size:10px; font-weight:800; padding:7px 10px;
+       border-radius:10px; width:100%; -webkit-tap-highlight-color:transparent}
+  .mini:hover{background:#EAF8EE}
+  .pista{margin:6px 0 0; font-size:9px; color:#5E7A68; line-height:1.4}
+  .pista b{color:#1B5E37}
+  .campo-horas{display:flex; align-items:center; gap:5px; flex-wrap:wrap; margin-top:7px}
+  .campo-horas label{font-size:10px; font-weight:800; color:#33443A; flex:0 0 auto}
+  #ed-horas{width:64px; height:34px; border:1px solid #CFE4D6; border-radius:9px; background:#fff;
+       color:var(--tinta); font-size:12.5px; font-weight:800; text-align:center; padding:0 4px;
+       font-variant-numeric:tabular-nums}
+  .horas-u{font-size:10px; font-weight:800; color:#5E7A68}
+  .aviso-horas{flex:1 1 100%; font-size:9px; line-height:1.38; display:block}
+  .aviso-ok{color:#1E7A40; font-weight:700}
+  .aviso-aviso{color:#8A4B00; font-weight:700; background:#FFF8EA; border:1px solid #F2DDB4;
+       border-radius:8px; padding:5px 7px}
+  .mini-inline{border:0; background:#1E9A45; color:#fff; font-size:9px; font-weight:900; padding:3px 7px;
+       border-radius:7px; margin-left:3px}
+  .descanso-caja{background:#F7F6F1; border:1px dashed #DDD9CC; border-radius:12px; padding:10px;
+       font-size:11px; font-weight:800; color:#6F7C73; text-align:center}
+  .campo-nota label{font-size:8.5px; font-weight:900; letter-spacing:.09em; text-transform:uppercase; color:#1E6B3A}
+  .campo-nota label small{font-weight:700; letter-spacing:0; text-transform:none; color:#7A8B80}
+  #ed-nota{height:38px; border:1px solid #CFE4D6; border-radius:10px; padding:0 9px; font-size:12px;
+       color:var(--tinta); background:#fff; width:100%}
+  #ed-nota:focus,.campo-hora input[type=time]:focus,#ed-horas:focus,#ed-nota:focus{outline:none; border-color:var(--verde);
+       box-shadow:0 0 0 3px rgba(46,194,88,.18)}
+  .error{margin:0; padding:8px 10px; border-radius:10px; background:#FDECEC; border:1px solid #F3B6B0;
+       color:#9B1C1C; font-size:10px; font-weight:700; line-height:1.35}
+
+  .btn{display:inline-flex; align-items:center; justify-content:center; gap:5px; height:38px; padding:0 12px;
+       border-radius:11px; font-size:11px; font-weight:850; border:1px solid transparent; white-space:nowrap;
+       -webkit-tap-highlight-color:transparent}
+  .btn-primario{background:#1E9A45; border-color:#1E9A45; color:#fff; box-shadow:0 4px 12px rgba(30,154,69,.28)}
+  .btn-primario:hover{background:#17803A}
+  .btn-suave{background:#fff; border-color:#CFE4D6; color:#33443A}
+  .btn-suave:hover{background:#F7FBF8}
+  .btn-quitar{margin-right:auto; background:#fff; border:1px dashed #E9C9A8; color:#9A4A14;
+       font-size:10px; height:34px; padding:0 9px}
+  .btn-quitar:hover{background:#FFF7EF}
+
+  /* ============================================================ DIÁLOGO DE CONFIRMACIÓN + TOAST */
+  #velo-dlg{z-index:75}
+  .dlg{position:fixed; z-index:80; left:50%; top:50%; transform:translate(-50%,-50%);
+       width:min(380px, calc(100vw - 32px)); background:#fff; border-radius:18px;
+       box-shadow:0 20px 60px rgba(10,26,18,.34); padding:16px 16px 13px; display:none}
+  .dlg.abierto{display:block}
+  .dlg h2{margin:0 0 6px; font-size:15px; font-weight:850; letter-spacing:-.01em}
+  .dlg p{margin:0 0 12px; font-size:11px; color:#4A5B51; line-height:1.45}
+  .dlg-botones{display:flex; justify-content:flex-end; gap:6px; flex-wrap:wrap}
+  .btn-peligro{background:#B4432A; border-color:#B4432A; color:#fff}
+  .btn-peligro:hover{background:#9C3721}
+  .toast{position:fixed; left:50%; bottom:calc(14px + env(safe-area-inset-bottom,0px)); transform:translate(-50%,12px);
+       z-index:90; background:#13251A; color:#fff; font-size:10.5px; font-weight:750; padding:9px 13px;
+       border-radius:12px; box-shadow:0 10px 30px rgba(10,26,18,.35); opacity:0; pointer-events:none;
+       transition:opacity .18s ease, transform .18s ease; max-width:calc(100vw - 28px); text-align:center; line-height:1.35}
+  .toast.visible{opacity:1; transform:translate(-50%,0)}
+  body.modal-abierto{overflow:hidden}
+
+  /* ============================================================ ESCRITORIO */
+  @media (min-width:660px){
+    .cab{padding:10px 20px 11px}
+    .marca-cab{font-size:10.5px; gap:8px}
+    .logo{width:24px; height:24px; font-size:14px; border-radius:9px}
+    .etq-B{font-size:8.5px; padding:3px 7px}
+    #total-semana{font-size:24px}
+    .tot-et{font-size:8px}
+    .tot-nota{font-size:8.5px}
+    h1{font-size:22px; margin-top:4px}
+    .sub{font-size:11px; margin-top:1px}
+    .cab-sem{margin-top:7px; gap:6px}
+    .flecha{width:32px; height:34px}
+    #sel-semana{height:34px; font-size:12px; flex:0 1 320px}
+    .main{padding:8px 14px 34px}
+    .card{border-radius:18px; margin-bottom:9px}
+    .barra{padding:8px 12px 9px; gap:7px}
+    .btn-mini{font-size:11px; padding:6px 10px; border-radius:10px}
+    .tabla thead th{padding:4px 3px 5px}
+    .tabla thead th.trab-cab{padding-left:12px; font-size:10.5px}
+    .d-nom{font-size:11.5px}
+    .d-fecha{font-size:9px}
+    .tabla tbody th.trab{padding:4px 6px 4px 12px}
+    .t-nombre{font-size:13px}
+    .t-rol{font-size:7.5px}
+    .t-turno{font-size:8px; padding:1px 6px; margin-top:2px}
+    .tira-rot{padding:7px 12px 6px; gap:5px}
+    .rot-tit{flex:0 0 auto; margin-right:4px; font-size:8.5px}
+    .rot-chip{font-size:9.5px; padding:2px 7px; gap:3px}
+    .tabla tbody td.dia{padding:3px 3px}
+    .casilla{min-height:54px}
+    .casilla.c-libre{min-height:54px}
+    .bloque{min-height:48px; padding:4px 4px 3px}
+    .hr{font-size:12.5px}
+    .horas{font-size:11px}
+    .chip{padding:2px 3px}
+    .libre-txt{font-size:11px}
+    .tabla tbody td.tot{padding:3px 3px}
+    .tot-n{font-size:13px}
+    .tot-u{font-size:8.5px}
+    .tabla tfoot th.trab-pie{padding:6px 6px 6px 12px; font-size:9px}
+    .tabla tfoot td.pie{padding:6px 4px}
+    .pie-n{font-size:12.5px}
+    .pie-u{font-size:8px}
+    .leyenda-card{padding:9px 13px 10px}
+    .leyenda-tit{font-size:9px}
+    .lchip{font-size:10px; padding:3px 8px 3px 6px; gap:5px}
+    .lchip small{font-size:8.5px}
+    .lp{width:11px; height:11px}
+    .leyenda-pie{font-size:9px; margin-top:5px}
+    .ayuda-card{padding:13px 15px 14px}
+    .ayuda-card h2{font-size:9.5px}
+    .ayuda-card ul{font-size:11.5px}
+    .nota-pie{font-size:9px}
+
+    /* hoja: en escritorio se centra como diálogo */
+    .hoja{top:50%; bottom:auto; left:50%; right:auto; width:min(540px, calc(100vw - 40px)); max-height:88vh;
+          border-radius:22px; transform:translate(-50%,-46%) scale(.98); opacity:0;
+          transition:transform .2s ease, opacity .2s ease, visibility .2s ease}
+    .hoja.abierta{transform:translate(-50%,-50%) scale(1); opacity:1}
+    .asa{display:none}
+    .hoja-cab{padding:14px 18px 9px}
+    .hoja-cuerpo{padding:0 18px 12px}
+    .hoja-pie{padding:11px 18px 13px}
+    #ed-titulo{font-size:18px}
+    .preset .p-et{font-size:12px}
+    .preset .p-sub{font-size:8.5px}
+    .prev-chip{width:98px}
+    .prev-chip .hr{font-size:11px; letter-spacing:-.2px}
+    .prev-txt{font-size:11px}
+    .campo-hora label,.campo-horas label{font-size:11px}
+    .campo-hora input[type=time],#ed-horas,#ed-nota{font-size:13px}
+    .atajos button{font-size:9.5px; height:32px; min-width:34px}
+  }
+  @media (min-width:660px) and (max-width:760px){
+    .tabla col.c-persona{width:110px}
+    .tabla col.c-tot{width:72px}
+  }
+</style>
+</head>
+<body>
+
+<header class="cab">
+  <div class="cab-in">
+    <div class="cab-sup">
+      <div class="marca-cab">
+        <span class="logo" aria-hidden="true">M</span>
+        <span>Malato · Turnos</span>
+        <span class="etq-B">Propuesta B</span>
+      </div>
+      <div class="tot-cab" aria-live="polite">
+        <span class="tot-et">Total semana</span>
+        <b id="total-semana">—</b>
+        <span class="tot-nota" id="total-nota">—</span>
+      </div>
+    </div>
+    <h1>Cuadrícula semanal</h1>
+    <p class="sub" id="sub-cab">Días en columnas · toca una casilla para cambiarla.</p>
+    <div class="cab-sem">
+      <button type="button" class="flecha" id="sem-antes" aria-label="Semana anterior">‹</button>
+      <select id="sel-semana" aria-label="Elegir semana"></select>
+      <button type="button" class="flecha" id="sem-despues" aria-label="Semana siguiente">›</button>
+      <span class="pill-cambios" id="pill-cambios" hidden></span>
+    </div>
+  </div>
+</header>
+
+<main class="main">
+  <section class="card tabla-card" aria-label="Cuadrícula de turnos de la semana">
+    <div class="tira-rot" id="tira-rot" aria-label="Turno de la semana de cada trabajadora"></div>
+    <div class="tabla-wrap">
+      <table class="tabla" id="tabla" aria-label="Turnos: los días de la semana en columnas y las trabajadoras en filas">
+        <colgroup>
+          <col class="c-persona">
+          <col class="c-dia"><col class="c-dia"><col class="c-dia"><col class="c-dia"><col class="c-dia"><col class="c-dia"><col class="c-dia">
+          <col class="c-tot">
+        </colgroup>
+        <thead id="tabla-head"></thead>
+        <tbody id="tabla-body"></tbody>
+        <tfoot id="tabla-foot"></tfoot>
+      </table>
+    </div>
+    <div class="barra">
+      <button type="button" class="btn-mini" id="btn-solo" aria-pressed="false">Solo lectura</button>
+      <button type="button" class="btn-mini" id="btn-yo" aria-pressed="false">Incluir mi fila (YO)</button>
+      <button type="button" class="btn-mini" id="btn-reset" disabled>↺ Volver a datos de partida</button>
+    </div>
+  </section>
+
+  <section class="card leyenda-card" aria-label="Leyenda de colores">
+    <div class="leyenda-tit">Colores</div>
+    <div class="leyenda">
+      <span class="lchip"><i class="lp p-manana"></i>Mañana</span>
+      <span class="lchip"><i class="lp p-tarde"></i>Tarde</span>
+      <span class="lchip"><i class="lp p-finde"></i>Finde <small>sáb y dom</small></span>
+      <span class="lchip"><i class="lp p-festivo"></i>Festivo</span>
+      <span class="lchip"><i class="lp p-vac"></i>Vacaciones</span>
+      <span class="lchip"><i class="lp p-partido"></i>Partido <small>dos tramos</small></span>
+      <span class="lchip"><i class="lp p-libre"></i>Libre</span>
+      <span class="lchip lchip-marca"><i class="punto"></i>Cambiada</span>
+      <span class="lchip lchip-marca"><span class="l-nota" aria-hidden="true">✎</span>Nota</span>
+    </div>
+    <p class="leyenda-pie">El color de cada casilla indica el tipo de turno: <b>verde</b> mañana (hasta las 16:00), <b>azul</b> tarde, <b>ámbar</b> finde (sábado y domingo), <b>coral</b> festivo, <b>rosa</b> vacaciones y <b>lila</b> partido (mañana y tarde el mismo día, con cada tramo de su color). «Libre» se queda en crema, muy discreto.</p>
+    <p class="leyenda-pie"><b>Turno de la semana:</b> la etiqueta junto a cada nombre y la tira de arriba dicen el turno que le toca esa semana según la rotación del «Calendario laboral». Tienda (OP 1–3): <b>Mañana</b> = «Mañanas y sábado» (clave A), <b>Tarde</b> = «Lunes mañana y tardes» (B), <b>Finde</b> = «Domingo entero y tardes» (C), en ciclo de 3 semanas. Coordinación y Jefa: <b>Semana 1–4</b> del ciclo de 4. Se calcula con la fecha del lunes de cada semana (anclas 19/10/2026 y 26/10/2026) y cuadra con las marcas de la hoja original (FD/M/T y 1ª–4ª); los horarios de los días pueden variar por vacaciones o cambios puntuales.</p>
+  </section>
+
+  <section class="card ayuda-card" aria-label="Cómo se usa">
+    <h2>Cómo se lee y se edita</h2>
+    <ul>
+      <li>Cada <b>columna</b> es un día (LUNES → DOMINGO) y cada <b>fila</b> una trabajadora: <b>OP 1, OP 2, OP 3, COORD 1 y COORD 2</b>. La fila <b>YO</b> (Jefa) se enseña u oculta con el botón <b>«Incluir mi fila (YO)»</b>; el total de la semana cuenta las filas que ves (lo indica debajo del total).</li>
+      <li>Junto a cada nombre y en la <b>tira de arriba</b> está el <b>turno de esa semana</b>: <b>Mañana / Tarde / Finde</b> en la tienda (ciclo de 3 semanas) y <b>Semana 1–4</b> en coordinación y Jefa (ciclo de 4). La etiqueta va del color de su turno para que se lea de un vistazo y cuadra con las marcas de la hoja original; el horario de cada día es el que hay en las casillas (puede variar por vacaciones o cambios puntuales).</li>
+      <li>En cada casilla sale el <b>horario y las horas solo si esa persona está de turno</b>; si no, pone <i>libre</i> (o <i>VAC</i> en vacaciones). A la <b>derecha</b> está el total de cada persona; <b>abajo</b>, el total de cada día; y en la <b>cabecera</b>, el total de la semana.</li>
+      <li><b>Toca una casilla</b> para cambiarla: ajusta la <b>entrada</b> o la <b>salida</b> (atajos <b>−2 h, −1 h, +1 h, +2 h</b>), elige un turno de la lista, pon <b>libre / vacaciones / festivo</b>, añade un <b>segundo tramo</b> o escribe una <b>nota</b>. Los totales se recalculan solos.</li>
+      <li>Las casillas cambiadas llevan un <b>punto violeta</b> y el <b>✎</b> indica que tienen nota (se lee al abrir la casilla). «Quitar este cambio» (dentro del editor) restaura solo esa casilla; <b>«Volver a datos de partida»</b> borra todo y vuelve a la semana 1.</li>
+      <li>Los cambios se guardan <b>solo en este navegador</b> (localStorage) y no se envían a ningún sitio. En el móvil la tabla se <b>compacta sola</b> (nombres y cabeceras cortas) para que la semana entera entre de un vistazo, sin arrastrar de lado.</li>
+    </ul>
+    <p class="nota-pie">Demo local · Propuesta B · datos reales de las 16 semanas de verano (15/06 → 04/10/2026) · no toca la app ni sube nada a la Pi.</p>
+  </section>
+</main>
+
+<!-- capa del editor -->
+<div class="velo" id="velo" aria-hidden="true"></div>
+<section class="hoja" id="hoja" role="dialog" aria-modal="true" aria-labelledby="ed-titulo" aria-hidden="true" tabindex="-1">
+  <div class="asa" aria-hidden="true"></div>
+  <header class="hoja-cab">
+    <div class="hoja-tit">
+      <span class="hoja-sup" id="ed-sup">Semana 1 · 15/06 – 21/06</span>
+      <h2 id="ed-titulo">OP 1 · Lunes</h2>
+    </div>
+    <div class="hoja-der">
+      <span class="ed-tipo" id="ed-tipo">Libre</span>
+      <button type="button" class="cerrar" id="ed-cerrar" aria-label="Cerrar">✕</button>
+    </div>
+  </header>
+  <div class="hoja-cuerpo">
+    <div class="prev" id="ed-prev" aria-live="polite">
+      <div class="prev-chip" id="ed-prev-chip"></div>
+      <div class="prev-txt" id="ed-prev-txt"></div>
+    </div>
+
+    <div class="campo">
+      <span class="et" id="et-turno">Turno</span>
+      <div class="presets" id="ed-presets" role="group" aria-labelledby="et-turno"></div>
+    </div>
+
+    <div id="bloque-horario">
+      <div class="tramo" id="tramo1">
+        <div class="tramo-cab"><span class="tramo-et">Tramo 1</span></div>
+        <div class="campo-hora">
+          <label for="ed-ini1">Entrada</label>
+          <input type="time" id="ed-ini1" step="300" autocomplete="off">
+          <div class="atajos" role="group" aria-label="Ajustar la hora de entrada del tramo 1">
+            <button type="button" data-ajuste="-120" data-tramo="0" data-campo="ini" title="Entrada: 2 horas antes" aria-label="Entrada, 2 horas antes">−2 h</button>
+            <button type="button" data-ajuste="-60" data-tramo="0" data-campo="ini" title="Entrada: 1 hora antes" aria-label="Entrada, 1 hora antes">−1 h</button>
+            <button type="button" data-ajuste="60" data-tramo="0" data-campo="ini" title="Entrada: 1 hora más tarde" aria-label="Entrada, 1 hora más tarde">+1 h</button>
+            <button type="button" data-ajuste="120" data-tramo="0" data-campo="ini" title="Entrada: 2 horas más tarde (p. ej. accidente)" aria-label="Entrada, 2 horas más tarde">+2 h</button>
+          </div>
+        </div>
+        <div class="campo-hora">
+          <label for="ed-fin1">Salida</label>
+          <input type="time" id="ed-fin1" step="300" autocomplete="off">
+          <div class="atajos" role="group" aria-label="Ajustar la hora de salida del tramo 1">
+            <button type="button" data-ajuste="-120" data-tramo="0" data-campo="fin" title="Salida: 2 horas antes" aria-label="Salida, 2 horas antes">−2 h</button>
+            <button type="button" data-ajuste="-60" data-tramo="0" data-campo="fin" title="Salida: 1 hora antes" aria-label="Salida, 1 hora antes">−1 h</button>
+            <button type="button" data-ajuste="60" data-tramo="0" data-campo="fin" title="Salida: 1 hora más tarde" aria-label="Salida, 1 hora más tarde">+1 h</button>
+            <button type="button" data-ajuste="120" data-tramo="0" data-campo="fin" title="Salida: 2 horas más tarde" aria-label="Salida, 2 horas más tarde">+2 h</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="tramo" id="tramo2" hidden>
+        <div class="tramo-cab">
+          <span class="tramo-et">Tramo 2 (partido)</span>
+          <button type="button" class="mini-borrar" id="ed-quitar-tramo2">Quitar tramo 2</button>
+        </div>
+        <div class="campo-hora">
+          <label for="ed-ini2">Entrada</label>
+          <input type="time" id="ed-ini2" step="300" autocomplete="off">
+          <div class="atajos" role="group" aria-label="Ajustar la hora de entrada del tramo 2">
+            <button type="button" data-ajuste="-120" data-tramo="1" data-campo="ini" title="Entrada: 2 horas antes" aria-label="Entrada del tramo 2, 2 horas antes">−2 h</button>
+            <button type="button" data-ajuste="-60" data-tramo="1" data-campo="ini" title="Entrada: 1 hora antes" aria-label="Entrada del tramo 2, 1 hora antes">−1 h</button>
+            <button type="button" data-ajuste="60" data-tramo="1" data-campo="ini" title="Entrada: 1 hora más tarde" aria-label="Entrada del tramo 2, 1 hora más tarde">+1 h</button>
+            <button type="button" data-ajuste="120" data-tramo="1" data-campo="ini" title="Entrada: 2 horas más tarde" aria-label="Entrada del tramo 2, 2 horas más tarde">+2 h</button>
+          </div>
+        </div>
+        <div class="campo-hora">
+          <label for="ed-fin2">Salida</label>
+          <input type="time" id="ed-fin2" step="300" autocomplete="off">
+          <div class="atajos" role="group" aria-label="Ajustar la hora de salida del tramo 2">
+            <button type="button" data-ajuste="-120" data-tramo="1" data-campo="fin" title="Salida: 2 horas antes" aria-label="Salida del tramo 2, 2 horas antes">−2 h</button>
+            <button type="button" data-ajuste="-60" data-tramo="1" data-campo="fin" title="Salida: 1 hora antes" aria-label="Salida del tramo 2, 1 hora antes">−1 h</button>
+            <button type="button" data-ajuste="60" data-tramo="1" data-campo="fin" title="Salida: 1 hora más tarde" aria-label="Salida del tramo 2, 1 hora más tarde">+1 h</button>
+            <button type="button" data-ajuste="120" data-tramo="1" data-campo="fin" title="Salida: 2 horas más tarde" aria-label="Salida del tramo 2, 2 horas más tarde">+2 h</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="tramo-botones">
+        <button type="button" class="mini" id="ed-add-tramo">＋ Añadir segundo tramo (partido)</button>
+      </div>
+      <p class="pista" id="pista-accidente">Si alguien llega <b>2 h más tarde</b> (p. ej. un accidente), pulsa <b>+2 h</b> en <b>Entrada</b>; si se va <b>2 h antes</b>, pulsa <b>−2 h</b> en <b>Salida</b>.</p>
+
+      <div class="campo-horas">
+        <label for="ed-horas">Horas del día</label>
+        <input type="text" id="ed-horas" inputmode="decimal" autocomplete="off" aria-describedby="ed-aviso-horas">
+        <span class="horas-u">h</span>
+        <span class="aviso-horas" id="ed-aviso-horas"></span>
+      </div>
+    </div>
+
+    <div id="bloque-descanso" hidden>
+      <div class="descanso-caja" id="ed-descanso-txt">Día libre · 0,00 h</div>
+    </div>
+
+    <div class="campo campo-nota">
+      <label for="ed-nota">Nota <small>(opcional)</small></label>
+      <input type="text" id="ed-nota" maxlength="60" autocomplete="off" placeholder="p. ej. llega 2 h más tarde por accidente">
+    </div>
+
+    <div class="error" id="ed-error" hidden role="alert"></div>
+  </div>
+  <footer class="hoja-pie">
+    <button type="button" class="btn btn-quitar" id="ed-quitar" hidden>Quitar este cambio</button>
+    <div class="pie-der">
+      <button type="button" class="btn btn-suave" id="ed-cancelar">Cancelar</button>
+      <button type="button" class="btn btn-primario" id="ed-guardar">Guardar</button>
+    </div>
+  </footer>
+</section>
+
+<!-- confirmación de volver a datos de partida -->
+<div class="velo" id="velo-dlg" aria-hidden="true"></div>
+<div class="dlg" id="dlg-reset" role="alertdialog" aria-modal="true" aria-labelledby="dlg-titulo" aria-describedby="dlg-txt" aria-hidden="true">
+  <h2 id="dlg-titulo">¿Volver a datos de partida?</h2>
+  <p id="dlg-txt">Se borrarán todos los cambios guardados y se volverá a la semana 1. No se puede deshacer.</p>
+  <div class="dlg-botones">
+    <button type="button" class="btn btn-suave" id="dlg-cancelar">Cancelar</button>
+    <button type="button" class="btn btn-peligro" id="dlg-ok">Sí, volver a datos de partida</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="application/json" id="datos-reales">{"meta":{"titulo":"Horarios de verano 2026","fuente":"docs/referencia/horarios-verano-2026-anonimizado.xlsx · hoja VacasTodas2026 · sección con etiquetas OP 1-3 / COORD 1-2 / YO","personas":["OP 1","OP 2","OP 3","COORD 1","COORD 2","YO"],"dias":["lunes","martes","miércoles","jueves","viernes","sábado","domingo"]},"semanas":[{"id":"15/06-21/06","numero":1,"inicio":"2026-06-15","filas":[{"persona":"OP 1","marca":"FD","total":18.5,"totalHoja":18.5,"dias":[{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"09:00","fin":"15:00"},{"ini":"17:00","fin":"21:30"}],"horas":10.5,"nota":""}]},{"persona":"OP 2","marca":"M","total":11.5,"totalHoja":11.5,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"11:30","fin":"14:30"}],"horas":3,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"09:30","fin":"14:30"}],"horas":5,"nota":""},{"estado":"turno","tramos":[{"ini":"11:00","fin":"14:30"}],"horas":3.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""}]},{"persona":"OP 3","marca":"T","total":16,"totalHoja":16,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""}]},{"persona":"COORD 1","marca":"2ª","total":35.5,"totalHoja":35.5,"dias":[{"estado":"turno","tramos":[{"ini":"07:00","fin":"14:30"}],"horas":7.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"07:00","fin":"14:30"}],"horas":7.5,"nota":""},{"estado":"turno","tramos":[{"ini":"07:00","fin":"14:30"}],"horas":7.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":""},{"estado":"turno","tramos":[{"ini":"09:00","fin":"15:00"}],"horas":6,"nota":""}]},{"persona":"COORD 2","marca":"2ª","total":14.5,"totalHoja":14.5,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"07:00","fin":"14:30"}],"horas":7.5,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""}]},{"persona":"YO","marca":"","total":7,"totalHoja":null,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":""}]}]},{"id":"22/06-28/06","numero":2,"inicio":"2026-06-22","filas":[{"persona":"OP 1","marca":"M","total":0,"totalHoja":0,"dias":[{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""}]},{"persona":"OP 2","marca":"T","total":26.5,"totalHoja":26.5,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"09:00","fin":"15:00"},{"ini":"17:00","fin":"21:30"}],"horas":10.5,"nota":""}]},{"persona":"OP 3","marca":"FD","total":0,"totalHoja":0,"dias":[{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""}]},{"persona":"COORD 1","marca":"3ª","total":26.5,"totalHoja":26.5,"dias":[{"estado":"turno","tramos":[{"ini":"07:00","fin":"14:30"},{"ini":"17:30","fin":"21:30"}],"horas":11.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"07:00","fin":"14:30"}],"horas":7.5,"nota":""},{"estado":"turno","tramos":[{"ini":"07:00","fin":"14:30"}],"horas":7.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""}]},{"persona":"COORD 2","marca":"3ª","total":27.5,"totalHoja":27.5,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"11:30","fin":"14:30"}],"horas":3,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"07:00","fin":"14:30"}],"horas":7.5,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":""},{"estado":"turno","tramos":[{"ini":"09:00","fin":"15:00"}],"horas":6,"nota":""}]},{"persona":"YO","marca":"","total":14,"totalHoja":null,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":""}]}]},{"id":"29/06-05/07","numero":3,"inicio":"2026-06-29","filas":[{"persona":"OP 1","marca":"T","total":20,"totalHoja":20,"dias":[{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""}]},{"persona":"OP 2","marca":"FD","total":17.5,"totalHoja":17.5,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"11:30","fin":"14:30"}],"horas":3,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"09:00","fin":"15:00"},{"ini":"17:00","fin":"21:30"}],"horas":10.5,"nota":""}]},{"persona":"OP 3","marca":"M","total":0,"totalHoja":0,"dias":[{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""}]},{"persona":"COORD 1","marca":"4ª","total":36.5,"totalHoja":36.5,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"07:00","fin":"14:30"}],"horas":7.5,"nota":""},{"estado":"turno","tramos":[{"ini":"07:00","fin":"14:30"}],"horas":7.5,"nota":""},{"estado":"turno","tramos":[{"ini":"07:00","fin":"14:30"}],"horas":7.5,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":""}]},{"persona":"COORD 2","marca":"4ª","total":29,"totalHoja":29,"dias":[{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"}],"horas":6.5,"nota":""},{"estado":"turno","tramos":[{"ini":"11:30","fin":"14:30"}],"horas":3,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"}],"horas":6.5,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":""},{"estado":"turno","tramos":[{"ini":"09:00","fin":"15:00"}],"horas":6,"nota":""}]},{"persona":"YO","marca":"","total":0,"totalHoja":null,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""}]}]},{"id":"06/07-12/07","numero":4,"inicio":"2026-07-06","filas":[{"persona":"OP 1","marca":"FD","total":18.5,"totalHoja":18.5,"dias":[{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"09:00","fin":"15:00"},{"ini":"17:00","fin":"21:30"}],"horas":10.5,"nota":""}]},{"persona":"OP 2","marca":"M","total":16,"totalHoja":16,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""}]},{"persona":"OP 3","marca":"T","total":8.5,"totalHoja":8.5,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"10:30","fin":"14:30"}],"horas":4,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"10:30","fin":"15:00"}],"horas":4.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""}]},{"persona":"COORD 1","marca":"1ª","total":39,"totalHoja":39,"dias":[{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"}],"horas":6.5,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"}],"horas":6.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"}],"horas":6.5,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"}],"horas":6.5,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":""},{"estado":"turno","tramos":[{"ini":"09:00","fin":"15:00"}],"horas":6,"nota":""}]},{"persona":"COORD 2","marca":"1ª","total":9.5,"totalHoja":9.5,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"}],"horas":6.5,"nota":""},{"estado":"turno","tramos":[{"ini":"09:00","fin":"12:00"}],"horas":3,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""}]},{"persona":"YO","marca":"","total":7,"totalHoja":null,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":""}]}]},{"id":"13/07-19/07","numero":5,"inicio":"2026-07-13","filas":[{"persona":"OP 1","marca":"M","total":12,"totalHoja":12,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""}]},{"persona":"OP 2","marca":"T","total":0,"totalHoja":0,"dias":[{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""}]},{"persona":"OP 3","marca":"FD","total":25.5,"totalHoja":25.5,"dias":[{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"11:30","fin":"14:30"},{"ini":"17:30","fin":"21:30"}],"horas":7,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"09:00","fin":"15:00"},{"ini":"17:00","fin":"21:30"}],"horas":10.5,"nota":""}]},{"persona":"COORD 1","marca":"2ª","total":32.5,"totalHoja":32.5,"dias":[{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"}],"horas":6.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"}],"horas":6.5,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"}],"horas":6.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":""},{"estado":"turno","tramos":[{"ini":"09:00","fin":"15:00"}],"horas":6,"nota":""}]},{"persona":"COORD 2","marca":"2ª","total":24.5,"totalHoja":24.5,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"09:30","fin":"13:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"}],"horas":6.5,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":""}]},{"persona":"YO","marca":"","total":0,"totalHoja":null,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""}]}]},{"id":"20/07-26/07","numero":6,"inicio":"2026-07-20","filas":[{"persona":"OP 1","marca":"T","total":20.5,"totalHoja":20.5,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"10:30","fin":"15:00"}],"horas":4.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""}]},{"persona":"OP 2","marca":"FD","total":0,"totalHoja":0,"dias":[{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""}]},{"persona":"OP 3","marca":"M","total":14.5,"totalHoja":14.5,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"09:00","fin":"15:00"},{"ini":"17:00","fin":"21:30"}],"horas":10.5,"nota":""}]},{"persona":"COORD 1","marca":"3ª","total":23.5,"totalHoja":23.5,"dias":[{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"},{"ini":"17:30","fin":"21:30"}],"horas":10.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"}],"horas":6.5,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"}],"horas":6.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""}]},{"persona":"COORD 2","marca":"3ª","total":30,"totalHoja":30,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"}],"horas":6.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"09:30","fin":"13:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"}],"horas":6.5,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":""},{"estado":"turno","tramos":[{"ini":"09:00","fin":"15:00"}],"horas":6,"nota":""}]},{"persona":"YO","marca":"","total":9,"totalHoja":null,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"10:00"}],"horas":2,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":""}]}]},{"id":"27/07-02/08","numero":7,"inicio":"2026-07-27","filas":[{"persona":"OP 1","marca":"FD","total":25,"totalHoja":25,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"11:00","fin":"14:30"}],"horas":3.5,"nota":""},{"estado":"turno","tramos":[{"ini":"11:00","fin":"14:30"}],"horas":3.5,"nota":""},{"estado":"turno","tramos":[{"ini":"09:30","fin":"13:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"11:00","fin":"14:30"}],"horas":3.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"09:00","fin":"15:00"},{"ini":"17:00","fin":"21:30"}],"horas":10.5,"nota":""}]},{"persona":"OP 2","marca":"M","total":16,"totalHoja":16,"dias":[{"estado":"turno","tramos":[{"ini":"11:00","fin":"14:30"}],"horas":3.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"10:30","fin":"15:00"},{"ini":"17:30","fin":"21:30"}],"horas":8.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""}]},{"persona":"OP 3","marca":"T","total":16,"totalHoja":16,"dias":[{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""}]},{"persona":"COORD 1","marca":"4ª","total":33.5,"totalHoja":33.5,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"}],"horas":6.5,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"}],"horas":6.5,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"}],"horas":6.5,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":""}]},{"persona":"COORD 2","marca":"4ª","total":27.5,"totalHoja":27.5,"dias":[{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"}],"horas":6.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"09:30","fin":"13:30"}],"horas":3,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"13:00"}],"horas":5,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":""},{"estado":"turno","tramos":[{"ini":"09:00","fin":"15:00"}],"horas":6,"nota":""}]},{"persona":"YO","marca":"","total":0,"totalHoja":null,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""}]}]},{"id":"03/08-09/08","numero":8,"inicio":"2026-08-03","filas":[{"persona":"OP 1","marca":"M","total":16.5,"totalHoja":16.5,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"11:00","fin":"14:30"}],"horas":3.5,"nota":""},{"estado":"turno","tramos":[{"ini":"09:30","fin":"14:30"}],"horas":5,"nota":""},{"estado":"turno","tramos":[{"ini":"11:00","fin":"14:30"}],"horas":3.5,"nota":""},{"estado":"turno","tramos":[{"ini":"10:00","fin":"14:30"}],"horas":4.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""}]},{"persona":"OP 2","marca":"T","total":20.5,"totalHoja":20.5,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"10:30","fin":"15:00"}],"horas":4.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""}]},{"persona":"OP 3","marca":"FD","total":30,"totalHoja":30,"dias":[{"estado":"turno","tramos":[{"ini":"11:00","fin":"14:30"},{"ini":"17:30","fin":"21:30"}],"horas":7.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"09:30","fin":"13:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"09:30","fin":"13:30"}],"horas":4,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"09:00","fin":"15:00"},{"ini":"17:00","fin":"21:30"}],"horas":10.5,"nota":""}]},{"persona":"COORD 1","marca":"1ª","total":32.5,"totalHoja":32.5,"dias":[{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"}],"horas":6.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"}],"horas":6.5,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"}],"horas":6.5,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":""},{"estado":"turno","tramos":[{"ini":"09:00","fin":"15:00"}],"horas":6,"nota":""}]},{"persona":"COORD 2","marca":"1ª","total":6.5,"totalHoja":6.5,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"}],"horas":6.5,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""}]},{"persona":"YO","marca":"","total":7,"totalHoja":null,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":""}]}]},{"id":"10/08-16/08","numero":9,"inicio":"2026-08-10","filas":[{"persona":"OP 1","marca":"T","total":18.5,"totalHoja":18.5,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"11:00","fin":"14:30"}],"horas":3.5,"nota":""},{"estado":"turno","tramos":[{"ini":"11:00","fin":"14:30"}],"horas":4.5,"nota":""},{"estado":"turno","tramos":[{"ini":"09:00","fin":"15:00"},{"ini":"17:00","fin":"21:30"}],"horas":10.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""}]},{"persona":"OP 2","marca":"FD","total":29,"totalHoja":29,"dias":[{"estado":"turno","tramos":[{"ini":"11:00","fin":"14:30"}],"horas":3.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"10:00","fin":"13:00"},{"ini":"17:30","fin":"21:30"}],"horas":7,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"09:00","fin":"15:00"},{"ini":"17:00","fin":"21:30"}],"horas":10.5,"nota":""}]},{"persona":"OP 3","marca":"M","total":11,"totalHoja":11,"dias":[{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"11:00","fin":"14:30"},{"ini":"17:30","fin":"21:30"}],"horas":3.5,"nota":""},{"estado":"turno","tramos":[{"ini":"11:00","fin":"14:30"}],"horas":3.5,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""}]},{"persona":"COORD 1","marca":"2ª","total":32.5,"totalHoja":32.5,"dias":[{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"}],"horas":6.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"}],"horas":6.5,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"}],"horas":6.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":""},{"estado":"turno","tramos":[{"ini":"09:00","fin":"15:00"}],"horas":6,"nota":""}]},{"persona":"COORD 2","marca":"2ª","total":20.5,"totalHoja":20.5,"dias":[{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"}],"horas":6.5,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":""}]},{"persona":"YO","marca":"","total":0,"totalHoja":null,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""}]}]},{"id":"17/08-23/08","numero":10,"inicio":"2026-08-17","filas":[{"persona":"OP 1","marca":"FD","total":0,"totalHoja":0,"dias":[{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""}]},{"persona":"OP 2","marca":"M","total":0,"totalHoja":0,"dias":[{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""}]},{"persona":"OP 3","marca":"T","total":29.5,"totalHoja":29.5,"dias":[{"estado":"turno","tramos":[{"ini":"11:30","fin":"14:30"},{"ini":"17:30","fin":"21:30"}],"horas":7,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"09:00","fin":"15:00"},{"ini":"17:00","fin":"21:30"}],"horas":10.5,"nota":""}]},{"persona":"COORD 1","marca":"3ª","total":32,"totalHoja":32,"dias":[{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"}],"horas":6.5,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"}],"horas":6.5,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"}],"horas":6.5,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"}],"horas":6.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"09:00","fin":"15:00"}],"horas":6,"nota":""}]},{"persona":"COORD 2","marca":"3ª","total":25.5,"totalHoja":25.5,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"09:30","fin":"13:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"}],"horas":6.5,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""}]},{"persona":"YO","marca":"","total":14,"totalHoja":null,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":""}]}]},{"id":"24/08-30/08","numero":11,"inicio":"2026-08-24","filas":[{"persona":"OP 1","marca":"M","total":0,"totalHoja":0,"dias":[{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""}]},{"persona":"OP 2","marca":"T","total":0,"totalHoja":0,"dias":[{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""}]},{"persona":"OP 3","marca":"FD","total":34.5,"totalHoja":34.5,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"10:30","fin":"14:30"},{"ini":"17:30","fin":"21:30"}],"horas":8,"nota":""},{"estado":"turno","tramos":[{"ini":"10:30","fin":"14:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"09:00","fin":"15:00"},{"ini":"17:00","fin":"21:30"}],"horas":10.5,"nota":""}]},{"persona":"COORD 1","marca":"4ª","total":36.5,"totalHoja":36.5,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"13:30"},{"ini":"17:30","fin":"21:30"}],"horas":9.5,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"}],"horas":6.5,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"}],"horas":6.5,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":""}]},{"persona":"COORD 2","marca":"4ª","total":34,"totalHoja":34,"dias":[{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"},{"ini":"17:30","fin":"21:30"}],"horas":10.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"09:30","fin":"13:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"}],"horas":6.5,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":""},{"estado":"turno","tramos":[{"ini":"09:00","fin":"15:00"}],"horas":6,"nota":""}]},{"persona":"YO","marca":"","total":0,"totalHoja":null,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""}]}]},{"id":"31/08-06/09","numero":12,"inicio":"2026-08-31","filas":[{"persona":"OP 1","marca":"T","total":16,"totalHoja":16,"dias":[{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""}]},{"persona":"OP 2","marca":"FD","total":18.5,"totalHoja":18.5,"dias":[{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"17:30","fin":"21:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"09:00","fin":"15:00"},{"ini":"17:00","fin":"21:30"}],"horas":10.5,"nota":""}]},{"persona":"OP 3","marca":"M","total":15.5,"totalHoja":15.5,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"11:30","fin":"14:30"}],"horas":3,"nota":""},{"estado":"turno","tramos":[{"ini":"10:30","fin":"14:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"10:30","fin":"14:30"}],"horas":4,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"10:30","fin":"15:00"}],"horas":4.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""}]},{"persona":"COORD 1","marca":"1ª","total":34.5,"totalHoja":34.5,"dias":[{"estado":"turno","tramos":[{"ini":"08:00","fin":"14:30"}],"horas":6.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"07:00","fin":"14:30"}],"horas":7.5,"nota":""},{"estado":"turno","tramos":[{"ini":"07:00","fin":"14:30"}],"horas":7.5,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":"$$$"},{"estado":"turno","tramos":[{"ini":"09:00","fin":"15:00"}],"horas":6,"nota":""}]},{"persona":"COORD 2","marca":"1ª","total":0,"totalHoja":0,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""}]},{"persona":"YO","marca":"","total":7,"totalHoja":null,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":""}]}]},{"id":"07/09-13/09","numero":13,"inicio":"2026-09-07","filas":[{"persona":"OP 1","marca":"FD","total":19.5,"totalHoja":19.5,"dias":[{"estado":"turno","tramos":[{"ini":"17:00","fin":"21:30"}],"horas":4.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"17:00","fin":"21:30"}],"horas":4.5,"nota":""},{"estado":"turno","tramos":[{"ini":"09:00","fin":"15:00"},{"ini":"17:00","fin":"21:30"}],"horas":10.5,"nota":""}]},{"persona":"OP 2","marca":"M","total":20,"totalHoja":20,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":"xx"},{"estado":"turno","tramos":[{"ini":"11:00","fin":"14:30"}],"horas":3.5,"nota":""},{"estado":"turno","tramos":[{"ini":"11:00","fin":"14:30"}],"horas":3.5,"nota":""},{"estado":"turno","tramos":[{"ini":"09:30","fin":"14:30"}],"horas":5,"nota":""},{"estado":"turno","tramos":[{"ini":"11:00","fin":"14:30"}],"horas":3.5,"nota":""},{"estado":"turno","tramos":[{"ini":"10:30","fin":"15:00"}],"horas":4.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""}]},{"persona":"OP 3","marca":"T","total":18,"totalHoja":18,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"17:00","fin":"21:30"}],"horas":4.5,"nota":""},{"estado":"turno","tramos":[{"ini":"17:00","fin":"21:30"}],"horas":4.5,"nota":""},{"estado":"turno","tramos":[{"ini":"17:00","fin":"21:30"}],"horas":4.5,"nota":""},{"estado":"turno","tramos":[{"ini":"17:00","fin":"21:30"}],"horas":4.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""}]},{"persona":"COORD 1","marca":"2ª","total":29.5,"totalHoja":29.5,"dias":[{"estado":"turno","tramos":[{"ini":"07:00","fin":"14:30"}],"horas":7.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"07:00","fin":"14:30"}],"horas":7.5,"nota":""},{"estado":"turno","tramos":[{"ini":"07:00","fin":"14:30"}],"horas":7.5,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":"$$$"},{"estado":"libre","tramos":[],"horas":0,"nota":""}]},{"persona":"COORD 2","marca":"2ª","total":0,"totalHoja":0,"dias":[{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""}]},{"persona":"YO","marca":"","total":7,"totalHoja":null,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":""}]}]},{"id":"14/09-20/09","numero":14,"inicio":"2026-09-14","filas":[{"persona":"OP 1","marca":"M","total":21,"totalHoja":21,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"11:30","fin":"14:30"}],"horas":3,"nota":""},{"estado":"turno","tramos":[{"ini":"17:00","fin":"21:30"}],"horas":4.5,"nota":""},{"estado":"turno","tramos":[{"ini":"17:00","fin":"21:30"}],"horas":4.5,"nota":""},{"estado":"turno","tramos":[{"ini":"17:00","fin":"21:30"}],"horas":4.5,"nota":""},{"estado":"turno","tramos":[{"ini":"17:00","fin":"21:30"}],"horas":4.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""}]},{"persona":"OP 2","marca":"T","total":24,"totalHoja":24,"dias":[{"estado":"turno","tramos":[{"ini":"17:00","fin":"21:30"}],"horas":4.5,"nota":""},{"estado":"turno","tramos":[{"ini":"17:00","fin":"21:30"}],"horas":4.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"10:30","fin":"15:00"}],"horas":4.5,"nota":""},{"estado":"turno","tramos":[{"ini":"09:00","fin":"15:00"},{"ini":"17:00","fin":"21:30"}],"horas":10.5,"nota":""}]},{"persona":"OP 3","marca":"FD","total":0,"totalHoja":0,"dias":[{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""}]},{"persona":"COORD 1","marca":"3ª","total":22.5,"totalHoja":22.5,"dias":[{"estado":"turno","tramos":[{"ini":"07:00","fin":"14:30"}],"horas":7.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"07:00","fin":"14:30"}],"horas":7.5,"nota":""},{"estado":"turno","tramos":[{"ini":"07:00","fin":"14:30"}],"horas":7.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""}]},{"persona":"COORD 2","marca":"3ª","total":23.5,"totalHoja":23.5,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"10:00","fin":"13:00"}],"horas":3,"nota":""},{"estado":"turno","tramos":[{"ini":"07:00","fin":"14:30"}],"horas":7.5,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":"$$$"},{"estado":"turno","tramos":[{"ini":"09:00","fin":"15:00"}],"horas":6,"nota":""}]},{"persona":"YO","marca":"","total":9,"totalHoja":null,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"10:00"}],"horas":2,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":""}]}]},{"id":"21/09-27/09","numero":15,"inicio":"2026-09-21","filas":[{"persona":"OP 1","marca":"T","total":12,"totalHoja":12,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"11:30","fin":"14:30"}],"horas":3,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"17:00","fin":"21:30"}],"horas":4.5,"nota":""},{"estado":"turno","tramos":[{"ini":"17:00","fin":"21:30"}],"horas":4.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""}]},{"persona":"OP 2","marca":"FD","total":28.5,"totalHoja":28.5,"dias":[{"estado":"turno","tramos":[{"ini":"17:00","fin":"21:30"}],"horas":4.5,"nota":""},{"estado":"turno","tramos":[{"ini":"17:00","fin":"21:30"}],"horas":4.5,"nota":""},{"estado":"turno","tramos":[{"ini":"17:00","fin":"21:30"}],"horas":4.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"17:00","fin":"21:30"}],"horas":4.5,"nota":""},{"estado":"turno","tramos":[{"ini":"09:00","fin":"15:00"},{"ini":"17:00","fin":"21:30"}],"horas":10.5,"nota":""}]},{"persona":"OP 3","marca":"M","total":12,"totalHoja":12,"dias":[{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"vac","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"10:30","fin":"14:30"}],"horas":4,"nota":""},{"estado":"turno","tramos":[{"ini":"11:00","fin":"14:30"}],"horas":3.5,"nota":""},{"estado":"turno","tramos":[{"ini":"10:30","fin":"15:00"}],"horas":4.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""}]},{"persona":"COORD 1","marca":"4ª","total":36.5,"totalHoja":36.5,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"07:00","fin":"14:30"}],"horas":7.5,"nota":""},{"estado":"turno","tramos":[{"ini":"07:00","fin":"14:30"}],"horas":7.5,"nota":""},{"estado":"turno","tramos":[{"ini":"07:00","fin":"14:30"}],"horas":7.5,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":""}]},{"persona":"COORD 2","marca":"4ª","total":24.5,"totalHoja":24.5,"dias":[{"estado":"turno","tramos":[{"ini":"07:00","fin":"14:30"}],"horas":7.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"07:00","fin":"13:00"}],"horas":6,"nota":""},{"estado":"turno","tramos":[{"ini":"10:00","fin":"15:00"}],"horas":5,"nota":""},{"estado":"turno","tramos":[{"ini":"09:00","fin":"15:00"}],"horas":6,"nota":""}]},{"persona":"YO","marca":"","total":0,"totalHoja":null,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""}]}]},{"id":"28/09-04/10","numero":16,"inicio":"2026-09-28","filas":[{"persona":"OP 1","marca":"FD","total":15,"totalHoja":15,"dias":[{"estado":"turno","tramos":[{"ini":"17:00","fin":"21:30"}],"horas":4.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"09:00","fin":"15:00"},{"ini":"17:00","fin":"21:30"}],"horas":10.5,"nota":""}]},{"persona":"OP 2","marca":"M","total":24,"totalHoja":24,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"11:00","fin":"14:30"}],"horas":3.5,"nota":""},{"estado":"turno","tramos":[{"ini":"11:00","fin":"14:30"}],"horas":3.5,"nota":""},{"estado":"turno","tramos":[{"ini":"10:00","fin":"14:30"}],"horas":4.5,"nota":""},{"estado":"turno","tramos":[{"ini":"11:00","fin":"14:30"},{"ini":"17:00","fin":"21:30"}],"horas":8,"nota":""},{"estado":"turno","tramos":[{"ini":"10:30","fin":"15:00"}],"horas":4.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""}]},{"persona":"OP 3","marca":"T","total":8,"totalHoja":8,"dias":[{"estado":"turno","tramos":[{"ini":"11:00","fin":"14:30"}],"horas":3.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"17:00","fin":"21:30"}],"horas":4.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""}]},{"persona":"COORD 1","marca":"1ª","total":35.5,"totalHoja":35.5,"dias":[{"estado":"turno","tramos":[{"ini":"07:00","fin":"14:30"}],"horas":7.5,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"07:00","fin":"14:30"}],"horas":7.5,"nota":""},{"estado":"turno","tramos":[{"ini":"07:00","fin":"14:30"}],"horas":7.5,"nota":""},{"estado":"turno","tramos":[{"ini":"08:00","fin":"15:00"}],"horas":7,"nota":"$$$"},{"estado":"turno","tramos":[{"ini":"09:00","fin":"15:00"}],"horas":6,"nota":""}]},{"persona":"COORD 2","marca":"1ª","total":9.5,"totalHoja":9.5,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"turno","tramos":[{"ini":"07:00","fin":"13:30"}],"horas":6.5,"nota":""},{"estado":"turno","tramos":[{"ini":"10:00","fin":"13:00"}],"horas":3,"nota":"Venir con SA"},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""}]},{"persona":"YO","marca":"","total":0,"totalHoja":null,"dias":[{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""},{"estado":"libre","tramos":[],"horas":0,"nota":""}]}]}]}</script>
+<script>
+(function(){
+  'use strict';
+
+  /* ======================================================================
+     1 · DATOS Y UTILIDADES
+     ====================================================================== */
+  const DATOS = JSON.parse(document.getElementById('datos-reales').textContent);
+  const SEMANAS = DATOS.semanas;
+  const PERSONAS = DATOS.meta.personas;
+  const FILAS_FIJAS = ['OP 1', 'OP 2', 'OP 3', 'COORD 1', 'COORD 2'];
+  const ROLES = { 'OP 1':'operaria', 'OP 2':'operaria', 'OP 3':'operaria', 'COORD 1':'coordinadora', 'COORD 2':'coordinadora', 'YO':'Jefa' };
+  const DIAS_MAY = ['LUNES', 'MARTES', 'MIÉRCOLES', 'JUEVES', 'VIERNES', 'SÁBADO', 'DOMINGO'];
+  const DIAS_CORTO = ['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB', 'DOM'];
+  const DIAS_MIN = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+  const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  const MESES_LARGOS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const ETIQUETA_TIPO = { manana:'Mañana', tarde:'Tarde', finde:'Finde', festivo:'Festivo', vac:'Vacaciones', partido:'Partido', libre:'Libre' };
+  const CLAVE = 'malato.turnos.diasB.v1';
+  const $ = (sel, raiz) => (raiz || document).querySelector(sel);
+  const $$ = (sel, raiz) => Array.from((raiz || document).querySelectorAll(sel));
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
+  const clonar = o => JSON.parse(JSON.stringify(o));
+  const r2 = n => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+  const fmt2 = n => (Math.round((Number(n) + Number.EPSILON) * 100) / 100).toFixed(2).replace('.', ',');
+  const capitalizar = s => String(s || '').charAt(0).toUpperCase() + String(s || '').slice(1);
+
+  const BASE = new Map(SEMANAS.map(s => [s.id, new Map(s.filas.map(f => [f.persona, f.dias]))]));
+
+  /* ----------------------------------------------------------------------
+     Rotación de turnos de la app («Calendario laboral»):
+     · Tienda (OP 1-3): ciclo de 3 semanas. Ancla: 2026-10-19 = semana 3 del ciclo.
+       A = Mañanas y sábado (marca M), B = Lunes mañana y tardes (T), C = Domingo entero y tardes (FD).
+     · Coordinación y Jefa: ciclo de 4 semanas. Ancla: 2026-10-26 = Semana 1.
+     Se calcula con fechas “puras” (Date.UTC) para que el cambio de hora no desplace
+     la semana del ciclo: así cuadra con las marcas del Excel en las 16 semanas.
+     ---------------------------------------------------------------------- */
+  const ROTACION = {
+    tienda: {
+      A: { corto: 'Mañana', nombre: 'Mañanas y sábado', marca: 'M' },
+      B: { corto: 'Tarde', nombre: 'Lunes mañana y tardes', marca: 'T' },
+      C: { corto: 'Finde', nombre: 'Domingo entero y tardes', marca: 'FD' }
+    },
+    tiendaAncla: '2026-10-19',
+    tiendaSemanaAncla: 3,
+    tiendaSemanas: { 1: { 1: 'A', 2: 'B', 3: 'C' }, 2: { 1: 'B', 2: 'C', 3: 'A' }, 3: { 1: 'C', 2: 'A', 3: 'B' } },
+    cicloAncla: '2026-10-26'
+  };
+  function diasPuros(iso){
+    const p = String(iso).split('-').map(Number);
+    return Math.round(Date.UTC(p[0], p[1] - 1, p[2]) / 86400000);
+  }
+  function cicloTienda(isoLunes){
+    const sem = Math.floor((diasPuros(isoLunes) - diasPuros(ROTACION.tiendaAncla)) / 7);
+    return ((((sem + (ROTACION.tiendaSemanaAncla - 1)) % 3) + 3) % 3) + 1;
+  }
+  function cicloCuatro(isoLunes){
+    const sem = Math.floor((diasPuros(isoLunes) - diasPuros(ROTACION.cicloAncla)) / 7);
+    return (((sem % 4) + 4) % 4) + 1;
+  }
+  function turnoDeSemana(persona, sem){
+    if (persona === 'YO'){
+      const c = cicloCuatro(sem.inicio);
+      return { tipo: 'ciclo', clave: 'S' + c, texto: 'Semana ' + c, ciclo: c,
+        detalle: 'Turno de la semana de la Jefa (oficina): Semana ' + c + ' del ciclo de 4. Ancla: 26/10/2026 = Semana 1.' };
+    }
+    if (persona.indexOf('OP ') === 0){
+      const numero = Number(persona.slice(3));
+      const c = cicloTienda(sem.inicio);
+      const clave = ROTACION.tiendaSemanas[c][numero];
+      const t = ROTACION.tienda[clave];
+      return { tipo: 'tienda', clave, texto: t.corto, ciclo: c, marca: t.marca,
+        detalle: persona + ': turno ' + t.corto + ' · «' + t.nombre + '» (clave ' + clave + '; semana ' + c + ' del ciclo de 3 de la tienda).' };
+    }
+    const c = cicloCuatro(sem.inicio);
+    return { tipo: 'coord', clave: 'S' + c, texto: 'Semana ' + c, ciclo: c,
+      detalle: persona + ': Semana ' + c + ' del ciclo de 4 de coordinación (COORD_SEMANAS).' };
+  }
+  function renderTiraRotacion(personas, turnos){
+    const chips = personas.map(p => {
+      const t = turnos.get(p);
+      const cls = t.tipo === 'tienda' ? 't-' + t.clave : 't-ciclo';
+      return '<span class="rot-chip ' + cls + '" title="' + esc(t.detalle) + '"><span>' + esc(p) + '</span> ' +
+        '<span class="rot-sep" aria-hidden="true">·</span> <span>' + esc(t.texto) + '</span></span>';
+    }).join('');
+    $('#tira-rot').innerHTML = '<span class="rot-tit">Turno de la semana</span>' + chips;
+  }
+
+  function esHora(s){ return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(s || '')); }
+  function aMin(hhmm){ if (!esHora(hhmm)) return NaN; const p = hhmm.split(':'); return Number(p[0]) * 60 + Number(p[1]); }
+  function sumarMin(hhmm, minutos){
+    const m = aMin(hhmm);
+    if (!isFinite(m)) return null;
+    let t = m + minutos;
+    if (t < 0) t = 0;
+    if (t > 23 * 60 + 59) t = 23 * 60 + 59;
+    return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+  }
+  function duracionTramos(tramos){
+    let t = 0;
+    (tramos || []).forEach(tr => {
+      const a = aMin(tr.ini), b = aMin(tr.fin);
+      if (isFinite(a) && isFinite(b) && b > a) t += b - a;
+    });
+    return r2(t / 60);
+  }
+  function esTramoTarde(tr){ const b = aMin(tr.fin); return isFinite(b) && b > 16 * 60; }
+  function fechasDeSemana(inicioISO){
+    const [y, m, d] = inicioISO.split('-').map(Number);
+    const out = [];
+    for (let i = 0; i < 7; i++){
+      const f = new Date(y, m - 1, d + i);
+      out.push({ dia: f.getDate(), mesNum: f.getMonth() + 1, mesCorto: MESES_CORTOS[f.getMonth()], mesLargo: MESES_LARGOS[f.getMonth()] });
+    }
+    return out;
+  }
+  function parseNum(s){
+    const t = String(s == null ? '' : s).trim().replace(',', '.');
+    if (!/^\d{1,2}(\.\d{1,2})?$/.test(t)) return null;
+    const n = Number(t);
+    return isFinite(n) ? r2(n) : null;
+  }
+  function esFinDeSemana(di){ return di === 5 || di === 6; }
+
+  /* ======================================================================
+     2 · ESTADO (localStorage) Y CELDAS
+     ====================================================================== */
+  const estado = { semana: 0, incluirYo: false, soloLectura: false, ediciones: {} };
+  let almacenOk = true;
+  let vistaActual = { totalSemana: 0 };
+
+  function normalizarCelda(raw){
+    if (!raw || typeof raw !== 'object') return null;
+    if (!['turno', 'libre', 'vac', 'festivo'].includes(raw.estado)) return null;
+    let horas = Number(raw.horas);
+    if (!isFinite(horas) || horas < 0 || horas > 16) return null;
+    const nota = typeof raw.nota === 'string' ? raw.nota.slice(0, 60) : '';
+    const tramos = [];
+    if (Array.isArray(raw.tramos)){
+      for (const t of raw.tramos){
+        if (!t || !esHora(t.ini) || !esHora(t.fin)) continue;
+        if (aMin(t.ini) >= aMin(t.fin)) continue;
+        tramos.push({ ini: t.ini, fin: t.fin });
+        if (tramos.length >= 2) break;
+      }
+    }
+    if (raw.estado === 'libre' || raw.estado === 'vac') return { estado: raw.estado, tramos: [], horas: 0, nota };
+    return { estado: raw.estado, tramos, horas: r2(horas), nota };
+  }
+  function normalizarEdiciones(raw){
+    const out = {};
+    if (!raw || typeof raw !== 'object') return out;
+    const ids = new Set(SEMANAS.map(s => s.id));
+    for (const id of Object.keys(raw)){
+      if (!ids.has(id)) continue;
+      const porPersona = raw[id];
+      if (!porPersona || typeof porPersona !== 'object') continue;
+      for (const persona of PERSONAS){
+        const dias = porPersona[persona];
+        if (!dias || typeof dias !== 'object') continue;
+        for (const k of Object.keys(dias)){
+          const di = Number(k);
+          if (!Number.isInteger(di) || di < 0 || di > 6) continue;
+          const c = normalizarCelda(dias[k]);
+          if (!c) continue;
+          if (!out[id]) out[id] = {};
+          if (!out[id][persona]) out[id][persona] = {};
+          out[id][persona][di] = c;
+        }
+      }
+    }
+    return out;
+  }
+  function cargarEstado(){
+    try {
+      const raw = localStorage.getItem(CLAVE);
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      if (!d || typeof d !== 'object') return;
+      if (Number.isInteger(d.semana) && d.semana >= 0 && d.semana < SEMANAS.length) estado.semana = d.semana;
+      estado.incluirYo = !!d.incluirYo;
+      estado.soloLectura = !!d.soloLectura;
+      estado.ediciones = normalizarEdiciones(d.ediciones);
+    } catch (e) { almacenOk = false; }
+  }
+  function guardar(){
+    try {
+      localStorage.setItem(CLAVE, JSON.stringify({
+        v: 1, semana: estado.semana, incluirYo: estado.incluirYo,
+        soloLectura: estado.soloLectura, ediciones: estado.ediciones
+      }));
+      almacenOk = true;
+    } catch (e) { almacenOk = false; }
+  }
+  function celdaBase(id, persona, di){ return BASE.get(id).get(persona)[di]; }
+  function celdaActual(id, persona, di){
+    const ed = estado.ediciones[id];
+    if (ed && ed[persona] && ed[persona][di]) return ed[persona][di];
+    return celdaBase(id, persona, di);
+  }
+  function esEditada(id, persona, di){
+    const ed = estado.ediciones[id];
+    return !!(ed && ed[persona] && ed[persona][di]);
+  }
+  function guardarEdicion(id, persona, di, celda){
+    if (!estado.ediciones[id]) estado.ediciones[id] = {};
+    if (!estado.ediciones[id][persona]) estado.ediciones[id][persona] = {};
+    estado.ediciones[id][persona][di] = celda;
+  }
+  function borrarEdicion(id, persona, di){
+    const ed = estado.ediciones[id];
+    if (!ed || !ed[persona] || !(di in ed[persona])) return false;
+    delete ed[persona][di];
+    if (!Object.keys(ed[persona]).length) delete ed[persona];
+    if (!Object.keys(ed).length) delete estado.ediciones[id];
+    return true;
+  }
+  function contarEdicionesSemana(id){
+    const ed = estado.ediciones[id];
+    if (!ed) return 0;
+    let n = 0;
+    Object.keys(ed).forEach(p => { n += Object.keys(ed[p]).length; });
+    return n;
+  }
+  function contarEdicionesTotal(){
+    return Object.keys(estado.ediciones).reduce((t, id) => t + contarEdicionesSemana(id), 0);
+  }
+  function semanasConCambios(){
+    return Object.keys(estado.ediciones).filter(id => contarEdicionesSemana(id) > 0).length;
+  }
+  function personasVisibles(){
+    return estado.incluirYo ? FILAS_FIJAS.concat('YO') : FILAS_FIJAS.slice();
+  }
+  function igualCelda(a, b){
+    if (!a || !b) return false;
+    if (a.estado !== b.estado) return false;
+    if (Math.abs((Number(a.horas) || 0) - (Number(b.horas) || 0)) > 0.004) return false;
+    if ((a.nota || '') !== (b.nota || '')) return false;
+    const ta = a.tramos || [], tb = b.tramos || [];
+    if (ta.length !== tb.length) return false;
+    for (let i = 0; i < ta.length; i++){ if (ta[i].ini !== tb[i].ini || ta[i].fin !== tb[i].fin) return false; }
+    return true;
+  }
+
+  /* ======================================================================
+     3 · COLORES Y VISTA DE CADA CASILLA
+     ====================================================================== */
+  function vistaCelda(c, di){
+    if (c.estado === 'libre') return { clase: 'libre', partido: false, chips: [] };
+    if (c.estado === 'vac') return { clase: 'vac', partido: false, chips: [] };
+    const esFest = c.estado === 'festivo';
+    const finde = esFinDeSemana(di) && !esFest;
+    const tramos = (c.tramos || []).filter(t => esHora(t.ini) && esHora(t.fin) && aMin(t.ini) < aMin(t.fin));
+    const chips = tramos.map(t => ({
+      k: esFest ? 'festivo' : (finde ? 'finde' : (esTramoTarde(t) ? 'tarde' : 'manana')),
+      ini: t.ini, fin: t.fin
+    }));
+    const partido = tramos.length > 1;
+    let clase;
+    if (partido) clase = 'partido';
+    else if (esFest) clase = 'festivo';
+    else if (finde) clase = 'finde';
+    else clase = chips[0] ? chips[0].k : 'manana';
+    return { clase, partido, chips };
+  }
+  function htmlTramo(ini, fin){
+    return '<span class="hr"><span class="ini">' + esc(ini) + '</span><span class="guion">–</span><span class="fin">' + esc(fin) + '</span></span>';
+  }
+  function htmlHoras(n){
+    return '<span class="horas">' + fmt2(n) + '<small> h</small></span>';
+  }
+  function htmlCelda(c, di){
+    const v = vistaCelda(c, di);
+    const nota = c.nota ? '<span class="nota-ic" title="' + esc('Nota: ' + c.nota) + '">✎</span>' : '';
+    if (v.clase === 'libre') return { clase: 'libre', vista: v, html: '<span class="libre-txt">libre</span>' + nota };
+    if (v.clase === 'vac') return { clase: 'vac', vista: v, html: '<span class="bloque b-vac"><span class="vac-txt">VAC</span>' + nota + '</span>' };
+    if (v.partido){
+      let h = '<span class="bloque b-partido">';
+      v.chips.forEach(ch => { h += '<span class="chip k-' + ch.k + '">' + htmlTramo(ch.ini, ch.fin) + '</span>'; });
+      h += htmlHoras(c.horas) + nota + '</span>';
+      return { clase: v.clase, vista: v, html: h };
+    }
+    const ch = v.chips[0];
+    return { clase: v.clase, vista: v, html: '<span class="bloque b-' + v.clase + '">' + (ch ? htmlTramo(ch.ini, ch.fin) : '<span class="hr">turno</span>') + htmlHoras(c.horas) + nota + '</span>' };
+  }
+  function ariaCasilla(persona, di, fecha, c, h, editada){
+    let texto;
+    if (h.clase === 'libre') texto = 'libre';
+    else if (h.clase === 'vac') texto = 'vacaciones';
+    else {
+      const tr = (c.tramos || []).map(t => t.ini + '–' + t.fin).join(' y ');
+      const tipo = ETIQUETA_TIPO[h.clase] ? ETIQUETA_TIPO[h.clase].toLowerCase() + ', ' : '';
+      texto = tipo + (tr || 'turno') + ', ' + fmt2(c.horas) + ' horas';
+    }
+    if (c.nota) texto += ', nota: ' + c.nota;
+    if (editada) texto += ', cambiada';
+    return persona + ', ' + DIAS_MIN[di] + ' ' + fecha.dia + ' de ' + fecha.mesLargo + ': ' + texto + '. ' + (estado.soloLectura ? 'Solo lectura.' : 'Pulsa para editar.');
+  }
+
+  /* ======================================================================
+     4 · PINTAR: TABLA, CABECERA, MODO COMPACTO
+     ====================================================================== */
+  function totalSemanaVis(id){
+    let t = 0;
+    for (const persona of personasVisibles()){
+      for (let di = 0; di < 7; di++) t = r2(t + (Number(celdaActual(id, persona, di).horas) || 0));
+    }
+    return t;
+  }
+  function totalSemanaConCambio(id, persona, di, celda){
+    let t = 0;
+    for (const p of personasVisibles()){
+      for (let d = 0; d < 7; d++){
+        const c = (p === persona && d === di) ? celda : celdaActual(id, p, d);
+        t = r2(t + (Number(c.horas) || 0));
+      }
+    }
+    return t;
+  }
+
+  function renderTabla(){
+    const s = SEMANAS[estado.semana];
+    const fechas = fechasDeSemana(s.inicio);
+    const personas = personasVisibles();
+    const festivos = [false, false, false, false, false, false, false];
+    const totalesDia = [0, 0, 0, 0, 0, 0, 0];
+    const totalesPers = {};
+
+    for (const persona of personas){
+      let tot = 0;
+      for (let di = 0; di < 7; di++){
+        const c = celdaActual(s.id, persona, di);
+        if (c.estado === 'festivo') festivos[di] = true;
+        const h = Number(c.horas) || 0;
+        tot = r2(tot + h);
+        totalesDia[di] = r2(totalesDia[di] + h);
+      }
+      totalesPers[persona] = tot;
+    }
+    const totalSemana = r2(totalesDia.reduce((a, b) => a + b, 0));
+    vistaActual = { totalSemana };
+    const turnos = new Map(personas.map(p => [p, turnoDeSemana(p, s)]));
+
+    /* tira: turno de la semana de cada trabajadora */
+    renderTiraRotacion(personas, turnos);
+
+    /* cabecera: días en columnas */
+    let head = '<tr><th class="trab-cab" scope="col"><span class="h-largo">TRABAJADORA</span><span class="h-corto">EQUIPO</span></th>';
+    for (let di = 0; di < 7; di++){
+      const f = fechas[di];
+      const cl = 'dia-cab' + (esFinDeSemana(di) ? ' col-finde' : '') + (festivos[di] ? ' dia-festivo' : '');
+      head += '<th scope="col" class="' + cl + '" title="' + esc(DIAS_MAY[di] + ' ' + f.dia + ' de ' + f.mesLargo) + '">' +
+        '<span class="d-nom"><span class="d-largo">' + DIAS_MAY[di] + '</span><span class="d-corto">' + DIAS_CORTO[di] + '</span></span>' +
+        '<span class="d-fecha"><span class="f-larga">' + f.dia + ' ' + f.mesCorto + '</span><span class="f-corta">' + f.dia + '/' + f.mesNum + '</span></span>' +
+        (festivos[di] ? '<span class="d-fest"><span class="d-fest-largo">festivo</span><span class="d-fest-corto">FEST</span></span>' : '') +
+        '</th>';
+    }
+    head += '<th scope="col" class="tot-cab"><span class="h-largo">TOTAL</span><span class="h-corto">TOTAL</span><span class="th-sub">semana</span></th></tr>';
+    $('#tabla-head').innerHTML = head;
+
+    /* filas: una trabajadora por fila */
+    let body = '';
+    for (const persona of personas){
+      const esYo = persona === 'YO';
+      const clFila = esYo ? 'fila-yo' : (persona === 'COORD 1' ? 'fila-coord' : '');
+      const turno = turnos.get(persona);
+      const clsTurno = turno.tipo === 'tienda' ? 't-' + turno.clave : 't-ciclo';
+      body += '<tr data-persona="' + esc(persona) + '"' + (clFila ? ' class="' + clFila + '"' : '') + '>';
+      body += '<th scope="row" class="trab" title="' + esc(persona + ' · ' + (ROLES[persona] || '')) + '">' +
+        '<span class="t-nombre">' + esc(persona) + '</span><span class="t-rol">' + esc(ROLES[persona] || '') + '</span>' +
+        '<span class="t-turno ' + clsTurno + '" title="' + esc(turno.detalle) + '">' + esc(turno.texto) + '</span></th>';
+      for (let di = 0; di < 7; di++){
+        const c = celdaActual(s.id, persona, di);
+        const editada = esEditada(s.id, persona, di);
+        const h = htmlCelda(c, di);
+        const cl = 'dia' + (esFinDeSemana(di) ? ' col-finde' : '');
+        body += '<td class="' + cl + '">' +
+          '<button type="button" class="casilla c-' + h.clase + (editada ? ' editada' : '') + '"' +
+          ' data-persona="' + esc(persona) + '" data-di="' + di + '"' +
+          ' aria-label="' + esc(ariaCasilla(persona, di, fechas[di], c, h, editada)) + '"' +
+          (estado.soloLectura ? ' disabled' : '') + '>' + h.html + '</button></td>';
+      }
+      body += '<td class="tot' + (esYo ? ' tot-yo' : '') + '"><span class="tot-n">' + fmt2(totalesPers[persona]) + '</span><span class="tot-u"> h</span></td></tr>';
+    }
+    $('#tabla-body').innerHTML = body;
+
+    /* pie: total por día y total de la semana */
+    let foot = '<tr><th scope="row" class="trab-pie"><span class="h-largo">TOTAL DÍA</span><span class="h-corto">TOTAL</span></th>';
+    for (let di = 0; di < 7; di++){
+      foot += '<td class="pie' + (esFinDeSemana(di) ? ' col-finde' : '') + (festivos[di] ? ' dia-festivo' : '') + '">' +
+        '<span class="pie-n">' + fmt2(totalesDia[di]) + '</span><span class="pie-u"> h</span></td>';
+    }
+    foot += '<td class="pie pie-total"><span class="pie-n">' + fmt2(totalSemana) + '</span><span class="pie-u"> h</span></td></tr>';
+    $('#tabla-foot').innerHTML = foot;
+  }
+
+  function renderCabecera(){
+    const s = SEMANAS[estado.semana];
+    const sel = $('#sel-semana');
+    sel.innerHTML = SEMANAS.map((x, i) => {
+      const n = contarEdicionesSemana(x.id);
+      return '<option value="' + i + '">Semana ' + x.numero + ' · ' + esc(x.id.replace('-', ' – ')) + (n ? ' · ✎ ' + n : '') + '</option>';
+    }).join('');
+    sel.value = String(estado.semana);
+    $('#sem-antes').disabled = estado.semana === 0;
+    $('#sem-despues').disabled = estado.semana === SEMANAS.length - 1;
+
+    $('#total-semana').textContent = fmt2(vistaActual.totalSemana) + ' h';
+    $('#total-nota').textContent = estado.incluirYo ? 'con la fila YO (Jefa)' : 'sin la fila YO (Jefa)';
+
+    const n = contarEdicionesSemana(s.id);
+    const pill = $('#pill-cambios');
+    pill.hidden = n === 0;
+    pill.textContent = '✎ ' + n;
+    pill.title = n === 0 ? '' : (n + (n === 1 ? ' casilla cambiada' : ' casillas cambiadas') + ' en esta semana');
+
+    $('#btn-yo').setAttribute('aria-pressed', estado.incluirYo ? 'true' : 'false');
+    $('#btn-solo').setAttribute('aria-pressed', estado.soloLectura ? 'true' : 'false');
+
+    const totalCambios = contarEdicionesTotal();
+    const reset = $('#btn-reset');
+    reset.disabled = estado.soloLectura || totalCambios === 0;
+    reset.title = estado.soloLectura ? 'Desactiva «Solo lectura» para poder volver a los datos de partida.'
+      : totalCambios ? 'Borra los ' + totalCambios + ' cambios guardados y vuelve a la semana 1.'
+      : 'No hay cambios guardados: ya estás en los datos de partida.';
+
+    $('#sub-cab').textContent = estado.soloLectura ? 'Solo lectura · la edición está bloqueada.'
+      : 'Días en columnas · toca una casilla para cambiarla.';
+  }
+
+  function renderTodo(){
+    renderTabla();
+    renderCabecera();
+    aplicarCompacto();
+  }
+
+  /* modo compacto automático: pantallas estrechas o si la tabla no cabe a lo ancho */
+  function hayDesborde(){
+    if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 1) return true;
+    const candidatos = $$('#tabla thead th, #tabla tbody th.trab, #tabla tfoot th, #tabla tfoot td, #tabla tbody td.tot, ' +
+      '#tabla .casilla, #tabla .bloque, .tira-rot, .rot-chip, .barra button, .cab-sup, .cab-sem');
+    for (const el of candidatos){
+      if (!el.clientWidth) continue;
+      if (el.scrollWidth > el.clientWidth + 1) return true;
+    }
+    return false;
+  }
+  function aplicarCompacto(){
+    const b = document.body;
+    let compacto = window.innerWidth < 660;
+    b.classList.toggle('compacto', compacto);
+    b.classList.remove('ultra');
+    if (window.innerWidth < 350) b.classList.add('ultra');
+    if (hayDesborde()){
+      if (!compacto){
+        b.classList.add('compacto');
+        b.classList.remove('ultra');
+        compacto = true;
+        if (window.innerWidth < 350) b.classList.add('ultra');
+      }
+      if (hayDesborde()) b.classList.add('ultra');
+    }
+  }
+
+  /* ======================================================================
+     5 · EDITOR (hoja inferior en móvil, diálogo centrado en escritorio)
+     ====================================================================== */
+  const PRESETS = [
+    { id: 'manana', et: 'Mañanas', sub: '08:00–14:30', tramos: [{ ini: '08:00', fin: '14:30' }] },
+    { id: 'tarde', et: 'Tardes', sub: '17:30–21:30', tramos: [{ ini: '17:30', fin: '21:30' }] },
+    { id: 'partido', et: 'Partido', sub: '09:00–15:00 + 17:00–21:30', ancho: true, tramos: [{ ini: '09:00', fin: '15:00' }, { ini: '17:00', fin: '21:30' }] },
+    { id: 'libre', et: 'Libre', sub: 'descanso · 0 h' },
+    { id: 'vac', et: 'Vacaciones', sub: 'VAC · 0 h' },
+    { id: 'festivo', et: 'Festivo', sub: 'color coral · como finde' },
+    { id: 'otro', et: 'Otro horario', sub: 'personalizado' }
+  ];
+  let ed = null;
+  let resetAbierto = false;
+  let focoPrevio = null;
+  let toastTimer = null;
+
+  function construirPresets(){
+    $('#ed-presets').innerHTML = PRESETS.map(p => {
+      return '<button type="button" class="preset' + (p.ancho ? ' ancho' : '') + '" data-preset="' + p.id + '" aria-pressed="false">' +
+        '<span class="p-et">' + esc(p.et) + '</span><span class="p-sub">' + esc(p.sub) + '</span></button>';
+    }).join('');
+  }
+
+  function leerTramosRaw(){
+    const raw = [{ ini: $('#ed-ini1').value, fin: $('#ed-fin1').value }];
+    if (!$('#tramo2').hidden) raw.push({ ini: $('#ed-ini2').value, fin: $('#ed-fin2').value });
+    return raw;
+  }
+  function tramoValido(t){ return esHora(t.ini) && esHora(t.fin) && aMin(t.ini) < aMin(t.fin); }
+  function duracionDesdeInputs(){
+    const validos = leerTramosRaw().filter(tramoValido);
+    return duracionTramos(validos);
+  }
+  function escribirTramos(tramos){
+    const t1 = tramos[0] || { ini: '09:00', fin: '15:00' };
+    const t2 = tramos[1] || null;
+    $('#ed-ini1').value = t1.ini; $('#ed-fin1').value = t1.fin;
+    if (t2){
+      $('#ed-ini2').value = t2.ini; $('#ed-fin2').value = t2.fin;
+      $('#tramo2').hidden = false;
+    } else {
+      $('#ed-ini2').value = '17:30'; $('#ed-fin2').value = '21:30';
+      $('#tramo2').hidden = true;
+    }
+  }
+  function presetActivo(){
+    if (!ed) return '';
+    if (ed.estado === 'libre') return 'libre';
+    if (ed.estado === 'vac') return 'vac';
+    if (ed.estado === 'festivo') return 'festivo';
+    const raw = leerTramosRaw();
+    if (!raw.every(tramoValido)) return 'otro';
+    for (const p of PRESETS){
+      if (!p.tramos || ['libre', 'vac', 'festivo', 'otro'].includes(p.id)) continue;
+      if (p.tramos.length === raw.length && p.tramos.every((t, i) => t.ini === raw[i].ini && t.fin === raw[i].fin)) return p.id;
+    }
+    return 'otro';
+  }
+  function mensajeMotivo(f){
+    if (!f) return 'Revisa el horario.';
+    if (f.motivo === 'incompleto') return f.tramo === 1 ? 'Completa la hora de entrada y la de salida del tramo 2.' : 'Completa la hora de entrada y la de salida.';
+    if (f.motivo === 'orden') return f.tramo === 1 ? 'En el tramo 2, la entrada tiene que ser antes que la salida.' : 'La hora de entrada tiene que ser antes que la de salida.';
+    if (f.motivo === 'horas') return 'Escribe las horas con números, por ejemplo 4,50.';
+    if (f.motivo === 'cero') return 'Las horas del turno tienen que ser más de 0. Si ese día no se trabaja, elige «Libre».';
+    if (f.motivo === 'max') return 'Las horas de un día no pueden pasar de 16.';
+    return 'Revisa el horario.';
+  }
+  function leerFormulario(){
+    if (!ed) return { ok: false, motivo: 'sin-editor' };
+    const nota = ($('#ed-nota').value || '').trim().slice(0, 60);
+    if (ed.estado === 'libre' || ed.estado === 'vac'){
+      return { ok: true, celda: { estado: ed.estado, tramos: [], horas: 0, nota } };
+    }
+    const raw = leerTramosRaw();
+    for (let i = 0; i < raw.length; i++){
+      const t = raw[i];
+      if (!esHora(t.ini) || !esHora(t.fin)) return { ok: false, motivo: 'incompleto', tramo: i };
+      if (aMin(t.ini) >= aMin(t.fin)) return { ok: false, motivo: 'orden', tramo: i };
+    }
+    const horas = parseNum($('#ed-horas').value);
+    if (horas === null) return { ok: false, motivo: 'horas' };
+    if (horas <= 0) return { ok: false, motivo: 'cero' };
+    if (horas > 16) return { ok: false, motivo: 'max' };
+    return { ok: true, celda: { estado: ed.estado === 'festivo' ? 'festivo' : 'turno', tramos: raw.map(t => ({ ini: t.ini, fin: t.fin })), horas: r2(horas), nota } };
+  }
+
+  function actualizarAyuda(){
+    if (!ed) return;
+    const av = $('#ed-aviso-horas');
+    if (ed.estado === 'libre' || ed.estado === 'vac'){ av.textContent = ''; av.className = 'aviso-horas'; return; }
+    const raw = leerTramosRaw();
+    if (raw.some(t => !esHora(t.ini) || !esHora(t.fin))){ av.className = 'aviso-horas aviso-aviso'; av.innerHTML = 'Completa la hora de entrada y la de salida.'; return; }
+    if (raw.some(t => aMin(t.ini) >= aMin(t.fin))){ av.className = 'aviso-horas aviso-aviso'; av.innerHTML = 'La hora de entrada tiene que ser antes que la de salida.'; return; }
+    const d = duracionTramos(raw);
+    const h = parseNum($('#ed-horas').value);
+    if (h === null){ av.className = 'aviso-horas aviso-aviso'; av.innerHTML = 'Escribe las horas con coma o punto: por ejemplo 4,50.'; return; }
+    if (Math.abs(d - h) > 0.005){
+      av.className = 'aviso-horas aviso-aviso';
+      av.innerHTML = 'El horario dura <b>' + fmt2(d) + ' h</b> y las horas puestas son <b>' + fmt2(h) + ' h</b>. ' +
+        '<button type="button" class="mini-inline" data-accion="usar-dur">Poner ' + fmt2(d) + ' h</button>';
+    } else {
+      av.className = 'aviso-horas aviso-ok';
+      av.textContent = 'Las horas coinciden con el horario (' + fmt2(d) + ' h).';
+    }
+  }
+
+  function actualizarPreview(){
+    if (!ed) return;
+    const chip = $('#ed-prev-chip');
+    const txt = $('#ed-prev-txt');
+    const tipoEl = $('#ed-tipo');
+    const f = leerFormulario();
+    if (!f.ok || !f.celda){
+      chip.className = 'prev-chip prev-vacio';
+      chip.innerHTML = '<span>?</span>';
+      tipoEl.className = 'ed-tipo';
+      tipoEl.textContent = '—';
+      txt.innerHTML = '<b>Así quedará la casilla</b><br><span style="color:#7A8B80">' + esc(mensajeMotivo(f)) + '</span>';
+      return;
+    }
+    const c = f.celda;
+    const h = htmlCelda(c, ed.di);
+    chip.className = 'prev-chip c-' + h.clase;
+    chip.innerHTML = '<span class="mini-celda">' + h.html + '</span>';
+    tipoEl.className = 'ed-tipo t-' + h.clase;
+    tipoEl.textContent = ETIQUETA_TIPO[h.clase] || '—';
+
+    const antesCelda = celdaActual(ed.id, ed.persona, ed.di);
+    const antesH = Number(antesCelda.horas) || 0;
+    const despH = Number(c.horas) || 0;
+    const totalAntes = totalSemanaVis(ed.id);
+    const totalDesp = totalSemanaConCambio(ed.id, ed.persona, ed.di, c);
+    const partes = [];
+    if (Math.abs(despH - antesH) > 0.004) partes.push('Antes <b>' + fmt2(antesH) + ' h</b> → ahora <b>' + fmt2(despH) + ' h</b>');
+    else partes.push('Horas del día: <b>' + fmt2(despH) + ' h</b>');
+    if (Math.abs(totalDesp - totalAntes) > 0.004) partes.push('Semana: <b>' + fmt2(totalAntes) + ' h</b> → <b>' + fmt2(totalDesp) + ' h</b>');
+    else partes.push('Semana: <b>' + fmt2(totalAntes) + ' h</b> · sin cambios en el total');
+    txt.innerHTML = partes.join('<br>');
+  }
+
+  function refrescarEditor(){
+    if (!ed) return;
+    const trabajo = ed.estado === 'turno' || ed.estado === 'festivo';
+    $('#bloque-horario').hidden = !trabajo;
+    $('#bloque-descanso').hidden = trabajo;
+    $('#ed-descanso-txt').textContent = ed.estado === 'vac' ? 'Vacaciones · 0,00 h · no se trabaja' : 'Día libre · 0,00 h · no se trabaja';
+    $('#ed-quitar').hidden = !ed.celdaEditada;
+    const activo = presetActivo();
+    $$('#ed-presets .preset').forEach(b => {
+      const on = b.dataset.preset === activo;
+      b.classList.toggle('activo', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    $('#ed-add-tramo').hidden = !$('#tramo2').hidden;
+    $('#ed-error').hidden = true;
+    $('#ed-error').textContent = '';
+    actualizarAyuda();
+    actualizarPreview();
+  }
+
+  function abrirEditor(persona, di, opciones){
+    if (estado.soloLectura){ toast('Modo solo lectura: pulsa «Solo lectura» para volver a editar.'); return; }
+    const s = SEMANAS[estado.semana];
+    if (!personasVisibles().includes(persona)) return;
+    const actual = celdaActual(s.id, persona, di);
+    const fecha = fechasDeSemana(s.inicio)[di];
+    const trabajo = actual.estado === 'turno' || actual.estado === 'festivo';
+    let tramos = clonar(actual.tramos || []);
+    if (trabajo && !tramos.length) tramos = [{ ini: '09:00', fin: '15:00' }];
+    ed = {
+      id: s.id, persona, di, estado: actual.estado,
+      celdaEditada: esEditada(s.id, persona, di),
+      ultimosTramos: trabajo && tramos.length ? clonar(tramos) : null
+    };
+    focoPrevio = document.activeElement;
+    const turnoEd = turnoDeSemana(persona, s);
+    $('#ed-sup').textContent = 'Semana ' + s.numero + ' · ' + s.id.replace('-', ' – ') + ' · ' + persona + ': ' + turnoEd.texto;
+    $('#ed-titulo').textContent = persona + ' · ' + capitalizar(DIAS_MIN[di]) + ' ' + fecha.dia + ' de ' + fecha.mesLargo;
+    escribirTramos(tramos.length ? tramos : [{ ini: '09:00', fin: '15:00' }]);
+    $('#ed-horas').value = fmt2(Number(actual.horas) || 0);
+    $('#ed-nota').value = actual.nota || '';
+    $('#ed-error').hidden = true;
+    $('#ed-error').textContent = '';
+    refrescarEditor();
+    abrirHoja();
+    if (opciones && opciones.accidente) aplicarAccidente();
+  }
+
+  function aplicarAccidente(){
+    if (!ed) return;
+    const trabajo = ed.estado === 'turno' || ed.estado === 'festivo';
+    if (!trabajo) return;
+    const ini = $('#ed-ini1').value, fin = $('#ed-fin1').value;
+    if (!esHora(ini) || !esHora(fin)) return;
+    const nueva = sumarMin(ini, 120);
+    if (!nueva || aMin(nueva) >= aMin(fin)) return;
+    $('#ed-ini1').value = nueva;
+    $('#ed-horas').value = fmt2(duracionDesdeInputs());
+    if (!$('#ed-nota').value.trim()) $('#ed-nota').value = 'Llega 2 h más tarde por accidente';
+    refrescarEditor();
+  }
+
+  function abrirHoja(){
+    const hoja = $('#hoja'), velo = $('#velo');
+    hoja.classList.add('abierta'); hoja.setAttribute('aria-hidden', 'false');
+    velo.classList.add('abierto'); velo.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('modal-abierto');
+    try { $('#ed-cerrar').focus({ preventScroll: true }); } catch (e) { /* */ }
+  }
+  function cerrarEditor(){
+    if (!ed) return;
+    ed = null;
+    const hoja = $('#hoja'), velo = $('#velo');
+    hoja.classList.remove('abierta'); hoja.setAttribute('aria-hidden', 'true');
+    velo.classList.remove('abierto'); velo.setAttribute('aria-hidden', 'true');
+    $('#ed-error').hidden = true;
+    if (!resetAbierto) document.body.classList.remove('modal-abierto');
+  }
+
+  function clickPreset(id){
+    if (!ed) return;
+    const antesTrabajo = ed.estado === 'turno' || ed.estado === 'festivo';
+    if (id === 'libre' || id === 'vac'){
+      if (antesTrabajo){
+        const raw = leerTramosRaw();
+        if (raw.every(tramoValido)) ed.ultimosTramos = clonar(raw);
+      }
+      ed.estado = id;
+      $('#ed-horas').value = '0,00';
+      refrescarEditor();
+      return;
+    }
+    if (id === 'festivo'){
+      ed.estado = 'festivo';
+      if (!antesTrabajo){
+        const base = (ed.ultimosTramos && ed.ultimosTramos.length) ? ed.ultimosTramos : [{ ini: '09:00', fin: '15:00' }];
+        escribirTramos(base);
+        $('#ed-horas').value = fmt2(duracionDesdeInputs());
+      }
+      refrescarEditor();
+      return;
+    }
+    if (id === 'otro'){
+      ed.estado = 'turno';
+      if (!antesTrabajo){
+        const base = (ed.ultimosTramos && ed.ultimosTramos.length) ? ed.ultimosTramos : [{ ini: '09:00', fin: '15:00' }];
+        escribirTramos(base);
+        $('#ed-horas').value = fmt2(duracionDesdeInputs());
+      }
+      refrescarEditor();
+      return;
+    }
+    const p = PRESETS.find(x => x.id === id);
+    if (!p || !p.tramos) return;
+    ed.estado = 'turno';
+    escribirTramos(p.tramos);
+    $('#ed-horas').value = fmt2(duracionDesdeInputs());
+    refrescarEditor();
+  }
+
+  function ajustarHora(tramoIdx, campo, delta){
+    if (!ed || (ed.estado !== 'turno' && ed.estado !== 'festivo')) return;
+    const sel = tramoIdx === 0 ? (campo === 'ini' ? '#ed-ini1' : '#ed-fin1') : (campo === 'ini' ? '#ed-ini2' : '#ed-fin2');
+    const el = $(sel);
+    if (!el || !esHora(el.value)) return;
+    const nuevo = sumarMin(el.value, delta);
+    if (!nuevo) return;
+    el.value = nuevo;
+    const raw = leerTramosRaw();
+    if (raw.every(tramoValido)) $('#ed-horas').value = fmt2(duracionTramos(raw));
+    refrescarEditor();
+  }
+
+  function anadirTramo(){
+    if (!ed) return;
+    if (!$('#tramo2').hidden) return;
+    const fin1 = $('#ed-fin1').value;
+    const segundo = (esHora(fin1) && aMin(fin1) <= 16 * 60) ? { ini: '17:30', fin: '21:30' } : { ini: '09:00', fin: '15:00' };
+    $('#ed-ini2').value = segundo.ini;
+    $('#ed-fin2').value = segundo.fin;
+    $('#tramo2').hidden = false;
+    const raw = leerTramosRaw();
+    $('#ed-horas').value = fmt2(duracionTramos(raw.filter(tramoValido)));
+    refrescarEditor();
+  }
+  function quitarTramo2(){
+    if (!ed) return;
+    $('#tramo2').hidden = true;
+    $('#ed-ini2').value = '17:30';
+    $('#ed-fin2').value = '21:30';
+    const raw = leerTramosRaw();
+    $('#ed-horas').value = fmt2(duracionTramos(raw.filter(tramoValido)));
+    refrescarEditor();
+  }
+
+  function mostrarError(msg){
+    const e = $('#ed-error');
+    e.textContent = msg;
+    e.hidden = false;
+    try { e.scrollIntoView({ block: 'nearest' }); } catch (err) { /* */ }
+  }
+
+  function guardarEditor(){
+    if (!ed) return;
+    if (estado.soloLectura){ cerrarEditor(); return; }
+    const f = leerFormulario();
+    if (!f.ok){ mostrarError(mensajeMotivo(f)); return; }
+    const { id, persona, di } = ed;
+    const celda = { estado: f.celda.estado, tramos: f.celda.tramos, horas: f.celda.horas, nota: f.celda.nota };
+    const base = celdaBase(id, persona, di);
+    const igual = igualCelda(celda, base);
+    if (igual) borrarEdicion(id, persona, di); else guardarEdicion(id, persona, di, celda);
+    guardar();
+    cerrarEditor();
+    renderTodo();
+    let resumen;
+    if (celda.estado === 'libre') resumen = 'libre';
+    else if (celda.estado === 'vac') resumen = 'vacaciones';
+    else resumen = (celda.tramos.map(t => t.ini + '–' + t.fin).join(' + ')) + ' · ' + fmt2(celda.horas) + ' h';
+    toast('Guardado · ' + persona + ' ' + DIAS_CORTO[di] + ' → ' + resumen);
+  }
+
+  function quitarCambioEditor(){
+    if (!ed) return;
+    const { id, persona, di } = ed;
+    if (!borrarEdicion(id, persona, di)){ cerrarEditor(); return; }
+    guardar();
+    cerrarEditor();
+    renderTodo();
+    toast('Cambio quitado: ' + persona + ' · ' + capitalizar(DIAS_MIN[di]) + ' vuelve a los datos de partida.');
+  }
+
+  /* ======================================================================
+     6 · CONFIRMACIÓN (volver a datos de partida) Y AVISOS
+     ====================================================================== */
+  function toast(msg, ms){
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('visible'), ms || 2600);
+  }
+  function abrirReset(){
+    if (estado.soloLectura) return;
+    const total = contarEdicionesTotal();
+    if (!total){ toast('No hay cambios guardados: ya estás en los datos de partida.'); return; }
+    const sem = semanasConCambios();
+    $('#dlg-txt').textContent = 'Hay ' + total + (total === 1 ? ' cambio guardado' : ' cambios guardados') + ' en ' + sem +
+      (sem === 1 ? ' semana' : ' semanas') + '. Se borrarán todos y se volverá a la semana 1. No se puede deshacer.';
+    resetAbierto = true;
+    $('#velo-dlg').classList.add('abierto'); $('#velo-dlg').setAttribute('aria-hidden', 'false');
+    $('#dlg-reset').classList.add('abierto'); $('#dlg-reset').setAttribute('aria-hidden', 'false');
+    document.body.classList.add('modal-abierto');
+    try { $('#dlg-cancelar').focus({ preventScroll: true }); } catch (e) { /* */ }
+  }
+  function cerrarReset(){
+    if (!resetAbierto) return;
+    resetAbierto = false;
+    $('#velo-dlg').classList.remove('abierto'); $('#velo-dlg').setAttribute('aria-hidden', 'true');
+    $('#dlg-reset').classList.remove('abierto'); $('#dlg-reset').setAttribute('aria-hidden', 'true');
+    if (!ed) document.body.classList.remove('modal-abierto');
+  }
+  function confirmarReset(){
+    estado.ediciones = {};
+    estado.semana = 0;
+    guardar();
+    cerrarReset();
+    renderTodo();
+    toast('Datos de partida restaurados: semana 1 y sin cambios.');
+  }
+
+  /* ======================================================================
+     7 · EVENTOS, ATAJOS DE URL E INICIO
+     ====================================================================== */
+  function cambiarSemana(i){
+    if (i < 0 || i >= SEMANAS.length || i === estado.semana) return;
+    if (ed) cerrarEditor();
+    estado.semana = i;
+    guardar();
+    renderTodo();
+  }
+  function alternarYo(){
+    estado.incluirYo = !estado.incluirYo;
+    guardar();
+    renderTodo();
+    toast(estado.incluirYo ? 'Fila YO (Jefa) incluida en la cuadrícula y en los totales.' : 'Fila YO (Jefa) oculta: el total cuenta solo a las 5 trabajadoras.');
+  }
+  function alternarSolo(){
+    estado.soloLectura = !estado.soloLectura;
+    if (estado.soloLectura){ if (ed) cerrarEditor(); cerrarReset(); }
+    guardar();
+    renderTodo();
+    toast(estado.soloLectura ? 'Modo solo lectura: la edición está bloqueada.' : 'Edición activada: toca una casilla para cambiarla.');
+  }
+
+  function enlazarEventos(){
+    /* tabla: tocar una casilla */
+    $('#tabla').addEventListener('click', e => {
+      const b = e.target.closest('.casilla');
+      if (!b || b.disabled) return;
+      if (estado.soloLectura){ toast('Modo solo lectura: pulsa «Solo lectura» para volver a editar.'); return; }
+      abrirEditor(b.dataset.persona, Number(b.dataset.di));
+    });
+
+    /* cabecera: semanas */
+    $('#sel-semana').addEventListener('change', e => cambiarSemana(Number(e.target.value)));
+    $('#sem-antes').addEventListener('click', () => cambiarSemana(estado.semana - 1));
+    $('#sem-despues').addEventListener('click', () => cambiarSemana(estado.semana + 1));
+
+    /* barra */
+    $('#btn-solo').addEventListener('click', alternarSolo);
+    $('#btn-yo').addEventListener('click', alternarYo);
+    $('#btn-reset').addEventListener('click', abrirReset);
+
+    /* editor: botones */
+    $('#ed-cerrar').addEventListener('click', cerrarEditor);
+    $('#ed-cancelar').addEventListener('click', cerrarEditor);
+    $('#velo').addEventListener('click', cerrarEditor);
+    $('#ed-guardar').addEventListener('click', guardarEditor);
+    $('#ed-quitar').addEventListener('click', quitarCambioEditor);
+    $('#ed-add-tramo').addEventListener('click', anadirTramo);
+    $('#ed-quitar-tramo2').addEventListener('click', quitarTramo2);
+
+    /* editor: presets, atajos y "poner duración" (delegación) */
+    $('#hoja').addEventListener('click', e => {
+      const p = e.target.closest('.preset');
+      if (p){ e.preventDefault(); clickPreset(p.dataset.preset); return; }
+      const a = e.target.closest('[data-ajuste]');
+      if (a){ e.preventDefault(); ajustarHora(Number(a.dataset.tramo), a.dataset.campo, Number(a.dataset.ajuste)); return; }
+      const u = e.target.closest('[data-accion="usar-dur"]');
+      if (u){
+        e.preventDefault();
+        if (!ed) return;
+        const raw = leerTramosRaw();
+        if (raw.every(tramoValido)){ $('#ed-horas').value = fmt2(duracionTramos(raw)); refrescarEditor(); }
+        return;
+      }
+    });
+
+    /* editor: cambios a mano en las horas */
+    ['#ed-ini1', '#ed-fin1', '#ed-ini2', '#ed-fin2'].forEach(sel => {
+      $(sel).addEventListener('change', () => {
+        if (!ed) return;
+        const raw = leerTramosRaw();
+        if (raw.every(tramoValido)) $('#ed-horas').value = fmt2(duracionTramos(raw));
+        refrescarEditor();
+      });
+    });
+    $('#ed-horas').addEventListener('change', () => {
+      if (!ed) return;
+      const h = parseNum($('#ed-horas').value);
+      if (h !== null) $('#ed-horas').value = fmt2(h);
+      refrescarEditor();
+    });
+
+    /* confirmación */
+    $('#dlg-cancelar').addEventListener('click', cerrarReset);
+    $('#velo-dlg').addEventListener('click', cerrarReset);
+    $('#dlg-ok').addEventListener('click', confirmarReset);
+
+    /* teclado */
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape'){
+        if (resetAbierto){ cerrarReset(); return; }
+        if (ed) cerrarEditor();
+      }
+    });
+
+    /* redimensionar: revisar si cabe sin modo compacto */
+    let tResize = null;
+    window.addEventListener('resize', () => {
+      clearTimeout(tResize);
+      tResize = setTimeout(aplicarCompacto, 80);
+    });
+  }
+
+  /* atajos de URL para capturas y pruebas */
+  function estadoDesdeHash(){
+    const raw = location.hash.replace(/^#/, '');
+    if (!raw) return {};
+    let p;
+    try { p = new URLSearchParams(raw); } catch (e) { return {}; }
+    let semana = null;
+    if (p.get('semana') !== null && /^\d+$/.test(p.get('semana'))){
+      const n = Number(p.get('semana'));
+      if (n >= 1 && n <= SEMANAS.length) semana = n - 1;
+    }
+    return { semana, yo: p.get('yo') === '1', solo: p.get('solo') === '1', editar: p.get('editar'), accidente: p.get('accidente') === '1' };
+  }
+  const ID_PERSONA = {
+    'OP1': 'OP 1', 'OP 1': 'OP 1', 'OP2': 'OP 2', 'OP 2': 'OP 2', 'OP3': 'OP 3', 'OP 3': 'OP 3',
+    'C1': 'COORD 1', 'COORD1': 'COORD 1', 'COORD 1': 'COORD 1', 'C2': 'COORD 2', 'COORD2': 'COORD 2', 'COORD 2': 'COORD 2',
+    'YO': 'YO'
+  };
+  function aplicarHash(h){
+    if (h.semana !== null && h.semana !== undefined) estado.semana = h.semana;
+    if (h.yo) estado.incluirYo = true;
+    if (h.solo) estado.soloLectura = true;
+  }
+
+  function iniciar(){
+    cargarEstado();
+    const h = estadoDesdeHash();
+    aplicarHash(h);
+    construirPresets();
+    enlazarEventos();
+    renderTodo();
+    if (h.editar){
+      const m = /^(.+)-(\d+)$/.exec(decodeURIComponent(String(h.editar)).trim());
+      if (m){
+        const clave = m[1].trim().toUpperCase().replace(/\s+/g, ' ');
+        const persona = ID_PERSONA[clave];
+        const di = Number(m[2]);
+        if (persona && Number.isInteger(di) && di >= 0 && di <= 6 && personasVisibles().includes(persona)){
+          abrirEditor(persona, di, { accidente: h.accidente });
+        }
+      }
+    }
+    if (!almacenOk) toast('Este navegador no deja guardar los cambios (localStorage bloqueado): se verán solo mientras la página siga abierta.', 4200);
+  }
+
+  iniciar();
+})();
+</script>
+</body>
+</html>
