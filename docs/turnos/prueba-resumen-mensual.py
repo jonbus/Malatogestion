@@ -15,7 +15,8 @@ Además: 112 días completos y en orden, festivos leídos del calendario de la a
 la Jefa (YO) separada de OP/COORD, que las notas explican criterio y fuente, y
 la página de nóminas «Resumen del mes»: desplegable (lista de meses en B5), el
 mes elegido con sus horas festivas (domingos + festivos), laborables, días,
-vacaciones y bajas, y la hoja «Base nóminas» que lo alimenta (los 5 meses).
+vacaciones y bajas, la hoja «Base nóminas» que lo alimenta (los 5 meses) y los
+PDF de nóminas de docs/turnos/pdf-nominas/ (uno por mes + todos los meses).
 
 Uso:  <python-con-openpyxl> docs/turnos/prueba-resumen-mensual.py
            [--todos-los-meses]
@@ -60,6 +61,9 @@ HOJAS = ["Resumen del mes", "Resumen mensual", "Detalle semanal", "Detalle por d
          "Jefa (YO)", "Base nóminas", "Notas"]
 HOJA_MES = "Resumen del mes"
 HOJA_BASE = "Base nóminas"
+PDF_SLUG = {6: "junio", 7: "julio", 8: "agosto", 9: "septiembre", 10: "octubre"}
+PDF_TODOS = "resumen-nominas-verano-2026-todos-los-meses.pdf"
+PDF_DIR = AQUI / "pdf-nominas"
 FESTIVOS_ESPERADOS = {"2026-07-25": "Santiago", "2026-08-15": "Asunción"}
 TOL = 0.005
 
@@ -659,6 +663,67 @@ def probar_cambio_de_mes(pr, exp_nominas):
             shutil.rmtree(tmp, ignore_errors=True)
 
 
+def probar_pdfs(pr, exp_mes, exp_nominas):
+    """Comprueba los PDF de nóminas de docs/turnos/pdf-nominas/ (uno por mes + todos)."""
+    pr.check(PDF_DIR.is_dir(), "Existe la carpeta docs/turnos/pdf-nominas/")
+    try:
+        from pypdf import PdfReader
+        hay = True
+    except ImportError:
+        hay = False
+        print("  [aviso] pypdf no está instalado: solo se comprueba que los PDF existen y pesan.")
+    for m, nombre in MESES:
+        ruta = PDF_DIR / ("resumen-nominas-%s-2026.pdf" % PDF_SLUG[m])
+        pr.check(ruta.is_file(), "Existe el PDF de %s (%s)" % (nombre, ruta.name))
+        if not ruta.is_file():
+            continue
+        pr.check(ruta.stat().st_size > 15000,
+                 "PDF %s: pesa más de 15 KB (%d bytes)" % (nombre, ruta.stat().st_size))
+        if not hay:
+            continue
+        lector = PdfReader(str(ruta))
+        paginas = [(p.extract_text() or "") for p in lector.pages]
+        pr.entero(len(paginas), 1, "PDF %s: páginas" % nombre)
+        texto = "\n".join(paginas)
+        pr.check(nombre in texto, "PDF %s: contiene el mes «%s»" % (nombre, nombre))
+        pr.check("RESUMEN DEL MES" in texto, "PDF %s: título del resumen" % nombre)
+        pr.check("Cuadre OK" in texto, "PDF %s: «Cuadre OK»" % nombre)
+        for clave, etiqueta in (("total", "total"), ("dyf", "festivas"), ("nodyf", "laborables")):
+            valor = exp_mes[m][clave]
+            pr.check(("%.2f" % valor) in texto,
+                     "PDF %s: %s del equipo (%.2f)" % (nombre, etiqueta, valor))
+        for p in PERSONAS:
+            ex = exp_nominas[(p, m)]
+            pr.check(("%.2f" % ex["total"]) in texto and ("%.2f" % ex["dyf"]) in texto,
+                     "PDF %s: horas de %s (%.2f totales, %.2f festivas)"
+                     % (nombre, p, ex["total"], ex["dyf"]))
+            if ex["vac_dias"] > 0:
+                pr.check(ex["vac_periodo"] in texto,
+                         "PDF %s: vacaciones de %s (%s, %d días)"
+                         % (nombre, p, ex["vac_periodo"], ex["vac_dias"]))
+        pr.check("YO (Jefa)" in texto, "PDF %s: bloque de la Jefa (YO)" % nombre)
+        pr.check("NO hay ninguna baja" in texto, "PDF %s: nota de que no hay bajas" % nombre)
+        pr.check("desplegable" not in texto.lower() and "docs/turnos" not in texto,
+                 "PDF %s: limpio para la asesoría (sin «desplegable» ni rutas internas)" % nombre)
+    ruta = PDF_DIR / PDF_TODOS
+    pr.check(ruta.is_file(), "Existe el PDF con todos los meses (%s)" % PDF_TODOS)
+    if ruta.is_file():
+        pr.check(ruta.stat().st_size > 30000,
+                 "PDF todos los meses: pesa más de 30 KB (%d bytes)" % ruta.stat().st_size)
+        if hay:
+            lector = PdfReader(str(ruta))
+            paginas = [(p.extract_text() or "") for p in lector.pages]
+            pr.entero(len(paginas), len(MESES), "PDF todos los meses: páginas")
+            for i, (m, nombre) in enumerate(MESES):
+                if i >= len(paginas):
+                    break
+                pr.check(nombre in paginas[i], "PDF todos: página %d es de %s" % (i + 1, nombre))
+                pr.check("Cuadre OK" in paginas[i], "PDF todos: página %d con «Cuadre OK»" % (i + 1))
+                pr.check(("%.2f" % exp_mes[m]["total"]) in paginas[i],
+                         "PDF todos: página %d con el total del equipo (%.2f)"
+                         % (i + 1, exp_mes[m]["total"]))
+
+
 def main():
     print("=" * 80)
     print("PRUEBA · Resumen mensual de horas · docs/turnos/resumen-mensual-horas.xlsx")
@@ -1097,6 +1162,8 @@ def main():
     pr.bloque("5 · Resumen del mes (nóminas · desplegable de mes)")
     ws_mes = wb[HOJA_MES]
     ws_mes_f = wb_f[HOJA_MES]
+    pr.check(not any("B5" in str(r) for r in ws_mes.merged_cells.ranges),
+             "B5 no está combinada (celda de desplegable estándar, más compatible)")
     nom = leer_resumen_mes(ws_mes)
     mes_sel = nom["mes"]
     if not isinstance(mes_sel, str) or mes_sel.strip() not in NOMBRE_A_MES:
@@ -1348,6 +1415,9 @@ def main():
         ("desplegable", "desplegable de mes"),
         ("recalculate", "paso de recalculate con LibreOffice"),
         ("Cuadre OK", "fila de comprobación «Cuadre OK»"),
+        ("pdf-nominas", "carpeta de PDF de nóminas"),
+        ("generar-pdfs-nominas.py", "script que genera los PDF"),
+        ("Habilitar edición", "aviso de abrir en modo edición si no sale el desplegable"),
     ]
     for frag, desc in fragmentos:
         pr.check(frag in todo, "Notas: contiene %s («%s»)" % (desc, frag))
@@ -1363,6 +1433,9 @@ def main():
     pr.check("Agosto 2026" in todo, "Notas: indica el mes por defecto del desplegable (Agosto 2026)")
     pr.check("B5" in todo, "Notas: indica que el desplegable está en la celda B5")
     pr.check("asesoría" in todo.lower(), "Notas: indica que la página es la que se envía a la asesoría")
+    pr.check("un pdf por mes" in todo.lower(),
+             "Notas: explica que hay un PDF por mes para la asesoría")
+    pr.check("--todos-los-meses" in todo, "Notas: menciona la opción --todos-los-meses de la prueba")
 
     # ------------------------------------------------------------------ 8
     pr.bloque("8 · Cuadre global (a) (b) (c)")
@@ -1390,9 +1463,13 @@ def main():
     pr.num(j_total_mensual["total"], j_total_mensual["dyf"] + j_total_mensual["nodyf"],
            "(c) Jefa (YO): total = DyF + no-DyF")
 
-    # ------------------------------------------------------------------ 9 (opcional)
+    # ------------------------------------------------------------------ 9
+    pr.bloque("9 · PDFs de nóminas para la asesoría (docs/turnos/pdf-nominas/)")
+    probar_pdfs(pr, exp_mes, exp_nominas)
+
+    # ------------------------------------------------------------------ 10 (opcional)
     if "--todos-los-meses" in sys.argv:
-        pr.bloque("9 · Desplegable: cambio de mes (con LibreOffice, copias temporales)")
+        pr.bloque("10 · Desplegable: cambio de mes (con LibreOffice, copias temporales)")
         probar_cambio_de_mes(pr, exp_nominas)
 
     pr.bloque("Resumen de totales leídos del libro")
@@ -1477,6 +1554,7 @@ def main():
     print("[OK] (b) DyF = horas de domingos + horas de festivos (25/07 Santiago y 15/08 Asunción)")
     print("[OK] (c) total = DyF + no-DyF en todas las filas y totales")
     print("[OK] desplegable de mes + festivas/laborables + vacaciones/bajas: «Resumen del mes» y «Base nóminas»")
+    print("[OK] PDFs de nóminas: 5 por mes (1 página) + todos los meses (5 páginas) en docs/turnos/pdf-nominas/")
     print("RESULTADO: TODO BIEN")
 
 

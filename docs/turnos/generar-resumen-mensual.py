@@ -1879,8 +1879,9 @@ def construir_notas(wb, semanas, fechas, horas, festivos, calc, nominas):
             "ni las demos / PROPUESTA.md / multisemana.html. Sin commit, sin push y sin despliegue. "
             "Solo se añaden este libro, los scripts, los PDF de docs/turnos/pdf-nominas/ y las "
             "capturas docs/capturas/resumen-mensual-horas.png, "
-            "docs/capturas/resumen-del-mes-nominas.png y "
-            "docs/capturas/resumen-del-mes-nominas-julio.png.")
+            "docs/capturas/resumen-del-mes-nominas.png, "
+            "docs/capturas/resumen-del-mes-nominas-julio.png y "
+            "docs/capturas/resumen-del-mes-nominas-excel.png.")
     return ws
 
 
