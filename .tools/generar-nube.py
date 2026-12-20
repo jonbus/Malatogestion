@@ -282,6 +282,7 @@ HTML = """<!DOCTYPE html>
   #cuerpo .turno-papeles{display:flex; flex-wrap:wrap; align-items:center; gap:7px 10px; margin:0 0 10px;
        padding:9px 12px; border-radius:14px; background:#fff; border:1px solid var(--borde);
        box-shadow:0 1px 2px rgba(19,37,26,.05)}
+  #cuerpo .turno-papeles[hidden]{display:none;}
   #cuerpo .turno-papeles .tp-titulo{display:flex; flex-direction:column; line-height:1.25; margin-right:auto}
   #cuerpo .turno-papeles .tp-titulo b{font-size:13.5px; color:var(--verde-oscuro)}
   #cuerpo .turno-papeles .tp-titulo span{font-size:11.5px; color:var(--gris)}
@@ -1126,7 +1127,7 @@ function abrirPuerta(){
 <!-- D-418: la tabla de turnos de la Jefa (Propuesta A) va incrustada aquí en base64; la rellena generar-nube.py -->
 <script id="turnos-a-b64" type="application/octet-stream">__TURNOS_A_B64__</script>
 
-<!-- D-419: el Excel y los 5 PDF de nóminas para la asesoría van incrustados en base64 (los rellena
+<!-- D-419: el Excel y los 12 PDF de nóminas para la asesoría van incrustados en base64 (los rellena
      generar-nube.py). Los usan los botones «Crear Excel» y «PDF del mes» de la pestaña «Turno» de la Jefa. -->
 <script id="nominas-xlsx-b64" type="application/octet-stream">__NOMINAS_XLSX_B64__</script>
 <script id="nomina-pdf-junio-b64" type="application/octet-stream">__NOMINA_JUNIO_B64__</script>
@@ -1134,6 +1135,13 @@ function abrirPuerta(){
 <script id="nomina-pdf-agosto-b64" type="application/octet-stream">__NOMINA_AGOSTO_B64__</script>
 <script id="nomina-pdf-septiembre-b64" type="application/octet-stream">__NOMINA_SEPTIEMBRE_B64__</script>
 <script id="nomina-pdf-octubre-b64" type="application/octet-stream">__NOMINA_OCTUBRE_B64__</script>
+<script id="nomina-pdf-enero-b64" type="application/octet-stream">__NOMINA_ENERO_B64__</script>
+<script id="nomina-pdf-febrero-b64" type="application/octet-stream">__NOMINA_FEBRERO_B64__</script>
+<script id="nomina-pdf-marzo-b64" type="application/octet-stream">__NOMINA_MARZO_B64__</script>
+<script id="nomina-pdf-abril-b64" type="application/octet-stream">__NOMINA_ABRIL_B64__</script>
+<script id="nomina-pdf-mayo-b64" type="application/octet-stream">__NOMINA_MAYO_B64__</script>
+<script id="nomina-pdf-noviembre-b64" type="application/octet-stream">__NOMINA_NOVIEMBRE_B64__</script>
+<script id="nomina-pdf-diciembre-b64" type="application/octet-stream">__NOMINA_DICIEMBRE_B64__</script>
 
 <script>
 const DATOS = __DATOS__;
@@ -4111,7 +4119,63 @@ function esVerano(f){
   const m = Number(fecha.slice(5, 7)), d = Number(fecha.slice(8, 10));
   return m === 6 || m === 7 || m === 8 || (m === 9 && d <= 15);
 }
+/* ---------------------------------------- CUADRANTE 2026 Y EDICIONES PUBLICADAS
+   La app lleva incrustado el cuadrante base anual (rotación + verano real).
+   Encima se aplican las ediciones que la Jefa haya publicado. Los días fuera
+   de 2026 siguen usando la rotación base de siempre. */
+let TURNOS_PUBLICADOS = {};
+const CUADRO = (DATOS.turnos && DATOS.turnos.cuadrante) || null;
+const CUADRO_DIAS = {};
+if (CUADRO && Array.isArray(CUADRO.semanas)){
+  for (const s of CUADRO.semanas){
+    const p = String(s.inicio || '').split('-').map(Number);
+    if (p.length !== 3) continue;
+    for (let i = 0; i < 7; i++){
+      const d = new Date(p[0], p[1] - 1, p[2] + i);
+      const f = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' +
+                String(d.getDate()).padStart(2, '0');
+      CUADRO_DIAS[f] = { semana: s, dia: i };
+    }
+  }
+}
+function personaDeCuadro(puesto, numero){
+  if (puesto === 'tienda') return 'OP ' + numero;
+  if (puesto === 'coordinacion') return 'COORD ' + numero;
+  if (puesto === 'gerencia') return 'YO';
+  return '';
+}
+function celdaCuadro(puesto, numero, fecha){
+  const ref = CUADRO_DIAS[fecha];
+  if (!ref) return null;
+  const persona = personaDeCuadro(puesto, numero);
+  if (!persona) return null;
+  const fila = (ref.semana.filas || []).find(f => f.persona === persona);
+  if (!fila || !Array.isArray(fila.dias)) return null;
+  const base = fila.dias[ref.dia] || null;
+  const semana = TURNOS_PUBLICADOS && TURNOS_PUBLICADOS[ref.semana.id];
+  const porPersona = semana && semana[persona];
+  const cambiada = porPersona && porPersona[ref.dia];
+  return cambiada || base;
+}
+function horaCuadro(h){
+  return String(h || '').replace(/^0/, '').replace(/:00$/, '');
+}
+function tramosCuadro(tramos){
+  return (tramos || []).map(tr => horaCuadro(tr.ini) + '–' + horaCuadro(tr.fin)).join(' · ');
+}
+async function cargarTurnosPublicados(){
+  try {
+    const r = await fetch('/api/turnos', { cache: 'no-store' });
+    if (!r.ok) return false;
+    const d = await r.json();
+    if (!d || !d.ok) return false;
+    TURNOS_PUBLICADOS = (d.publicado && d.publicado.ediciones) || {};
+    return true;
+  } catch (e) { return false; }
+}
+
 function tramoDe(puesto, t, fecha, numero){
+  if (t && t.usaCuadro) return tramosCuadro(t.tramos || []);
   const tabla = TRAMOS[puesto] || {};
   let tramo = (puesto === "tienda")
     ? ((tabla[t.clave] || {})[t.horas] || "")
@@ -4264,7 +4328,7 @@ function pintaLaboral(){
       const f = isoDe(cursor);
       const fuera = (cursor.getMonth() !== p[1] - 1);
       const t = turnoDe(yo.puesto, yo.numero, f);
-      const aus = ausenciaDe(yo.puesto, yo.numero, f);
+      const aus = vacacionDe(yo.puesto, yo.numero, f);
       if(aus) hayVac = true;
       const cerrado = diaCerrado(f);
       const fest = esFestivo(f);
@@ -4277,7 +4341,10 @@ function pintaLaboral(){
       if(aus) txt = "VAC";
       else if(cerrado){ /* limpio */ }
       else if(fest){
-        if(t.trabaja) txt2 = horarioFestivo(yo.puesto, tipoNormal);
+        if(t.trabaja) {
+          if(t.usaCuadro) txt = tramoDe(yo.puesto, t, f, yo.numero);
+          else txt2 = horarioFestivo(yo.puesto, tipoNormal);
+        }
       } else if(t.trabaja) txt = tramoDe(yo.puesto, t, f, yo.numero);
       /* si el horario trae dos tramos (el domingo), van en dos líneas */
       if(txt.indexOf(" · ") >= 0){ const p2 = txt.split(" · "); txt = p2[0]; txt2 = p2[1]; }
@@ -6982,7 +7049,7 @@ async function darAltaOfertas(){
 }
 
 /* ---------------------------------------------------- los turnos */
-function turnoDe(puesto, numero, fecha){
+function turnoBaseDe(puesto, numero, fecha){
   const T = DATOS.turnos;
   fecha = fechaBuena(fecha);
   /* 25 de diciembre y 1 de enero: la tienda cierra, no trabaja nadie */
@@ -7016,6 +7083,26 @@ function turnoDe(puesto, numero, fecha){
            horas: horas, trabaja: horas > 0 };
 }
 
+
+function turnoDe(puesto, numero, fecha){
+  fecha = fechaBuena(fecha);
+  const c = celdaCuadro(puesto, numero, fecha);
+  if (c){
+    const base = turnoBaseDe(puesto, numero, fecha);
+    const trabaja = c.estado === 'turno' || c.estado === 'festivo';
+    return {
+      nombre: c.estado === 'vac' ? 'Vacaciones' : (c.estado === 'festivo' ? 'Festivo' : (base.nombre || (trabaja ? 'Turno' : 'Libre'))),
+      clave: base.clave || '',
+      horas: Number(c.horas) || 0,
+      trabaja: trabaja,
+      estado: c.estado,
+      tramos: Array.isArray(c.tramos) ? c.tramos : [],
+      usaCuadro: true
+    };
+  }
+  return turnoBaseDe(puesto, numero, fecha);
+}
+
 const GENTE = [
   { puesto: "tienda", numero: 1, nombre: "Tienda 1" },
   { puesto: "tienda", numero: 2, nombre: "Tienda 2" },
@@ -7029,6 +7116,16 @@ function ausenciaDe(puesto, numero, fecha){
   return (DATOS.turnos.ausencias || []).find(a =>
     a.puesto === puesto && a.numero === numero &&
     fecha >= a.desde && fecha <= a.hasta) || null;
+}
+
+function vacacionDe(puesto, numero, fecha){
+  const a = ausenciaDe(puesto, numero, fecha);
+  if (a) return a;
+  const c = celdaCuadro(puesto, numero, fecha);
+  if (c && c.estado === 'vac') {
+    return { puesto, numero, desde: fecha, hasta: fecha, cubre: '' };
+  }
+  return null;
 }
 
 /* engancha los clics de las tareas. Antes esto vivía solo dentro de
@@ -7183,11 +7280,11 @@ function pintaTurnos(){
     `<div class="lista">`;
   GENTE.forEach(g=>{
     const t = turnoDe(g.puesto, g.numero, fechaSel);
-    const aus = ausenciaDe(g.puesto, g.numero, fechaSel);
+    const aus = vacacionDe(g.puesto, g.numero, fechaSel);
     const marca = aus ? `<span class="tag ausente">de vacaciones</span>`
       : (t.trabaja ? `<span class="tag">${t.horas} h</span>`
                    : `<span class="tag apagado">libre</span>`);
-    const quien = aus ? `lo cubre la ${aus.cubre}`
+    const quien = aus ? (aus.cubre ? `lo cubre la ${aus.cubre}` : "de vacaciones")
       : (t.trabaja ? t.nombre : "no trabaja");
     if(t.trabaja && !aus) cuantos++;
     html += `<div class="turno-fila ${(!t.trabaja || aus) ? "libre" : ""}">
@@ -7202,7 +7299,7 @@ function pintaTurnos(){
     const f = sumarDias(fechaSel, i);
     const w = semanaDe(f);
     const quien = GENTE.filter(g => turnoDe(g.puesto, g.numero, f).trabaja &&
-                                       !ausenciaDe(g.puesto, g.numero, f))
+                                       !vacacionDe(g.puesto, g.numero, f))
       .map(g => g.nombre.replace("Coordinadora ", "Coord. ").replace("Tienda ", "T."))
       .join(" · ");
     html += `<div class="turno-fila ${f === DIA ? "es-hoy" : ""}">
@@ -7220,11 +7317,14 @@ function pintaTurnos(){
 
 /* D-419 · NÓMINAS PARA LA ASESORÍA (Jefa → pestaña «Turno»): «Crear Excel» descarga
    resumen-mensual-horas.xlsx y «PDF del mes» descarga el PDF del mes elegido. Los ficheros
-   (el Excel y los 5 PDF de docs/turnos/pdf-nominas/) van incrustados en base64 en la app,
+   (el Excel y los 12 PDF de docs/turnos/pdf-nominas/) van incrustados en base64 en la app,
    en los bloques <script id="nominas-xlsx-b64"> y <script id="nomina-pdf-<mes>-b64">.
    Solo el equipo (OP 1–3 y COORD 1–2): la Jefa (YO) no entra en las nóminas. */
-const NOMINA_MESES = [["junio", "Junio 2026"], ["julio", "Julio 2026"], ["agosto", "Agosto 2026"],
-                      ["septiembre", "Septiembre 2026"], ["octubre", "Octubre 2026"]];
+const NOMINA_MESES = [["enero", "Enero 2026"], ["febrero", "Febrero 2026"], ["marzo", "Marzo 2026"],
+                      ["abril", "Abril 2026"], ["mayo", "Mayo 2026"], ["junio", "Junio 2026"],
+                      ["julio", "Julio 2026"], ["agosto", "Agosto 2026"],
+                      ["septiembre", "Septiembre 2026"], ["octubre", "Octubre 2026"],
+                      ["noviembre", "Noviembre 2026"], ["diciembre", "Diciembre 2026"]];
 const NOMINA_TIPO_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 /* El mes que se propone para el PDF: el de la semana que se está viendo en la tabla
@@ -7232,16 +7332,29 @@ const NOMINA_TIPO_XLSX = "application/vnd.openxmlformats-officedocument.spreadsh
 function nominaMesDeSemana(){
   try{
     const d = JSON.parse(localStorage.getItem("malato.turnos.diasA.v1") || "{}");
-    const w = (Number.isInteger(d.semana) && d.semana >= 0 && d.semana <= 15) ? d.semana : 0;
-    const ini = new Date(2026, 5, 15 + 7 * w);
+    const c = DATOS.turnos && DATOS.turnos.cuadrante;
+    if(!c || !Array.isArray(c.semanas) || !c.semanas.length) return "agosto";
+    let w = (Number.isInteger(d.semana) && d.semana >= 0 && d.semana < c.semanas.length) ? d.semana : -1;
+    if(w < 0){
+      const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+      w = c.semanas.findIndex(s => {
+        const ini = new Date(s.inicio + "T12:00:00");
+        const fin = new Date(ini); fin.setDate(fin.getDate() + 6); fin.setHours(23, 59, 59, 999);
+        return ini <= hoy && hoy <= fin;
+      });
+      if(w < 0) w = 0;
+    }
+    const ini = new Date(c.semanas[w].inicio + "T12:00:00");
     const cuenta = {};
     for(let i = 0; i < 7; i++){
       const f = new Date(ini.getFullYear(), ini.getMonth(), ini.getDate() + i);
       cuenta[f.getMonth()] = (cuenta[f.getMonth()] || 0) + 1;
     }
-    let mejor = 7, max = -1;
+    let mejor = 0, max = -1;
     Object.keys(cuenta).forEach(k => { if(cuenta[k] > max){ max = cuenta[k]; mejor = Number(k); } });
-    const mapa = {5: "junio", 6: "julio", 7: "agosto", 8: "septiembre", 9: "octubre"};
+    const mapa = {0: "enero", 1: "febrero", 2: "marzo", 3: "abril", 4: "mayo", 5: "junio",
+                  6: "julio", 7: "agosto", 8: "septiembre", 9: "octubre", 10: "noviembre",
+                  11: "diciembre"};
     return mapa[mejor] || "agosto";
   }catch(e){ return "agosto"; }
 }
@@ -7289,11 +7402,11 @@ function descargarPdfMes(){
 
 /* D-418 · LA PESTAÑA «TURNO» DE LA JEFA: la tabla semanal (Propuesta A), editable.
    La información antigua (quién trabaja hoy y los siete días siguientes) se retira:
-   la sustituye la tabla con las 16 semanas reales, el turno de cada semana, M / T / DyF,
+   la sustituye la tabla con el cuadrante 2026-2027, el turno de cada semana, M / T / DyF,
    el editor de casillas (entrada/salida con atajos, turno, libre/vacaciones/festivo,
    segundo tramo y nota) y el modo de varias semanas. Va incrustada en la propia app
-   (iframe srcdoc) y los cambios se guardan en este navegador:
-   localStorage «malato.turnos.diasA.v1». No se toca pintaTurnos de tienda/coordinación.
+   (iframe srcdoc): el borrador se guarda en el servidor y la Jefa lo publica desde la
+   propia tabla. No se toca pintaTurnos de tienda/coordinación.
    D-419: encima de la tabla van los botones de nóminas («Crear Excel» y «PDF del mes»). */
 function pintaTurnoJefa(){
   const c = document.getElementById("cuerpo");
@@ -7311,7 +7424,7 @@ function pintaTurnoJefa(){
   }
   const mesIni = nominaMesDeSemana();
   const opciones = NOMINA_MESES.map(x => `<option value="${x[0]}"${x[0] === mesIni ? " selected" : ""}>${x[1]}</option>`).join("");
-  c.innerHTML = `<div class="turno-papeles">
+  c.innerHTML = `<div class="turno-papeles" id="turno-papeles">
       <div class="tp-titulo"><b>Nóminas para la asesoría</b><span>Solo el equipo (OP 1–3 y COORD 1–2) · sin la Jefa</span></div>
       <div class="tp-botones">
         <button type="button" class="tp-btn" id="btn-nomina-excel" onclick="descargarExcelHoras()">Crear Excel</button>
@@ -8497,6 +8610,7 @@ async function entrar(){
   tab = "";
   prestado = "";
   await cargar();
+  await cargarTurnosPublicados();
   fechaSel = DIA || new Date().toLocaleDateString("en-CA");   // se empieza en hoy
   pintaTabs();
   pinta();
@@ -8515,6 +8629,18 @@ window.addEventListener("error", e => ensenarFallo((e.message||"error") +
   (e.filename ? "  (linea " + e.lineno + ")" : "")));
 window.addEventListener("unhandledrejection", e =>
   ensenarFallo("promesa: " + (e.reason && e.reason.message || e.reason)));
+
+/* La tabla de la Jefa (iframe) avisa al publicar. El calendario recarga las
+   ediciones publicadas y se repinta; así no hace falta recargar la app. */
+window.addEventListener("message", (ev) => {
+  if (ev.data && ev.data.tipo === "turno-semana") {
+    const barra = document.getElementById("turno-papeles");
+    if (barra) barra.hidden = !String(ev.data.inicio || "").startsWith("2026");
+    return;
+  }
+  if (!ev.data || ev.data.tipo !== "turnos-publicados") return;
+  cargarTurnosPublicados().then(() => { if (typeof pinta === "function") pinta(); });
+});
 
 /* el escuchador de las tareas: se pone UNA vez y no se vuelve a tocar */
 document.getElementById("cuerpo").addEventListener("click", atenderClic);
@@ -8594,7 +8720,7 @@ document.addEventListener("keydown", function(ev){
 }, true);
 
 /* arranque */
-const VERSION = "v-2026-12-20-103";   /* D-419: botones de nóminas en la pestaña Turno de la Jefa */
+const VERSION = "v-2026-12-20-130";   /* cuadrante 2026-2027, publicación y 12 PDF de nóminas */
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();
@@ -8644,6 +8770,11 @@ try{
 
 _LOGO_VERDE = "data:image/png;base64," + __import__("base64").b64encode(
     open("docs/marca/logo-o-verde.png", "rb").read()).decode()
+# Cuadrante base de 2026 (rotación + verano real). La app lo usa para el calendario
+# y para aplicar encima las ediciones publicadas por la Jefa.
+_CUAD = json.loads(open("docs/turnos/datos-cuadrante-2026-2027.json", encoding="utf-8").read())
+DATOS["turnos"]["cuadrante"] = _CUAD
+
 html = (HTML.replace("__LOGO_VERDE__", _LOGO_VERDE)
             .replace("__LOGO__", LOGO)
             .replace("__DATOS__", json.dumps(DATOS, ensure_ascii=False)))
@@ -8651,12 +8782,13 @@ html = (HTML.replace("__LOGO_VERDE__", _LOGO_VERDE)
 with open("docs/turnos/propuesta-dias-A.html", "rb") as _ft:
     _turnos_b64 = base64.b64encode(_ft.read()).decode("ascii")
 html = html.replace("__TURNOS_A_B64__", _turnos_b64)
-# D-419: el Excel y los 5 PDF de nóminas para la asesoría van incrustados en la app
+# D-419: el Excel y los 12 PDF de nóminas para la asesoría van incrustados en la app
 # (botones «Crear Excel» y «PDF del mes» de la pestaña «Turno» de la Jefa). Se leen de
 # docs/turnos/; si faltan, para con un aviso claro. Orden para actualizarlos:
 #   generar-resumen-mensual.py -> generar-pdfs-nominas.py -> generar-nube.py -> subir-pi.ps1
 _NOMINAS_B64 = {"__NOMINAS_XLSX_B64__": "docs/turnos/resumen-mensual-horas.xlsx"}
-for _slug in ("junio", "julio", "agosto", "septiembre", "octubre"):
+for _slug in ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
+              "septiembre", "octubre", "noviembre", "diciembre"):
     _NOMINAS_B64["__NOMINA_%s_B64__" % _slug.upper()] = (
         "docs/turnos/pdf-nominas/resumen-nominas-%s-2026.pdf" % _slug)
 for _marca, _ruta in _NOMINAS_B64.items():

@@ -20,6 +20,8 @@
 'use strict';
 
 const CLAVE = 'estado';
+const CLAVE_TURNOS = 'turnos';
+const TURNOS_HISTORIAL_MAX = 24;
 const DIAS_QUE_SE_GUARDAN = 30;
 
 /* ---------------------------------------------------------------- utilidades */
@@ -38,6 +40,123 @@ function horaLocal(zona) {
 function estadoVacio() {
   return { version: 0, marcas: {}, estados: {}, avisos: {}, fichajes: [], traslados: {}, notas: [],
              encargos: [], recuentos: {}, tahona: {}, zuaza: {}, encargosFecha: [], cascadas: {}, nombres: [], proveedores: [], plantilla: {}, borrados: [], ventanas: {} };
+}
+
+
+/* ---------------------------------------------------------------- turnos
+   La tabla de la Jefa se guarda aparte del estado diario:
+     { version, borrador, publicado, historial }
+   Tanto el borrador como lo publicado son SOLO ediciones sobre la base anual
+   (la base no viaja aquí). Así el KV no duplica las 53 semanas y se puede
+   auditar qué celdas cambian en cada publicación. */
+function turnosVacio() {
+  return { version: 0, borrador: null, publicado: null, historial: [] };
+}
+
+function celdaTurnoNormalizada(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  if (!['turno', 'libre', 'vac', 'festivo'].includes(raw.estado)) return null;
+  const horas = Number(raw.horas);
+  if (!Number.isFinite(horas) || horas < 0 || horas > 16) return null;
+  const nota = typeof raw.nota === 'string' ? raw.nota.slice(0, 60) : '';
+  const tramos = [];
+  if (Array.isArray(raw.tramos)) {
+    for (const tramo of raw.tramos) {
+      if (!tramo || typeof tramo !== 'object') continue;
+      const ini = String(tramo.ini || ''), fin = String(tramo.fin || '');
+      if (!/^\d{2}:\d{2}$/.test(ini) || !/^\d{2}:\d{2}$/.test(fin) || ini >= fin) continue;
+      tramos.push({ ini, fin });
+      if (tramos.length >= 2) break;
+    }
+  }
+  if (raw.estado === 'libre' || raw.estado === 'vac') {
+    return { estado: raw.estado, tramos: [], horas: 0, nota };
+  }
+  return { estado: raw.estado, tramos, horas: Math.round(horas * 100) / 100, nota };
+}
+
+function edicionesTurnoNormalizadas(raw) {
+  const salida = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return salida;
+  for (const semana of Object.keys(raw).slice(0, 80)) {
+    const porPersona = raw[semana];
+    if (!porPersona || typeof porPersona !== 'object' || Array.isArray(porPersona)) continue;
+    const personas = {};
+    for (const persona of Object.keys(porPersona).slice(0, 12)) {
+      const dias = porPersona[persona];
+      if (!dias || typeof dias !== 'object' || Array.isArray(dias)) continue;
+      const salidaDias = {};
+      for (const dia of Object.keys(dias)) {
+        if (!/^[0-6]$/.test(dia)) continue;
+        const c = celdaTurnoNormalizada(dias[dia]);
+        if (c) salidaDias[dia] = c;
+      }
+      if (Object.keys(salidaDias).length) personas[String(persona).slice(0, 20)] = salidaDias;
+    }
+    if (Object.keys(personas).length) salida[String(semana).slice(0, 60)] = personas;
+  }
+  return salida;
+}
+
+function turnosNormalizados(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return turnosVacio();
+  const salida = turnosVacio();
+  salida.version = Number(raw.version) || 0;
+  if (raw.borrador && typeof raw.borrador === 'object' && !Array.isArray(raw.borrador)) {
+    salida.borrador = {
+      ediciones: edicionesTurnoNormalizadas(raw.borrador.ediciones),
+      actualizadoEl: String(raw.borrador.actualizadoEl || ''),
+      actualizadoPor: String(raw.borrador.actualizadoPor || 'Jefa').slice(0, 40)
+    };
+  }
+  if (raw.publicado && typeof raw.publicado === 'object' && !Array.isArray(raw.publicado)) {
+    salida.publicado = {
+      version: Number(raw.publicado.version) || 0,
+      ediciones: edicionesTurnoNormalizadas(raw.publicado.ediciones),
+      publicadoEl: String(raw.publicado.publicadoEl || ''),
+      publicadoPor: String(raw.publicado.publicadoPor || 'Jefa').slice(0, 40),
+      anio: Number(raw.publicado.anio) || 2026
+    };
+  }
+  salida.historial = Array.isArray(raw.historial)
+    ? raw.historial.filter(x => x && typeof x === 'object').slice(-TURNOS_HISTORIAL_MAX)
+    : [];
+  return salida;
+}
+
+function diffEdicionesTurno(antes, despues) {
+  const cambios = [];
+  const semanas = new Set([...Object.keys(antes || {}), ...Object.keys(despues || {})]);
+  for (const semana of semanas) {
+    const personas = new Set([
+      ...Object.keys((antes && antes[semana]) || {}),
+      ...Object.keys((despues && despues[semana]) || {})
+    ]);
+    for (const persona of personas) {
+      for (let dia = 0; dia < 7; dia++) {
+        const a = antes && antes[semana] && antes[semana][persona] && antes[semana][persona][dia] || null;
+        const b = despues && despues[semana] && despues[semana][persona] && despues[semana][persona][dia] || null;
+        if (JSON.stringify(a) !== JSON.stringify(b)) {
+          cambios.push({ semana, persona, dia, antes: a, despues: b });
+        }
+      }
+    }
+  }
+  return cambios;
+}
+
+function respuestaTurnos(t) {
+  return {
+    ok: true,
+    version: t.version,
+    borrador: t.borrador,
+    publicado: t.publicado,
+    historial: t.historial.slice(-12).map(h => {
+      const copia = Object.assign({}, h);
+      delete copia.ediciones;
+      return copia;
+    })
+  };
 }
 
 /* ------------------------------------------------------------- las notas
@@ -300,6 +419,16 @@ function crearManejador(opciones) {
     return estado;
   }
 
+  async function leerTurnos() {
+    return turnosNormalizados(await store.get(CLAVE_TURNOS, { type: 'json' }));
+  }
+
+  async function escribirTurnos(turnos) {
+    turnos.version = (Number(turnos.version) || 0) + 1;
+    await store.setJSON(CLAVE_TURNOS, turnos);
+    return turnos;
+  }
+
   /* Acepta una lista de cambios y los aplica sobre lo que haya guardado.
      Nunca escribe el estado entero que manda el cliente: eso pisaría lo que
      hayan hecho las demás mientras tanto. */
@@ -327,6 +456,56 @@ function crearManejador(opciones) {
     const marca = (cuerpo && String(cuerpo.quien || '').slice(0, 20)) || quien;
     const hora = horaLocal(zona);
     const dia = hoyISO(zona);
+
+    /* -------- turnos: borrador, publicación e historial de la Jefa */
+    if (ruta.endsWith('/turnos') && metodo === 'GET') {
+      return { status: 200, body: respuestaTurnos(await leerTurnos()) };
+    }
+    if (ruta.endsWith('/turnos/borrador') && metodo === 'POST') {
+      if (!cuerpo || typeof cuerpo !== 'object') {
+        return { status: 400, body: { ok: false, error: 'falta el cuerpo' } };
+      }
+      const turnos = await leerTurnos();
+      turnos.borrador = {
+        ediciones: edicionesTurnoNormalizadas(cuerpo.ediciones),
+        actualizadoEl: new Date().toISOString(),
+        actualizadoPor: String(cuerpo.autor || 'Jefa').slice(0, 40)
+      };
+      await escribirTurnos(turnos);
+      return { status: 200, body: respuestaTurnos(turnos) };
+    }
+    if (ruta.endsWith('/turnos/publicar') && metodo === 'POST') {
+      if (!cuerpo || typeof cuerpo !== 'object' || cuerpo.confirmar !== true) {
+        return { status: 400, body: { ok: false, error: 'hace falta confirmar la publicación' } };
+      }
+      const turnos = await leerTurnos();
+      const antes = turnos.publicado ? turnos.publicado.ediciones : {};
+      const ediciones = cuerpo.ediciones !== undefined
+        ? edicionesTurnoNormalizadas(cuerpo.ediciones)
+        : (turnos.borrador ? turnos.borrador.ediciones : (turnos.publicado ? turnos.publicado.ediciones : {}));
+      const autor = String(cuerpo.autor || 'Jefa').slice(0, 40);
+      const cambios = diffEdicionesTurno(antes, ediciones);
+      turnos.publicado = {
+        version: (Number(turnos.version) || 0) + 1,
+        ediciones,
+        publicadoEl: new Date().toISOString(),
+        publicadoPor: autor,
+        anio: Number(cuerpo.anio) || 2026
+      };
+      turnos.borrador = null;
+      turnos.historial.push({
+        version: turnos.publicado.version,
+        tipo: 'publicacion',
+        fecha: turnos.publicado.publicadoEl,
+        autor,
+        cambios: cambios.length,
+        detalle: cambios.slice(0, 200),
+        ediciones
+      });
+      turnos.historial = turnos.historial.slice(-TURNOS_HISTORIAL_MAX);
+      await escribirTurnos(turnos);
+      return { status: 200, body: respuestaTurnos(turnos) };
+    }
 
     /* -------- estado */
     if (ruta.endsWith('/estado') && metodo === 'GET') {

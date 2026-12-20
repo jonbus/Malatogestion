@@ -315,3 +315,19 @@ almacén falso, sin gastar despliegues. Es el mismo patrón que la agenda de la 
 | `spawn EPERM` al desplegar | El CLI lanza esbuild como subproceso y el sandbox lo bloquea | Permiso amplio para ese comando |
 | El CLI no podía escribir su configuración | Su config vive fuera del proyecto | `APPDATA` apuntando a `.tools/appdata` |
 | npm fallaba con `EPERM` | Su caché vive fuera del proyecto | `--cache .npm-cache` |
+
+---
+
+## Turnos de la Jefa: borrador, publicación y nóminas
+
+La tabla semanal de la Jefa se guarda en KV (`turnos`) y se publica con confirmación. El
+calendario y El día aplican la versión publicada; el Excel y los PDF de nóminas se regeneran
+desde `docs/turnos/datos-publicados-2026.json`.
+
+- Flujo y comandos: [docs/turnos/PUBLICACION.md](turnos/PUBLICACION.md).
+- Para que **Publicar** dispare la regeneración automática, configura en Cloudflare el secreto
+  `GITHUB_DISPATCH_TOKEN` y en GitHub los secretos `CLOUDFLARE_API_TOKEN` y
+  `CLOUDFLARE_ACCOUNT_ID`; el Action `Publicar turnos` hace el resto.
+- Sin secretos, Publicar guarda el estado y el calendario se actualiza; las nóminas se regeneran
+  con `python3 .tools/publicar-turnos.py --url https://app.supermalato.workers.dev`.
+

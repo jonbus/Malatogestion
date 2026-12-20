@@ -3,6 +3,13 @@
 Demo **autónoma** para enseñar a la dueña la hoja de turnos en formato Excel, con colores y editable.
 No forma parte de la app: no sube nada a la Pi, no hace push, no despliega y no toca `docs/nube/` ni `.tools/generar-nube.py`.
 
+> **Importante (diciembre 2026).** Esta demo sigue siendo de 16 semanas. La tabla semanal que
+> está incrustada en la app es `propuesta-dias-A.html`, que ahora tiene **105 semanas de 2026-2027**
+> y guarda/publica en el estado central. Los datos anuales están en `datos-cuadrante-2026.json`,
+> `datos-cuadrante-2027.json` y la vista conjunta `datos-cuadrante-2026-2027.json`; el flujo completo
+> está en [PUBLICACION.md](PUBLICACION.md). El estado central lo usan el calendario y las nóminas;
+> la demo `demo-turnos.html` no.
+
 ## Cómo se abre
 
 - **Doble clic en `demo-turnos.html`** (funciona con `file://`, sin internet ni dependencias).
@@ -23,6 +30,9 @@ No forma parte de la app: no sube nada a la Pi, no hace push, no despliega y no 
 | `datos-semanas.json` | Las 16 semanas reales extraídas, en claro (para consultar o reutilizar). |
 | `prueba-demo.mjs` | Prueba automática con Chrome headless: **88 comprobaciones** (datos, edición, totales, localStorage, modos, reset, atajos de URL). |
 | `LEEME.md` | Esto. |
+| `propuesta-dias-A.html` | La tabla semanal que se incrusta en la app: 53 semanas, editor y publicación. |
+| `datos-cuadrante-2026.json` | Cuadrante base anual (rotación + verano real). |
+| `PUBLICACION.md` | Borrador, publicación, historial y regeneración de nóminas. |
 
 > En la misma carpeta conviven `multisemana.html` y `PROPUESTA.md`: son de la otra tarea (formatos para
 > ver varias semanas a la vez), no de esta demo. Nada de esto toca la app.
