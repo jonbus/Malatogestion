@@ -307,7 +307,14 @@
         <div class="act-foot"><span class="pista">${editable?"Los cambios del genérico se aplican a todos los del mismo tipo.":"Vista heredada · solo lectura"}</span><div class="acc"><button class="act-btn" type="button" data-act-ver-estado>Ver estado</button><button class="act-save" type="button" data-act-save>Guardar cambios</button></div></div>
       </main>
     </div>`;
+    /* la barra de días: se puede mirar cualquier día, no solo el de hoy (D-413) */
+    html = `<div class="act-dias" style="display:flex;gap:5px;flex-wrap:wrap;justify-content:center;margin:6px 0 8px">` +
+      DIAS.map(([k, n]) => `<button type="button" data-dia-act="${k}" style="font:800 12px/1 system-ui;padding:7px 10px;border-radius:999px;cursor:pointer;border:1px solid ${diaAct === k ? "#1E7A3C" : "#DDE3DF"};background:${diaAct === k ? "#1E7A3C" : "#fff"};color:${diaAct === k ? "#fff" : "#4B5A50"}">${n}</button>`).join("") +
+      `</div>` + html;
     const c=document.getElementById("cuerpo"); c.innerHTML=html;
+    c.querySelectorAll("[data-dia-act]").forEach(x => x.addEventListener("click", ()=>{
+      diaAct = x.dataset.diaAct; pintar();
+    }));
     const sub=document.getElementById("sub"); if(sub)sub.textContent="Actividades · Jefa";
     // eventos
     c.querySelectorAll("[data-pick]").forEach(x=>x.addEventListener("click",()=>{perfilSel=x.dataset.pick;fTab=tabsDe(perfil(perfilSel))[0];pintaActividades();}));
@@ -800,6 +807,7 @@
 
   function pintaActividades(){ if(!document.getElementById("cuerpo"))return; if(modoEstado){pintaEstado();return;} asegurar(); pintar(); }
   window.pintaActividades=pintaActividades;
+window.diaActividades = () => diaAct;   /* qué día se está mirando (D-413) */
   window.cargarActividades=async function(){ await cargarConfig(); aplicar(); };
   // abrir ejemplo como el boceto
   bloquesAbiertos.add("manana:rutina");

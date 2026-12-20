@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>MalatoGestión · Informe de uso</title>
+<style>
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#EEE9DC}
+body{font-family:Arial,Helvetica,sans-serif;color:#13251A;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{width:210mm;min-height:297mm;padding:14mm 15mm;background:#fff;position:relative;page-break-after:always}
+.page:last-child{page-break-after:auto}
+.topbar{background:linear-gradient(135deg,#1E9A45,#146B30);color:#fff;border-radius:14px;padding:13px 15px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px}.mark{width:38px;height:38px;border-radius:10px;background:#fff;color:#146B30;display:grid;place-items:center;font-size:25px;font-weight:900}
+.brand h1{font-size:21px;margin:0;line-height:1}.brand p{margin:4px 0 0;font-size:10px;opacity:.9}
+.topdate{text-align:right;font-size:9px;line-height:1.30}.topdate b{display:block;font-size:12px}
+.eyebrow{color:#146B30;font-size:10px;font-weight:900;letter-spacing:.10em;text-transform:uppercase;margin:14px 0 3px}
+h1.title{font-size:32px;line-height:1.05;margin:0 0 6px;letter-spacing:-.02em}
+.subtitle{font-size:13px;color:#5E6E63;margin:0 0 14px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 16px}
+.kpi{background:#F7FDF9;border:1px solid #D6EDDD;border-radius:10px;padding:9px 10px}
+.kpi span{display:block;text-transform:uppercase;font-size:8px;letter-spacing:.08em;color:#5E6E63;font-weight:850}
+.kpi b{display:block;font-size:24px;color:#146B30;line-height:1.1;margin-top:3px}
+.kpi small{display:block;font-size:9px;color:#5E6E63;margin-top:2px}
+h2{font-size:17px;margin:15px 0 7px;color:#146B30;letter-spacing:-.02em}
+h2 small{font-size:10px;font-weight:400;color:#5E6E63;letter-spacing:0}
+.workers{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.worker{border:1px solid #D6EDDD;border-radius:11px;padding:10px;background:#FCFEFD}
+.wtop{display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
+.wrole{font-size:8px;text-transform:uppercase;letter-spacing:.08em;color:#5E6E63;font-weight:850}
+.wname{font-size:17px;font-weight:800;margin-top:2px}
+.big{font-size:29px;line-height:1;font-weight:900;color:#146B30}.big small{font-size:12px;font-weight:800}
+.bar{height:7px;background:#E5F1E8;border-radius:99px;margin:9px 0 8px;overflow:hidden}.bar i{display:block;height:100%;border-radius:99px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;font-size:9px;color:#5E6E63}.stats b{color:#13251A;font-size:10px}
+.note{background:#FFF9EE;border:1px solid #EBCB91;border-radius:10px;padding:9px 11px;margin:13px 0;font-size:10px;line-height:1.45;color:#5A4B32}
+.note b{color:#8A4B00}
+.footer{position:absolute;bottom:10mm;left:15mm;right:15mm;border-top:1px solid #D6EDDD;padding-top:6px;display:flex;justify-content:space-between;font-size:8px;color:#7A837D}
+.chart{border:1px solid #D6EDDD;border-radius:11px;padding:12px 12px 8px;background:#FCFEFD}
+.week-chart{height:170px;display:flex;align-items:flex-end;gap:14px;border-bottom:1px solid #D6EDDD;padding:0 6px}
+.wcol{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-width:0}
+.wval{font-size:9px;font-weight:800;color:#395045;margin-bottom:3px}
+.stack{width:38px;max-width:75%;height:calc(100% - 20px);display:flex;flex-direction:column-reverse;border-radius:5px 5px 0 0;overflow:hidden}
+.stack i{display:block;width:100%}.wlab{font-size:8px;color:#5E6E63;margin-top:5px;white-space:nowrap}.wlab em{font-style:normal;color:#B7791F;font-weight:700}
+.legend{display:flex;gap:8px 14px;flex-wrap:wrap;margin-top:10px;font-size:8px;color:#5E6E63}.legend span{display:flex;align-items:center;gap:4px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px}
+table{width:100%;border-collapse:collapse;margin-top:8px;font-size:10px}th{text-align:left;font-size:8px;text-transform:uppercase;color:#5E6E63;border-bottom:1px solid #D6EDDD;padding:5px 4px}td{padding:6px 4px;border-bottom:1px solid #EDF5EF}td.rank{color:#8A938F;font-weight:800}tr:last-child td{border-bottom:none}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.card{border:1px solid #D6EDDD;border-radius:11px;padding:11px;background:#FCFEFD}.card h3{font-size:12px;margin:0 0 4px;color:#146B30}.card p{font-size:10px;line-height:1.45;color:#5E6E63;margin:0}
+.rolebar{height:14px;border-radius:99px;overflow:hidden;display:flex;margin:9px 0 5px}.rolebar i{display:block;height:100%}
+.method{font-size:9px;line-height:1.5;color:#5E6E63;border-top:1px solid #D6EDDD;margin-top:13px;padding-top:8px}.method b{color:#13251A}
+.pill{display:inline-block;background:#F3E8FF;color:#6B21A8;border:1px solid #D8B4FE;border-radius:99px;padding:3px 8px;font-size:9px;font-weight:800;margin-top:4px}
+@media print{.page{box-shadow:none}}
+</style></head><body>
+<div class="page">
+  <div class="topbar"><div class="brand"><div class="mark">M</div><div><h1>MalatoGestión</h1><p>Informe de uso del equipo</p></div></div><div class="topdate"><b>07/12/2026 – 14/12/2026</b>Generado: 14/12/2026 · 20:22</div></div>
+  <div class="eyebrow">Uso de la aplicación · Tienda y Coordinación</div>
+  <h1 class="title">¿Quién está usando<br>más la app?</h1>
+  <p class="subtitle">Marcas de tareas y subtareas completadas por cada trabajadora. La Jefa queda excluida de este informe.</p>
+  <div class="kpis">
+    <div class="kpi"><span>Marcas totales</span><b>835</b><small>tareas y subtareas</small></div>
+    <div class="kpi"><span>Trabajadoras</span><b>5</b><small>2 coordinación · 3 tienda</small></div>
+    <div class="kpi"><span>Días del periodo</span><b>8</b><small>07/12/2026 – 14/12/2026</small></div>
+    <div class="kpi"><span>Últimos 7 días</span><b>701</b><small>del 08 al 14/12</small></div>
+  </div>
+  <h2>Uso relativo por trabajadora <small>% sobre el total de Tienda + Coordinación</small></h2>
+  <div class="workers"><div class="worker">
+      <div class="wtop"><div><div class="wrole">Tienda 2</div><div class="wname">S.A.</div></div><div class="big">26.8<small>%</small></div></div>
+      <div class="bar"><i style="width:100.0%;background:#1E9A45"></i></div>
+      <div class="stats"><span><b>224</b> marcas</span><span><b>6</b> días activos</span><span><b>44.0%</b> de su equipo</span><span><b>37.3</b> / día activo</span></div>
+    </div><div class="worker">
+      <div class="wtop"><div><div class="wrole">Coordinación 2</div><div class="wname">Y.M.</div></div><div class="big">23.1<small>%</small></div></div>
+      <div class="bar"><i style="width:86.2%;background:#7E22CE"></i></div>
+      <div class="stats"><span><b>193</b> marcas</span><span><b>5</b> días activos</span><span><b>59.2%</b> de su equipo</span><span><b>38.6</b> / día activo</span></div>
+    </div><div class="worker">
+      <div class="wtop"><div><div class="wrole">Tienda 3</div><div class="wname">Artxi</div></div><div class="big">18.6<small>%</small></div></div>
+      <div class="bar"><i style="width:69.4%;background:#2EC258"></i></div>
+      <div class="stats"><span><b>155</b> marcas</span><span><b>2</b> días activos</span><span><b>30.5%</b> de su equipo</span><span><b>77.5</b> / día activo</span></div>
+    </div><div class="worker">
+      <div class="wtop"><div><div class="wrole">Coordinación 1</div><div class="wname">S.M.</div></div><div class="big">15.9<small>%</small></div></div>
+      <div class="bar"><i style="width:59.3%;background:#A855F7"></i></div>
+      <div class="stats"><span><b>133</b> marcas</span><span><b>8</b> días activos</span><span><b>40.8%</b> de su equipo</span><span><b>16.6</b> / día activo</span></div>
+    </div><div class="worker">
+      <div class="wtop"><div><div class="wrole">Tienda 1</div><div class="wname">T.1</div></div><div class="big">15.6<small>%</small></div></div>
+      <div class="bar"><i style="width:58.2%;background:#116A34"></i></div>
+      <div class="stats"><span><b>130</b> marcas</span><span><b>7</b> días activos</span><span><b>25.5%</b> de su equipo</span><span><b>18.6</b> / día activo</span></div>
+    </div></div>
+  <div class="note"><b>Cómo se lee:</b> el porcentaje es la parte de las marcas totales que hizo cada persona. «De su equipo» compara solo dentro de Tienda o dentro de Coordinación. No es un porcentaje de cumplimiento individual: el cumplimiento que calcula la app es por turno/puesto. Para medir cumplimiento individual habría que asignar las tareas a una responsable concreta.</div>
+  <div class="footer"><span>Fuente: estado real de la Orange · marcas de tareas</span><span>Sin Jefa · 25 marcas excluidas</span></div>
+</div>
+
+<div class="page">
+  <div class="topbar"><div class="brand"><div class="mark">M</div><div><h1>MalatoGestión</h1><p>Informe de uso · detalle</p></div></div><div class="topdate"><b>07/12/2026 – 14/12/2026</b>Versión 2026.12.14-1</div></div>
+  <div class="eyebrow">Actividad diaria</div>
+  <h2>Evolución de las marcas <small>día a día · el 14/12 está en curso</small></h2>
+  <div class="chart"><div class="week-chart"><div class="wcol"><div class="wval">134</div><div class="stack"><i style="height:52.4%;background:#1E9A45" title="Tienda 2 · S.A.: 75"></i><i style="height:35.7%;background:#A855F7" title="Coordinación 1 · S.M.: 51"></i><i style="height:5.6%;background:#116A34" title="Tienda 1 · T.1: 8"></i></div><div class="wlab">07/12</div></div><div class="wcol"><div class="wval">102</div><div class="stack"><i style="height:30.8%;background:#1E9A45" title="Tienda 2 · S.A.: 44"></i><i style="height:35.0%;background:#A855F7" title="Coordinación 1 · S.M.: 50"></i><i style="height:5.6%;background:#116A34" title="Tienda 1 · T.1: 8"></i></div><div class="wlab">08/12</div></div><div class="wcol"><div class="wval">34</div><div class="stack"><i style="height:15.4%;background:#1E9A45" title="Tienda 2 · S.A.: 22"></i><i style="height:0.7%;background:#A855F7" title="Coordinación 1 · S.M.: 1"></i><i style="height:7.7%;background:#116A34" title="Tienda 1 · T.1: 11"></i></div><div class="wlab">09/12</div></div><div class="wcol"><div class="wval">98</div><div class="stack"><i style="height:23.1%;background:#1E9A45" title="Tienda 2 · S.A.: 33"></i><i style="height:30.8%;background:#7E22CE" title="Coordinación 2 · Y.M.: 44"></i><i style="height:6.3%;background:#A855F7" title="Coordinación 1 · S.M.: 9"></i><i style="height:8.4%;background:#116A34" title="Tienda 1 · T.1: 12"></i></div><div class="wlab">10/12</div></div><div class="wcol"><div class="wval">98</div><div class="stack"><i style="height:10.5%;background:#1E9A45" title="Tienda 2 · S.A.: 15"></i><i style="height:34.3%;background:#7E22CE" title="Coordinación 2 · Y.M.: 49"></i><i style="height:2.1%;background:#A855F7" title="Coordinación 1 · S.M.: 3"></i><i style="height:21.7%;background:#116A34" title="Tienda 1 · T.1: 31"></i></div><div class="wlab">11/12</div></div><div class="wcol"><div class="wval">143</div><div class="stack"><i style="height:25.9%;background:#7E22CE" title="Coordinación 2 · Y.M.: 37"></i><i style="height:48.3%;background:#2EC258" title="Tienda 3 · Artxi: 69"></i><i style="height:2.8%;background:#A855F7" title="Coordinación 1 · S.M.: 4"></i><i style="height:23.1%;background:#116A34" title="Tienda 1 · T.1: 33"></i></div><div class="wlab">12/12</div></div><div class="wcol"><div class="wval">113</div><div class="stack"><i style="height:17.5%;background:#7E22CE" title="Coordinación 2 · Y.M.: 25"></i><i style="height:60.1%;background:#2EC258" title="Tienda 3 · Artxi: 86"></i><i style="height:1.4%;background:#A855F7" title="Coordinación 1 · S.M.: 2"></i></div><div class="wlab">13/12</div></div><div class="wcol"><div class="wval">113</div><div class="stack"><i style="height:24.5%;background:#1E9A45" title="Tienda 2 · S.A.: 35"></i><i style="height:26.6%;background:#7E22CE" title="Coordinación 2 · Y.M.: 38"></i><i style="height:9.1%;background:#A855F7" title="Coordinación 1 · S.M.: 13"></i><i style="height:18.9%;background:#116A34" title="Tienda 1 · T.1: 27"></i></div><div class="wlab">14/12 <em>parcial</em></div></div></div><div class="legend"><span><i style="background:#1E9A45"></i>Tienda 2 · S.A.</span><span><i style="background:#7E22CE"></i>Coordinación 2 · Y.M.</span><span><i style="background:#2EC258"></i>Tienda 3 · Artxi</span><span><i style="background:#A855F7"></i>Coordinación 1 · S.M.</span><span><i style="background:#116A34"></i>Tienda 1 · T.1</span></div></div>
+
+  <div class="eyebrow">Ranking</div>
+  <h2>Detalle por trabajadora</h2>
+  <table><thead><tr><th>#</th><th>Trabajadora</th><th>Marcas</th><th>% total</th><th>% equipo</th><th>Días activos</th><th>Media/día</th><th>Últimos 7</th></tr></thead><tbody><tr><td class="rank">1</td><td><span class="dot" style="background:#1E9A45"></span><b>Tienda 2 · S.A.</b></td><td>224</td><td>26.8%</td><td>44.0%</td><td>6</td><td>37.3</td><td>149</td></tr><tr><td class="rank">2</td><td><span class="dot" style="background:#7E22CE"></span><b>Coordinación 2 · Y.M.</b></td><td>193</td><td>23.1%</td><td>59.2%</td><td>5</td><td>38.6</td><td>193</td></tr><tr><td class="rank">3</td><td><span class="dot" style="background:#2EC258"></span><b>Tienda 3 · Artxi</b></td><td>155</td><td>18.6%</td><td>30.5%</td><td>2</td><td>77.5</td><td>155</td></tr><tr><td class="rank">4</td><td><span class="dot" style="background:#A855F7"></span><b>Coordinación 1 · S.M.</b></td><td>133</td><td>15.9%</td><td>40.8%</td><td>8</td><td>16.6</td><td>82</td></tr><tr><td class="rank">5</td><td><span class="dot" style="background:#116A34"></span><b>Tienda 1 · T.1</b></td><td>130</td><td>15.6%</td><td>25.5%</td><td>7</td><td>18.6</td><td>122</td></tr></tbody></table>
+
+  <div class="two">
+    <div class="card"><h3>Reparto por equipo</h3><p>Tienda concentra el 61.0% de las marcas y Coordinación el 39.0%.</p><div class="rolebar"><i style="width:61.0%;background:#1E9A45"></i><i style="width:39.0%;background:#7E22CE"></i></div><p>Tienda 509 · Coordinación 326</p></div>
+    <div class="card"><h3>Lectura rápida</h3><p>Coordinación: Y.M. 59.2% del equipo y 5 días activos; S.M. 40.8% del equipo y 8 días activos.</p><p style="margin-top:5px">Tienda: S.A. 44.0% del equipo y 6 días activos; Artxi 30.5% del equipo y 2 días activos; T.1 25.5% del equipo y 7 días activos.</p></div>
+  </div>
+
+  <div class="method"><b>Metodología.</b> Se han contado las marcas guardadas en <b>estado real de la Orange</b> (tareas y subtareas completadas). El periodo va del <b>07/12/2026 al 14/12/2026</b>. El porcentaje de uso es <b>marcas de la trabajadora / marcas totales de Tienda + Coordinación</b>. Los «días activos» son días distintos con al menos una marca. La Jefa (25 marcas) queda excluida. El 14/12 es parcial: solo incluye hasta ese día.<br><br><b>Limitación importante:</b> la app no asigna cada tarea a una persona concreta; guarda quién la marca. Por eso este informe mide <b>uso/participación</b>, no rendimiento individual. Para obtener un % de cumplimiento por trabajadora habría que añadir una «responsable asignada» a cada tarea.</div>
+  <div class="footer"><span>MalatoGestión · informe de uso</span><span>Generado el 14/12/2026 · 20:22</span></div>
+</div>
+</body></html>
