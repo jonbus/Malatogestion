@@ -647,7 +647,7 @@ HTML = """<!DOCTYPE html>
   .mn-hoy{position:absolute; top:-9px; left:50%; transform:translateX(-50%);
           background:#1E7A3C; color:#fff; font-size:8.5px; font-weight:800;
           padding:1px 6px; border-radius:999px; letter-spacing:.04em}
-  .mn-rejilla{display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:8px; margin:10px 0;
+  .mn-rejilla{display:grid; grid-template-columns:minmax(0,2.4fr) minmax(0,1fr); gap:8px; margin:10px 0;
               width:calc(66.6667% - 3.3333px)}
   .mn-rutinas{display:flex; align-items:center; justify-content:center;
               background:#FBF3DC; border:1.5px solid #F0DCA8; border-radius:16px;
@@ -676,10 +676,12 @@ HTML = """<!DOCTYPE html>
   .mn-cump-mas{font-size:9.5px; color:#2E7D4F; font-weight:700; text-align:right; margin-top:3px}
   /* la tarjeta grande de cumplimiento (sustituye a Rutinas del día) */
   .mn-cumple{display:flex; flex-direction:column; align-items:stretch; gap:2px;
-             background:#FFFDF6; border:1.5px solid #EADFC4; border-radius:16px;
+             background:#FCFAFF; border:1.5px solid #E8DFF2; border-radius:16px;
              padding:11px 13px; min-height:150px; cursor:pointer; font-family:inherit;
              color:var(--tinta); text-align:left}
   .mn-rejilla.rol-coordinacion .mn-cumple{background:#FCFAFF; border-color:#E5D7F7}
+  .mn-cumple-titulo{font-size:clamp(8.5px,2.4vw,17px); font-weight:700; color:#111827;
+                    line-height:1.12; margin:0 0 1px; letter-spacing:-0.1px}
   .mn-cumple-cab{font-size:9px; font-weight:800; letter-spacing:.06em; color:#7A837D}
   .mn-cumple-sub{font-size:9.5px; color:#8A938F}
   .mn-cumple-pcts{display:flex; align-items:flex-start; gap:16px; margin:1px 0 2px}
@@ -688,7 +690,7 @@ HTML = """<!DOCTYPE html>
   .mn-cumple-pct em{font-style:normal; font-size:10px; font-weight:700; opacity:.9}
   .mn-cumple-pct.t b,.mn-cumple-pct.t em{color:#1E7A3C}
   .mn-cumple-pct.c b,.mn-cumple-pct.c em{color:#7E22CE}
-  .mn-cumple-barras{display:flex; align-items:flex-end; gap:5px; height:25px; margin-top:2px}
+  .mn-cumple-barras{display:flex; align-items:flex-end; gap:5px; height:44px; margin-top:2px}
   .mn-cumple-dia{flex:1; display:flex; align-items:flex-end; justify-content:center; gap:2px; height:100%}
   .mn-cumple-dia i{flex:1; max-width:8px; min-height:3px; border-radius:2px; display:block}
   .mn-cumple-dia i.t{background:#A9DFC0}
@@ -700,6 +702,9 @@ HTML = """<!DOCTYPE html>
   .mn-cumple-leyenda i.t{background:#1E7A3C}
   .mn-cumple-leyenda i.c{background:#7E22CE}
   .mn-cumple-mas{font-size:9.5px; color:#2E7D4F; font-weight:700; text-align:right; margin-top:2px}
+  .mn-cumple-pie{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:2px}
+  .mn-cumple-pie .mn-cumple-mas{margin-top:0}
+  .mn-cumple-pie > span:first-child{font-size:9.5px; color:#8A938F}
   .mn-cumple-dias{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; margin:8px 0 4px; overflow-x:auto}
   .mn-cumple-dcol{display:flex; flex-direction:column; align-items:center; gap:2px; min-width:62px}
   .mn-cumple-bars-d{display:flex; align-items:flex-end; justify-content:center; gap:4px; height:76px; width:100%}
@@ -718,7 +723,7 @@ HTML = """<!DOCTYPE html>
      pequeño y proporcionado al ancho; no se apila la tarjeta de cumplimiento */
   @media (max-width:620px){
     .mn-fila:not(.mn-abajo){grid-template-columns:1.4fr 1.4fr 1fr; gap:6px}
-    .mn-rejilla{grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:6px;
+    .mn-rejilla{grid-template-columns:minmax(0,2.4fr) minmax(0,1fr); gap:6px;
                 width:calc(73.6842% - 2.842px)}
     .mn-card{padding:8px 5px; min-height:78px; font-size:11px; gap:4px}
     .mn-card b{font-size:11px}
@@ -732,10 +737,12 @@ HTML = """<!DOCTYPE html>
     .mn-cumple{padding:8px 9px; min-height:120px; border-radius:12px}
     .mn-cumple-cab{font-size:8px}
     .mn-cumple-sub{font-size:8.5px}
+    .mn-cumple-titulo{line-height:1.1}
+    .mn-cumple-pie > span:first-child{font-size:8.5px}
     .mn-cumple-pcts{gap:8px; flex-wrap:wrap}
     .mn-cumple-pct b{font-size:19px}
     .mn-cumple-pct em{font-size:8px}
-    .mn-cumple-barras{height:20px; gap:3px}
+    .mn-cumple-barras{height:32px; gap:3px}
     .mn-cumple-dia i{max-width:5px}
     .mn-cumple-leyenda{font-size:7.5px; gap:3px}
     .mn-cumple-mas{font-size:8.5px}
@@ -8350,23 +8357,21 @@ function tarjetaCumplimiento(){
   const barras = ht.map((x, i)=>{
     const y = hc[i] || {pct: 0};
     const hoy = i === ht.length - 1;
-    const th = Math.max(3, Math.round(22 * x.pct / 100));
-    const ch = Math.max(3, Math.round(22 * y.pct / 100));
+    const th = Math.max(4, x.pct);
+    const ch = Math.max(4, y.pct);
     return `<span class="mn-cumple-dia" title="${escapaTexto(x.label)} · Tienda ${x.pct}% · Coordinadoras ${y.pct}%">` +
-      `<i class="t${hoy ? " hoy" : ""}" style="height:${th}px"></i>` +
-      `<i class="c${hoy ? " hoy" : ""}" style="height:${ch}px"></i>` +
+      `<i class="t${hoy ? " hoy" : ""}" style="height:${th}%"></i>` +
+      `<i class="c${hoy ? " hoy" : ""}" style="height:${ch}%"></i>` +
       `</span>`;
   }).join("");
-  return `<span class="mn-cumple-cab">CUMPLIMIENTO HOY</span>` +
-    `<span class="mn-cumple-sub">Jornada en curso · tareas completas</span>` +
+  return `<b class="mn-cumple-titulo">Cumplimiento rutinas del día</b>` +
     `<span class="mn-cumple-pcts">` +
     `<span class="mn-cumple-pct t"><b>${t.pct}%</b><em>Tienda</em></span>` +
     `<span class="mn-cumple-pct c"><b>${c.pct}%</b><em>Coordinadoras</em></span>` +
     `</span>` +
     `<span class="mn-cumple-barras">${barras}</span>` +
-    `<span class="mn-cumple-leyenda"><i class="t"></i>Tienda <i class="c"></i>Coordinadoras</span>` +
-    `<span class="mn-cumple-sub">Últimos 5 días</span>` +
-    `<span class="mn-cumple-mas">Ampliar ▸</span>`;
+    `<span class="mn-cumple-pie"><span>Últimos 5 días</span>` +
+    `<span class="mn-cumple-mas">Ampliar ▸</span></span>`;
 }
 function cuentaBotonDia(k){
   if(!quien || (quien.puesto !== "tienda" && quien.puesto !== "coordinacion")) return {hec: 0, tot: 0};
@@ -8893,7 +8898,7 @@ document.addEventListener("keydown", function(ev){
 }, true);
 
 /* arranque */
-const VERSION = "v-2026-12-21-147-borrador";   /* diseño: cumplimiento tienda/coordinadoras en borrador */
+const VERSION = "v-2026-12-21-150-borrador";   /* diseño: cumplimiento tienda/coordinadoras en borrador */
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();
