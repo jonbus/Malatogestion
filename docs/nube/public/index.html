@@ -459,7 +459,7 @@
   .mn-bloque.ahora{background:#F57C00; border-color:#F57C00; color:#fff}
   .mn-bloque small{font-size:10px; font-weight:600; opacity:.9}
   .mn-bloque-top{display:flex; align-items:baseline; justify-content:space-between; gap:6px; width:100%}
-  .mn-bloque-num{font-size:10.5px; font-weight:800; opacity:.78; white-space:nowrap}
+  .mn-bloque-num{font-size:12px; font-weight:900; opacity:1; white-space:nowrap; line-height:1}
   .mn-cump{display:flex; flex-direction:column; align-items:stretch; gap:2px;
            background:#fff; border:1.5px solid var(--borde); border-radius:14px;
            padding:8px 9px; cursor:pointer; font-family:inherit; color:var(--tinta);
@@ -478,7 +478,7 @@
              color:var(--tinta); text-align:left}
   .mn-rejilla.rol-coordinacion .mn-cumple{background:#FCFAFF; border-color:#E5D7F7}
   .mn-cumple-titulo{font-size:clamp(8.5px,2.4vw,17px); font-weight:700; color:#111827;
-                    line-height:1.12; margin:0 0 1px; letter-spacing:-0.1px}
+                    line-height:1.12; margin:0 0 1px; letter-spacing:-0.1px; text-align:center}
   .mn-cumple-cab{font-size:9px; font-weight:800; letter-spacing:.06em; color:#7A837D}
   .mn-cumple-sub{font-size:9.5px; color:#8A938F}
   .mn-cumple-pcts{display:flex; align-items:flex-start; justify-content:center; gap:16px; margin:1px 0 2px}
@@ -544,8 +544,8 @@
     .mn-cumple-leyenda{font-size:7.5px; gap:3px}
     .mn-cumple-mas{font-size:8.5px}
     .mn-bloque{padding:5px 5px; min-height:36px; font-size:9.5px; border-radius:10px}
-    .mn-bloque-top{gap:3px}
-    .mn-bloque-num{font-size:7.5px}
+    .mn-bloque-top{gap:1px; flex-direction:column; align-items:flex-start}
+    .mn-bloque-num{font-size:15px; font-weight:900; opacity:1; line-height:1}
     .mn-bloque small{font-size:8px}
     .mn-col{gap:4px}
   }
@@ -8695,7 +8695,7 @@ document.addEventListener("keydown", function(ev){
 }, true);
 
 /* arranque */
-const VERSION = "v-2026-12-21-151-borrador";   /* diseño: cumplimiento tienda/coordinadoras en borrador */
+const VERSION = "v-2026-12-21-152-borrador";   /* diseño: cumplimiento tienda/coordinadoras en borrador */
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();
