@@ -1911,7 +1911,8 @@ function vistaBloques(lista, idVista){
       `onclick="bloquesAbierto['${idVista}']=''; pinta()">◀ Los bloques</button></div>`;
     const titulo = String(dentro.sec || "").replace(/^BLOQUE [0-9]+ · /, "");
     html += bloque((Number(bloquesAbierto[idVista]) + 1) + " · " + titulo,
-                   dentro.tareas, pre, "", true);
+                   dentro.tareas, pre, "", true,
+                   `bloquesAbierto['${idVista}']=''; pinta()`);
     return { html: html, abierto: true };
   }
   let html = `<div class="ap-lista">`;
@@ -1952,7 +1953,7 @@ function cuentaBloque(tareas, pre){
   return { tot: tot, hec: hec };
 }
 
-function bloque(titulo, tareas, pre, extra, abierto){
+function bloque(titulo, tareas, pre, extra, abierto, accion){
   if(!tareas || !tareas.length) return extra || "";
   const cuenta = cuentaBloque(tareas, pre);
   const completo = cuenta.tot > 0 && cuenta.hec === cuenta.tot;
@@ -1963,8 +1964,9 @@ function bloque(titulo, tareas, pre, extra, abierto){
   const comoVa = completo
     ? `<small class="bloque-ok">✓ completo</small>`
     : `<small>${cuenta.hec} de ${cuenta.tot}</small>`;
+  const alPulsar = accion || `plegar('${claveB}')`;
   let html = `<h2 class="bloque plega${completo ? " hecho" : ""}" ` +
-    `onclick="plegar('${claveB}')">` +
+    `onclick="${alPulsar}">` +
     `<span class="flecha">${cerrado ? "▸" : "▾"}</span>` +
     `<span class="bloque-tit">${titulo}</span>${comoVa}</h2>`;
   /* Se pinta todo y, si está cerrado, se corta por la marca.
@@ -8702,7 +8704,7 @@ document.addEventListener("keydown", function(ev){
 }, true);
 
 /* arranque */
-const VERSION = "v-2026-12-21-155-borrador";   /* diseño: cumplimiento tienda/coordinadoras en borrador */
+const VERSION = "v-2026-12-21-156-borrador";   /* diseño: cumplimiento tienda/coordinadoras en borrador */
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();
