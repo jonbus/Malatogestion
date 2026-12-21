@@ -975,7 +975,6 @@ HTML = """<!DOCTYPE html>
   .caja{width:20px; height:20px; flex:0 0 auto; border-radius:6px; border:2px solid var(--borde);
         margin-top:1px; display:flex; align-items:center; justify-content:center; font-size:11px; color:#fff}
   .item.hecha .caja{background:var(--verde); border-color:var(--verde)}
-  .item.con-partes > .cab-item > .caja,
   .item.con-partes .estado-linea{display:none}
   .item.hecha .caja::after{content:"✓"}
   .caja.parcial{background:var(--verde-claro); border-color:var(--verde-claro)}
@@ -7224,6 +7223,23 @@ function vacacionDe(puesto, numero, fecha){
 function origenDe(k){ return PAS[k] || null; }
 
 function atenderClic(e){
+  /* La casilla de una tarea madre marca o desmarca todas sus subtareas.
+     La madre se marca sola cuando están todas. */
+  const cajaPadre = e.target.closest ? e.target.closest(".caja") : null;
+  if(cajaPadre){
+    const itemPadre = cajaPadre.closest(".item.con-partes");
+    if(itemPadre && cajaPadre.parentElement &&
+       cajaPadre.parentElement.classList.contains("cab-item")){
+      e.stopPropagation();
+      const k = itemPadre.dataset.k;
+      const tg = REG[k];
+      if(tg && tg.partes && tg.partes.length){
+        const todas = tg.partes.every((_, j) => hecha(k + "." + j));
+        tg.partes.forEach((_, j) => tocar(k + "." + j, !todas));
+      }
+      return;
+    }
+  }
   /* LOS SUB-PASOS, PRIMERO.
      Antes se enganchaban dentro de pinta(), y esa función sale antes de
      llegar ahí cuando entras como Jefa: sus sub-pasos eran botones muertos.
@@ -8907,7 +8923,7 @@ document.addEventListener("keydown", function(ev){
 }, true);
 
 /* arranque */
-const VERSION = "v-2026-12-21-156-borrador";   /* diseño: cumplimiento tienda/coordinadoras en borrador */
+const VERSION = "v-2026-12-21-157-borrador";   /* diseño: cumplimiento tienda/coordinadoras en borrador */
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();
