@@ -975,6 +975,8 @@ HTML = """<!DOCTYPE html>
   .caja{width:20px; height:20px; flex:0 0 auto; border-radius:6px; border:2px solid var(--borde);
         margin-top:1px; display:flex; align-items:center; justify-content:center; font-size:11px; color:#fff}
   .item.hecha .caja{background:var(--verde); border-color:var(--verde)}
+  .item.con-partes > .cab-item > .caja,
+  .item.con-partes .estado-linea{display:none}
   .item.hecha .caja::after{content:"✓"}
   .caja.parcial{background:var(--verde-claro); border-color:var(--verde-claro)}
   .caja.parcial::after{content:"–"}
@@ -2219,7 +2221,7 @@ function bloque(titulo, tareas, pre, extra, abierto){
         ? `<button class="aviso-btn${avisos[clave(k)]?' activo':''}" type="button" data-aviso="${k}" onclick="event.stopPropagation()" title="Aviso de tarea pendiente">⏰${avisos[clave(k)]?' '+avisos[clave(k)].hora+' · '+avisos[clave(k)].repetir+'m':''}</button>`
         : '') +
       `</span>`;
-    html += `<div class="item ${completa?"hecha":""} ${abierta?"abierta":""} estado-${est}" data-k="${k}">
+    html += `<div class="item ${completa?"hecha":""} ${abierta?"abierta":""} estado-${est}${partes.length?" con-partes":""}" data-k="${k}">
         <div class="cab-item"><span class="caja ${parcial?"parcial":""}"></span>
         <span class="txt"><b>${t.t}</b>${tag}${n}${quienMarco}${estadoHtml}` +
         `${motivo?`<span class="motivo-estado">${motivo}</span>`:''}</span></div>${sub}` +
@@ -8190,7 +8192,7 @@ function pintaMenu(){
       `onclick="abrirSeccion('${k}')">` +
       `<span class="mn-bloque-top"><span>${n}</span>` +
       `<b class="mn-bloque-num">${cuenta.hec}/${cuenta.tot}</b></span>` +
-      `${esAhora ? `<small>Ahora</small>` : ""}</button>`;
+      `</button>`;
   });
   html += `</div>`;
   html += `</div>`;
@@ -8312,12 +8314,17 @@ function contarTareasLista(fecha, tareas, pre, prefP){
   let tot = 0, hec = 0;
   (tareas || []).forEach((t, i)=>{
     if(!t || t.aviso || t.activa === false) return;
-    tot++;
     const partes = Array.isArray(t.partes) ? t.partes : [];
+    /* Si la tarea tiene subtareas, cuenta solo las subtareas; la madre es
+       un contenedor y se completa cuando lo están todas. */
     if(partes.length){
-      if(partes.every((_, j) => !!marcas[fecha + "|" + prefP + "|" + pre + i + "." + j])) hec++;
-    } else if(marcas[fecha + "|" + prefP + "|" + pre + i]){
-      hec++;
+      tot += partes.length;
+      partes.forEach((_, j) => {
+        if(marcas[fecha + "|" + prefP + "|" + pre + i + "." + j]) hec++;
+      });
+    } else {
+      tot++;
+      if(marcas[fecha + "|" + prefP + "|" + pre + i]) hec++;
     }
   });
   return {hec: hec, tot: tot};
@@ -8898,7 +8905,7 @@ document.addEventListener("keydown", function(ev){
 }, true);
 
 /* arranque */
-const VERSION = "v-2026-12-21-154-borrador";   /* diseño: cumplimiento tienda/coordinadoras en borrador */
+const VERSION = "v-2026-12-21-155-borrador";   /* diseño: cumplimiento tienda/coordinadoras en borrador */
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();
