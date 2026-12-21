@@ -419,13 +419,14 @@
   .mn-fila{display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin:8px 0}
   /* tareas extra y notas: una columna, dos tarjetas, la altura de antes entre las dos */
   .mn-col2{display:flex; flex-direction:column; gap:10px}
-  .mn-col2 .mn-card{flex:1 1 auto; min-height:0; padding:8px 6px; gap:3px}
-  .mn-col2 .mn-card b{font-size:12px}
+  .mn-col2 .mn-card{flex:1 1 0; min-height:36px; padding:8px 8px; gap:6px;
+                    flex-direction:row; align-items:center; justify-content:center}
+  .mn-col2 .mn-card b{font-size:12px; white-space:nowrap}
   .mn-col2 .mn-dib{font-size:17px}
   /* hueco reservado para el próximo botón de la columna de extras/notas */
   .mn-hueco{background:transparent; border:1.5px dashed #D9D2C2; box-shadow:none;
             cursor:default; pointer-events:none}
-  .mn-col2 .mn-hueco{flex:1 1 0; min-height:46px}
+  .mn-col2 .mn-hueco{flex:1 1 0; min-height:36px}
   .mn-card{position:relative; display:flex; flex-direction:column; align-items:center;
            justify-content:center; gap:6px; padding:12px 8px; min-height:92px;
            border-radius:14px; border:1.5px solid var(--borde); background:#fff;
@@ -520,10 +521,11 @@
     .mn-card b{font-size:11px}
     .mn-dib{font-size:18px}
     .mn-col2{gap:6px}
-    .mn-col2 .mn-card{padding:5px 4px; gap:2px}
-    .mn-col2 .mn-card b{font-size:10.5px}
-    .mn-col2 .mn-dib{font-size:15px}
-    .mn-col2 .mn-hueco{min-height:36px}
+    .mn-col2 .mn-card{padding:4px 4px; gap:2px; min-height:28px}
+    .mn-col2 .mn-card b{font-size:9px}
+    .mn-col2 .mn-dib{font-size:13px}
+    .mn-col2 .mn-num{position:static; margin-left:2px; min-width:14px; height:14px; font-size:7px}
+    .mn-col2 .mn-hueco{min-height:28px}
     .mn-cumple{padding:8px 9px; min-height:120px; border-radius:12px}
     .mn-cumple-cab{font-size:8px}
     .mn-cumple-sub{font-size:8.5px}
@@ -8688,7 +8690,7 @@ document.addEventListener("keydown", function(ev){
 }, true);
 
 /* arranque */
-const VERSION = "v-2026-12-21-144-borrador";   /* diseño: cumplimiento tienda/coordinadoras en borrador */
+const VERSION = "v-2026-12-21-147-borrador";   /* diseño: cumplimiento tienda/coordinadoras en borrador */
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();
