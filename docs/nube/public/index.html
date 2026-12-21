@@ -419,9 +419,13 @@
   .mn-fila{display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin:8px 0}
   /* tareas extra y notas: una columna, dos tarjetas, la altura de antes entre las dos */
   .mn-col2{display:flex; flex-direction:column; gap:10px}
-  .mn-col2 .mn-card{flex:1 1 0; min-height:0; padding:8px 6px; gap:3px}
+  .mn-col2 .mn-card{flex:1 1 auto; min-height:0; padding:8px 6px; gap:3px}
   .mn-col2 .mn-card b{font-size:12px}
   .mn-col2 .mn-dib{font-size:17px}
+  /* hueco reservado para el próximo botón de la columna de extras/notas */
+  .mn-hueco{background:transparent; border:1.5px dashed #D9D2C2; box-shadow:none;
+            cursor:default; pointer-events:none}
+  .mn-col2 .mn-hueco{flex:1 1 0; min-height:46px}
   .mn-card{position:relative; display:flex; flex-direction:column; align-items:center;
            justify-content:center; gap:6px; padding:12px 8px; min-height:92px;
            border-radius:14px; border:1.5px solid var(--borde); background:#fff;
@@ -439,7 +443,8 @@
   .mn-hoy{position:absolute; top:-9px; left:50%; transform:translateX(-50%);
           background:#1E7A3C; color:#fff; font-size:8.5px; font-weight:800;
           padding:1px 6px; border-radius:999px; letter-spacing:.04em}
-  .mn-rejilla{display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:8px; margin:10px 0}
+  .mn-rejilla{display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:8px; margin:10px 0;
+              width:calc(66.6667% - 3.3333px)}
   .mn-rutinas{display:flex; align-items:center; justify-content:center;
               background:#FBF3DC; border:1.5px solid #F0DCA8; border-radius:16px;
               padding:14px 10px; min-height:150px; cursor:pointer; font-family:inherit;
@@ -505,9 +510,35 @@
   .mn-cump-dia b{font-size:18px}
   .mn-cump-dia small{font-size:10.5px; color:#7A837D}
   .mn-cump-dia em{font-style:normal; font-size:10px; color:#1E9A45; font-weight:800; margin-top:1px}
+  /* móvil: mismo esquema de columnas que en escritorio, pero todo más
+     pequeño y proporcionado al ancho; no se apila la tarjeta de cumplimiento */
   @media (max-width:620px){
-    .mn-rejilla{grid-template-columns:1fr}
-    .mn-cumple{min-height:auto}
+    .mn-fila:not(.mn-abajo){grid-template-columns:1.4fr 1.4fr 1fr; gap:6px}
+    .mn-rejilla{grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:6px;
+                width:calc(73.6842% - 2.842px)}
+    .mn-card{padding:8px 5px; min-height:78px; font-size:11px; gap:4px}
+    .mn-card b{font-size:11px}
+    .mn-dib{font-size:18px}
+    .mn-col2{gap:6px}
+    .mn-col2 .mn-card{padding:5px 4px; gap:2px}
+    .mn-col2 .mn-card b{font-size:10.5px}
+    .mn-col2 .mn-dib{font-size:15px}
+    .mn-col2 .mn-hueco{min-height:36px}
+    .mn-cumple{padding:8px 9px; min-height:120px; border-radius:12px}
+    .mn-cumple-cab{font-size:8px}
+    .mn-cumple-sub{font-size:8.5px}
+    .mn-cumple-pcts{gap:8px; flex-wrap:wrap}
+    .mn-cumple-pct b{font-size:19px}
+    .mn-cumple-pct em{font-size:8px}
+    .mn-cumple-barras{height:20px; gap:3px}
+    .mn-cumple-dia i{max-width:5px}
+    .mn-cumple-leyenda{font-size:7.5px; gap:3px}
+    .mn-cumple-mas{font-size:8.5px}
+    .mn-bloque{padding:5px 5px; min-height:36px; font-size:9.5px; border-radius:10px}
+    .mn-bloque-top{gap:3px}
+    .mn-bloque-num{font-size:7.5px}
+    .mn-bloque small{font-size:8px}
+    .mn-col{gap:4px}
   }
   /* el menú de coordinación va en morado (D-397) */
   .mn-rejilla.rol-coordinacion .mn-rutinas{background:#F3E8FF; border-color:#D8B4FE; color:#6B21A8}
@@ -7911,6 +7942,7 @@ function pintaMenu(){
       html += `<div class="mn-col2">` +
         tarjeta(x, extrasPendientes()) +
         tarjetaNotas +
+        `<div class="mn-card mn-hueco" aria-hidden="true"></div>` +
         `</div>`;
     } else {
       html += tarjeta(x, 0);
@@ -8656,7 +8688,7 @@ document.addEventListener("keydown", function(ev){
 }, true);
 
 /* arranque */
-const VERSION = "v-2026-12-21-140-borrador";   /* diseño: cumplimiento tienda/coordinadoras en borrador */
+const VERSION = "v-2026-12-21-144-borrador";   /* diseño: cumplimiento tienda/coordinadoras en borrador */
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();
