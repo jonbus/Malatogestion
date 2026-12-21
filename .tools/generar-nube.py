@@ -2163,9 +2163,10 @@ function bloque(titulo, tareas, pre, extra, abierto, accion){
   /* por defecto, cerrados; pero si se pide abierto (la apertura), a la vista */
   const cerrado = abierto ? false
     : ((PLEGADOS[claveB] === undefined) ? true : PLEGADOS[claveB]);
+  const pendientes = Math.max(0, cuenta.tot - cuenta.hec);
   const comoVa = completo
     ? `<small class="bloque-ok">✓ completo</small>`
-    : `<small>${cuenta.hec} de ${cuenta.tot}</small>`;
+    : `<small>${cuenta.hec} de ${cuenta.tot} hechas · ${pendientes} ${pendientes === 1 ? "pendiente" : "pendientes"}</small>`;
   const alPulsar = accion || `plegar('${claveB}')`;
   let html = `<h2 class="bloque plega${completo ? " hecho" : ""}" ` +
     `onclick="${alPulsar}">` +
@@ -8923,7 +8924,7 @@ document.addEventListener("keydown", function(ev){
 }, true);
 
 /* arranque */
-const VERSION = "v-2026-12-21-157-borrador";   /* diseño: cumplimiento tienda/coordinadoras en borrador */
+const VERSION = "v-2026-12-21-158-borrador";   /* diseño: cumplimiento tienda/coordinadoras en borrador */
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();
