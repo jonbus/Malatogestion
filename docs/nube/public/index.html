@@ -481,9 +481,9 @@
                     line-height:1.12; margin:0 0 1px; letter-spacing:-0.1px}
   .mn-cumple-cab{font-size:9px; font-weight:800; letter-spacing:.06em; color:#7A837D}
   .mn-cumple-sub{font-size:9.5px; color:#8A938F}
-  .mn-cumple-pcts{display:flex; align-items:flex-start; gap:16px; margin:1px 0 2px}
-  .mn-cumple-pct{display:flex; flex-direction:column; line-height:1; gap:1px}
-  .mn-cumple-pct b{font-size:26px; font-weight:800}
+  .mn-cumple-pcts{display:flex; align-items:flex-start; justify-content:center; gap:16px; margin:1px 0 2px}
+  .mn-cumple-pct{display:flex; flex-direction:column; align-items:center; text-align:center; line-height:1; gap:1px}
+  .mn-cumple-pct b{font-size:26px; font-weight:400}
   .mn-cumple-pct em{font-style:normal; font-size:10px; font-weight:700; opacity:.9}
   .mn-cumple-pct.t b,.mn-cumple-pct.t em{color:#1E7A3C}
   .mn-cumple-pct.c b,.mn-cumple-pct.c em{color:#7E22CE}
@@ -8695,7 +8695,7 @@ document.addEventListener("keydown", function(ev){
 }, true);
 
 /* arranque */
-const VERSION = "v-2026-12-21-150-borrador";   /* diseño: cumplimiento tienda/coordinadoras en borrador */
+const VERSION = "v-2026-12-21-151-borrador";   /* diseño: cumplimiento tienda/coordinadoras en borrador */
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();
