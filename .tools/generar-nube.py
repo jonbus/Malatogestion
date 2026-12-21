@@ -655,14 +655,14 @@ HTML = """<!DOCTYPE html>
               color:#8A5A00}
   .mn-rutinas-tit{font-size:19px; font-weight:800; line-height:1.15; text-align:center}
   .mn-col{display:flex; flex-direction:column; gap:6px}
-  .mn-bloque{display:flex; flex-direction:column; align-items:flex-start; justify-content:center;
+  .mn-bloque{display:flex; flex-direction:column; align-items:center; justify-content:center;
              gap:1px; flex:1; min-height:42px; padding:7px 10px; border-radius:12px;
              border:1.5px solid #F0B860; background:#FBE3BC; color:#8A5A00;
-             font-family:inherit; font-size:12.5px; font-weight:700; cursor:pointer; text-align:left}
+             font-family:inherit; font-size:12.5px; font-weight:700; cursor:pointer; text-align:center}
   .mn-bloque.ahora{background:#F57C00; border-color:#F57C00; color:#fff}
   .mn-bloque small{font-size:10px; font-weight:600; opacity:.9}
-  .mn-bloque-top{display:flex; align-items:baseline; justify-content:space-between; gap:6px; width:100%}
-  .mn-bloque-num{font-size:12.5px; font-weight:900; opacity:1; white-space:nowrap; line-height:1}
+  .mn-bloque-top{display:flex; align-items:baseline; justify-content:center; gap:6px; width:100%}
+  .mn-bloque-num{font-size:12.5px; font-weight:400; opacity:1; white-space:nowrap; line-height:1}
   .mn-cump{display:flex; flex-direction:column; align-items:stretch; gap:2px;
            background:#fff; border:1.5px solid var(--borde); border-radius:14px;
            padding:8px 9px; cursor:pointer; font-family:inherit; color:var(--tinta);
@@ -747,8 +747,8 @@ HTML = """<!DOCTYPE html>
     .mn-cumple-leyenda{font-size:7.5px; gap:3px}
     .mn-cumple-mas{font-size:8.5px}
     .mn-bloque{padding:5px 5px; min-height:36px; font-size:9.5px; border-radius:10px}
-    .mn-bloque-top{gap:1px; flex-direction:column; align-items:flex-start}
-    .mn-bloque-num{font-size:9.5px; font-weight:900; opacity:1; line-height:1}
+    .mn-bloque-top{gap:1px; flex-direction:column; align-items:center}
+    .mn-bloque-num{font-size:9.5px; font-weight:400; opacity:1; line-height:1}
     .mn-bloque small{font-size:8px}
     .mn-col{gap:4px}
   }
@@ -8898,7 +8898,7 @@ document.addEventListener("keydown", function(ev){
 }, true);
 
 /* arranque */
-const VERSION = "v-2026-12-21-153-borrador";   /* diseño: cumplimiento tienda/coordinadoras en borrador */
+const VERSION = "v-2026-12-21-154-borrador";   /* diseño: cumplimiento tienda/coordinadoras en borrador */
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();
