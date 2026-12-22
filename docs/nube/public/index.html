@@ -423,6 +423,7 @@
                     flex-direction:row; align-items:center; justify-content:center}
   .mn-col2 .mn-card b{font-size:12px; white-space:nowrap}
   .mn-col2 .mn-dib{font-size:17px}
+  .mn-novedad-ico{height:22px; width:auto; display:block; flex:0 0 auto}
   /* hueco reservado para el próximo botón de la columna de extras/notas */
   .mn-hueco{background:transparent; border:1.5px dashed #D9D2C2; box-shadow:none;
             cursor:default; pointer-events:none}
@@ -529,6 +530,7 @@
     .mn-col2 .mn-card{padding:4px 4px; gap:2px; min-height:28px}
     .mn-col2 .mn-card b{font-size:9px}
     .mn-col2 .mn-dib{font-size:13px}
+    .mn-novedad-ico{height:20px}
     .mn-col2 .mn-num{position:static; margin-left:2px; min-width:14px; height:14px; font-size:7px}
     .mn-col2 .mn-hueco{min-height:28px}
     .mn-cumple{padding:8px 9px; min-height:120px; border-radius:12px}
@@ -860,6 +862,67 @@
   #caja-prueba #prueba-entrar{background:#6B21A8; color:#fff}
   #caja-prueba #prueba-cancelar{background:#F1F4F2; color:var(--gris)}
   #prueba-aviso{font-size:11px; color:#B03030; min-height:14px; margin-top:6px}
+
+  /* ------------------------------------------------------------- novedades */
+  .nov-acciones{display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin:10px 0 14px}
+  .nov-accion{display:flex; flex-direction:column; justify-content:center; align-items:center;
+              gap:4px; padding:10px 6px; border:1.5px solid var(--borde); border-radius:12px;
+              background:#fff; color:var(--tinta); cursor:pointer; font-family:inherit; min-height:64px}
+  .nov-accion b{font-size:11px; line-height:1.15; text-align:center}
+  .nov-accion-ico{font-size:18px; line-height:1}
+  .nov-accion.activo{border-color:#E5A54B; background:#FFF8E9}
+  .nov-lista{display:flex; flex-direction:column; gap:12px}
+  .nov-card{background:#fff; border:1.5px solid #E5E0EE; border-radius:16px; overflow:hidden;
+            box-shadow:0 2px 8px rgba(20,50,30,.04)}
+  .nov-img{width:100%; height:165px; background:#F2F0E8; overflow:hidden}
+  .nov-img img{display:block; width:100%; height:100%; object-fit:cover}
+  .nov-body{padding:12px 14px 14px}
+  .nov-meta{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:3px}
+  .nov-fecha{font-size:10.5px; font-weight:800; color:#7C857C; text-transform:uppercase; letter-spacing:.05em}
+  .nov-badge{font-size:10px; font-weight:800; color:#8A5A18; background:#FFF0CF; border-radius:999px; padding:2px 7px}
+  .nov-card h3{margin:0 0 5px; font-size:16px; line-height:1.25; color:#17251C}
+  .nov-texto{margin:0; font-size:13px; line-height:1.55; color:#34453A; white-space:pre-wrap}
+  .nov-card-pie{display:flex; justify-content:flex-end; margin-top:10px}
+  .nov-btn-editar{border:1.5px solid #C9D8CC; border-radius:9px; background:#fff; padding:6px 10px;
+                  color:#1F4A2E; font-size:11.5px; font-weight:800; cursor:pointer; font-family:inherit}
+  .nov-form{background:#fff; border:1.5px solid var(--borde); border-radius:16px; padding:14px;
+            display:flex; flex-direction:column; gap:11px}
+  .nov-form label{display:flex; flex-direction:column; gap:4px; font-size:11px; font-weight:800;
+                  color:#52655A; text-transform:uppercase; letter-spacing:.03em}
+  .nov-form input[type=text], .nov-form input[type=date], .nov-form textarea{
+    border:1.5px solid var(--borde); border-radius:10px; padding:10px 11px; font-family:inherit;
+    font-size:13.5px; color:var(--tinta); background:#fff; box-sizing:border-box; width:100%}
+  .nov-form textarea{min-height:118px; resize:vertical; line-height:1.5}
+  .nov-img-campo{display:flex; flex-direction:column; gap:6px}
+  .nov-etiqueta{font-size:11px; font-weight:800; color:#52655A; text-transform:uppercase; letter-spacing:.03em}
+  .nov-img-preview{width:100%; min-height:130px; max-height:240px; display:flex; align-items:center;
+                   justify-content:center; border:1.5px dashed #D9D2C2; border-radius:12px;
+                   background:#FAF8F2; overflow:hidden; color:#8A958D; font-size:12px}
+  .nov-img-preview img{display:block; width:100%; max-height:240px; object-fit:cover}
+  .nov-sin-img{font-size:12px}
+  .nov-file-botones{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+  .nov-form label.nov-file-btn{position:relative; display:inline-flex; flex-direction:row; align-items:center;
+                               justify-content:center; border:1.5px solid var(--verde); color:var(--verde-oscuro);
+                               background:#fff; border-radius:10px; padding:8px 12px; font-size:12px;
+                               font-weight:800; cursor:pointer; font-family:inherit; text-transform:none;
+                               letter-spacing:0}
+  .nov-form label.nov-file-btn input{position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%}
+  .nov-btn-quitar{border:1.5px solid #E7C5C5; color:#A33A3A; background:#fff; border-radius:10px;
+                  padding:8px 11px; font-size:12px; font-weight:800; cursor:pointer; font-family:inherit}
+  .nov-form-botones{display:flex; gap:8px; flex-wrap:wrap}
+  .nov-aviso{min-height:16px; font-size:12px; font-weight:700; color:#1E6B3A}
+  .nov-aviso.malo{color:#B3261E}
+  @media (max-width:620px){
+    .nov-acciones{gap:6px}
+    .nov-accion{padding:8px 4px; min-height:58px}
+    .nov-accion b{font-size:9.5px}
+    .nov-img{height:145px}
+    .nov-body{padding:10px 12px 12px}
+    .nov-card h3{font-size:15px}
+    .nov-texto{font-size:12.5px}
+    /* deja sitio para los botones flotantes de la Jefa */
+    .nov-form{padding-bottom:80px}
+  }
 </style>
 </head>
 <body>
@@ -4006,6 +4069,11 @@ function esVerano(f){
    Encima se aplican las ediciones que la Jefa haya publicado. Los días fuera
    de 2026 siguen usando la rotación base de siempre. */
 let TURNOS_PUBLICADOS = {};
+/* Novedades: noticias/promociones que da de alta la Jefa. */
+let NOVEDADES = [];
+let NOVEDADES_CARGADAS = false;
+let NOV_VISTA = "listado";
+let NOV_FORM = null;
 const CUADRO = (DATOS.turnos && DATOS.turnos.cuadrante) || null;
 const CUADRO_DIAS = {};
 if (CUADRO && Array.isArray(CUADRO.semanas)){
@@ -7876,6 +7944,10 @@ function abrirSeccion(k){
   /* al salir de encargos, el formulario se cierra: al volver, los tres botones */
   /* cada vez que se entra, se empieza por los tres botones */
   formEncargo = false; encProveedor = ""; resumenEncargos = false;
+  if(k === "novedades"){
+    NOV_VISTA = "listado"; NOV_FORM = null;
+    cargarNovedades().then(() => pinta());
+  }
   pintaTabs();      /* sin esto no aparece el boton de volver */
   pinta();
   guardaVista();
@@ -7964,6 +8036,8 @@ function pintaMenu(){
   const tarjetaNotas = `<button class="mn-card" type="button" onclick="abrirSeccion('notas')">` +
     `<span class="mn-dib">📝</span><b>Notas</b>` +
     (notasPend ? `<span class="mn-num">${notasPend}</span>` : "") + `</button>`;
+  const tarjetaNovedades = `<button class="mn-card" type="button" onclick="abrirSeccion('novedades')">` +
+    `<img class="mn-novedad-ico" src="data:image/png;base64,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" alt=""><b>Novedades</b></button>`;
   html += `<div class="mn-fila">`;
   generales.forEach(x => {
     if(x[0] === "extra"){
@@ -7972,7 +8046,7 @@ function pintaMenu(){
       html += `<div class="mn-col2">` +
         tarjeta(x, extrasPendientes()) +
         tarjetaNotas +
-        `<div class="mn-card mn-hueco" aria-hidden="true"></div>` +
+        tarjetaNovedades +
         `</div>`;
     } else {
       html += tarjeta(x, 0);
@@ -8395,6 +8469,7 @@ function pintaPantalla(){
   if(tab === "informes"){ pintaInformesJefa(); return; }
   if(tab === "historial"){ pintaHistorial(); return; }
   if(tab === "notas"){ pintaNotas(); return; }
+  if(tab === "novedades"){ pintaNovedades(); return; }
   /* la pestaña «General» es de tienda y coordinación; la Jefa tiene la suya */
   if(tab === "general" && quien.puesto !== "gerencia"){ pintaTurnos(); return; }
   if(tab === "calendario"){ pintaCalendario(); return; }
@@ -8591,6 +8666,201 @@ async function trasladar(claveCompleta, destino){
   }
 }
 
+/* ------------------------------------------------------------------ novedades
+   La Jefa crea, edita y consulta; tienda y coordinación solo las leen.
+   Una novedad se publica cuando llega su fecha de inicio. */
+async function cargarNovedades(){
+  try{
+    const r = await fetch("/api/novedades", {cache: "no-store"});
+    if(!r.ok) return false;
+    const d = await r.json();
+    NOVEDADES = (d && Array.isArray(d.items)) ? d.items : [];
+    NOVEDADES_CARGADAS = true;
+    return true;
+  }catch(e){
+    NOVEDADES_CARGADAS = true;
+    return false;
+  }
+}
+
+function novedadOrden(a, b){
+  return String(b.fechaInicio || "").localeCompare(String(a.fechaInicio || "")) ||
+    String(b.creadoEl || "").localeCompare(String(a.creadoEl || ""));
+}
+function novedadFecha(f){
+  const x = fechaBuena(f);
+  return x ? bonito(x) + " de " + x.slice(0, 4) : "";
+}
+function novedadesPublicadas(){
+  return (NOVEDADES || []).filter(n => String(n.fechaInicio || "") <= DIA).sort(novedadOrden);
+}
+function novCard(n, opciones){
+  opciones = opciones || {};
+  const futura = String(n.fechaInicio || "") > DIA;
+  const img = n.imagen
+    ? `<div class="nov-img"><img src="${escapaTexto(n.imagen)}" alt="Imagen de la novedad"></div>`
+    : "";
+  const badge = (opciones.verFuturas && futura)
+    ? `<span class="nov-badge">Programada</span>` : "";
+  const boton = opciones.editar
+    ? `<div class="nov-card-pie"><button class="nov-btn-editar" type="button" ` +
+      `onclick="novEditar('${escapaTexto(n.id)}')">✏️ Editar</button></div>`
+    : "";
+  return `<article class="nov-card">${img}<div class="nov-body">` +
+    `<div class="nov-meta"><span class="nov-fecha">${escapaTexto(novedadFecha(n.fechaInicio))}</span>${badge}</div>` +
+    `<h3>${escapaTexto(n.titulo || "Novedad")}</h3>` +
+    `<p class="nov-texto">${escapaTexto(n.texto || "")}</p>${boton}</div></article>`;
+}
+
+function pintaNovedades(){
+  const c = document.getElementById("cuerpo");
+  if(quien.puesto === "gerencia" && !prestado){ pintaNovedadesJefa(); return; }
+  const items = novedadesPublicadas();
+  let html = `<h2 class="bloque">Novedades<small>lo último de Malato</small></h2>`;
+  if(!items.length){
+    html += `<div class="lista"><div class="aviso-item">Todavía no hay novedades publicadas. ` +
+      `Cuando la Jefa publique alguna, aparecerá aquí.</div></div>`;
+  } else {
+    html += `<div class="nov-lista">` + items.map(n => novCard(n, {})).join("") + `</div>`;
+  }
+  c.innerHTML = html;
+}
+
+function pintaNovedadesJefa(){
+  const c = document.getElementById("cuerpo");
+  if(NOV_VISTA !== "form") NOV_FORM = null;
+  const creando = NOV_VISTA === "form" && NOV_FORM && !NOV_FORM.id;
+  const editando = NOV_VISTA === "form" && NOV_FORM && !!NOV_FORM.id;
+  let html = `<h2 class="bloque">Novedades<small>lo que se cuenta al equipo</small></h2>` +
+    `<div class="nov-acciones">` +
+    `<button class="nov-accion${creando ? " activo" : ""}" type="button" onclick="novAbrirCrear()">` +
+      `<span class="nov-accion-ico">✏️</span><b>Crear novedad</b></button>` +
+    `<button class="nov-accion${(NOV_VISTA === "editar" || editando) ? " activo" : ""}" type="button" onclick="novAbrirEditar()">` +
+      `<span class="nov-accion-ico">📝</span><b>Editar novedad</b></button>` +
+    `<button class="nov-accion${NOV_VISTA === "listado" ? " activo" : ""}" type="button" onclick="novVerListado()">` +
+      `<span class="nov-accion-ico">📋</span><b>Listado de novedades</b></button>` +
+    `</div>`;
+
+  if(NOV_VISTA === "listado"){
+    const items = (NOVEDADES || []).slice().sort(novedadOrden);
+    html += items.length
+      ? `<div class="nov-lista">` + items.map(n => novCard(n, {verFuturas: true})).join("") + `</div>`
+      : `<div class="lista"><div class="aviso-item">Todavía no hay novedades. Crea la primera ` +
+        `para que el equipo la vea.</div></div>`;
+  } else if(NOV_VISTA === "editar"){
+    const items = (NOVEDADES || []).slice().sort(novedadOrden);
+    html += items.length
+      ? `<div class="nov-lista">` + items.map(n => novCard(n, {verFuturas: true, editar: true})).join("") + `</div>`
+      : `<div class="lista"><div class="aviso-item">No hay novedades para editar.</div></div>`;
+  } else if(NOV_VISTA === "form" && NOV_FORM){
+    const f = NOV_FORM;
+    const img = f.imagen
+      ? `<img src="${escapaTexto(f.imagen)}" alt="Imagen de la novedad">`
+      : `<span class="nov-sin-img">Sin imagen</span>`;
+    html += `<div class="nov-form">` +
+      `<label>Título<input id="nov-titulo" type="text" maxlength="120" ` +
+        `value="${escapaTexto(f.titulo || "")}" placeholder="Ej.: Cesta de Navidad" ` +
+        `oninput="novCampo('titulo', this.value)"></label>` +
+      `<label>Texto descriptivo<textarea id="nov-texto" maxlength="5000" ` +
+        `placeholder="Cuenta la novedad con el detalle que quieras..." ` +
+        `oninput="novCampo('texto', this.value)">${escapaTexto(f.texto || "")}</textarea></label>` +
+      `<label>Fecha de inicio<input id="nov-fecha" type="date" value="${escapaTexto(f.fechaInicio || DIA)}" ` +
+        `onchange="novCampo('fechaInicio', this.value)"></label>` +
+      `<div class="nov-img-campo"><span class="nov-etiqueta">Imagen</span>` +
+        `<div class="nov-img-preview" id="nov-img-preview">${img}</div>` +
+        `<div class="nov-file-botones"><label class="nov-file-btn">${f.imagen ? "Cambiar imagen" : "Subir imagen"}` +
+          `<input type="file" accept="image/*" onchange="novLeerImagen(this)"></label>` +
+          (f.imagen ? `<button class="nov-btn-quitar" type="button" onclick="novQuitarImagen()">Quitar imagen</button>` : "") +
+        `</div></div>` +
+      `<div class="nov-form-botones">` +
+        `<button class="btn-add-2" type="button" onclick="novGuardar()">${f.id ? "Guardar cambios" : "Publicar novedad"}</button>` +
+        `<button class="btn-add-2" type="button" onclick="novCancelar()">Cancelar</button>` +
+      `</div>` +
+      `<span class="nov-aviso" id="nov-aviso"></span>` +
+      `</div>`;
+  }
+  c.innerHTML = html;
+}
+
+function novAbrirCrear(){
+  NOV_VISTA = "form";
+  NOV_FORM = {id: "", titulo: "", texto: "", fechaInicio: DIA, imagen: ""};
+  pinta();
+}
+function novAbrirEditar(){ NOV_VISTA = "editar"; NOV_FORM = null; pinta(); }
+function novVerListado(){ NOV_VISTA = "listado"; NOV_FORM = null; pinta(); }
+function novEditar(id){
+  const n = (NOVEDADES || []).find(x => String(x.id) === String(id));
+  if(!n) return;
+  NOV_FORM = {id: n.id, titulo: n.titulo || "", texto: n.texto || "",
+              fechaInicio: n.fechaInicio || DIA, imagen: n.imagen || ""};
+  NOV_VISTA = "form";
+  pinta();
+}
+function novCampo(campo, valor){ if(NOV_FORM) NOV_FORM[campo] = valor; }
+function novCancelar(){ NOV_VISTA = "listado"; NOV_FORM = null; pinta(); }
+function novAviso(msg, malo){
+  const a = document.getElementById("nov-aviso");
+  if(a){ a.textContent = msg || ""; a.classList.toggle("malo", !!malo); }
+}
+function novLeerImagen(input){
+  const file = input && input.files && input.files[0];
+  if(!file || !NOV_FORM) return;
+  if(!/^image\//.test(file.type)){ novAviso("El archivo no es una imagen.", true); input.value = ""; return; }
+  if(file.size > 12 * 1024 * 1024){ novAviso("La imagen es demasiado grande (máximo 12 MB).", true); input.value = ""; return; }
+  const lector = new FileReader();
+  lector.onload = function(){
+    const img = new Image();
+    img.onload = function(){
+      const max = 1200;
+      let w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+      if(w > max || h > max){ const k = Math.min(max / w, max / h); w = Math.round(w * k); h = Math.round(h * k); }
+      try{
+        const cv = document.createElement("canvas");
+        cv.width = w; cv.height = h;
+        const ctx = cv.getContext("2d");
+        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        NOV_FORM.imagen = cv.toDataURL("image/jpeg", 0.84);
+      }catch(e){ NOV_FORM.imagen = String(lector.result || ""); }
+      pinta();
+    };
+    img.onerror = function(){ novAviso("No se pudo leer la imagen.", true); };
+    img.src = String(lector.result || "");
+  };
+  lector.onerror = function(){ novAviso("No se pudo leer la imagen.", true); };
+  lector.readAsDataURL(file);
+}
+function novQuitarImagen(){
+  if(NOV_FORM){ NOV_FORM.imagen = ""; pinta(); }
+}
+async function novGuardar(){
+  if(!NOV_FORM) return;
+  const titulo = String(NOV_FORM.titulo || "").trim();
+  const texto = String(NOV_FORM.texto || "").trim();
+  const fechaInicio = String(NOV_FORM.fechaInicio || "").trim();
+  if(!titulo){ novAviso("Pon un título a la novedad.", true); return; }
+  if(!texto){ novAviso("Escribe el texto descriptivo.", true); return; }
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(fechaInicio)){ novAviso("Elige una fecha de inicio válida.", true); return; }
+  novAviso("Guardando...", false);
+  try{
+    const r = await fetch("/api/novedades", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({quien: quien.id, id: NOV_FORM.id || "", titulo, texto,
+                            fechaInicio, imagen: NOV_FORM.imagen || ""})
+    });
+    const d = await r.json();
+    if(!r.ok || !d.ok) throw new Error((d && d.error) || "No se pudo guardar");
+    await cargarNovedades();
+    NOV_VISTA = "listado";
+    NOV_FORM = null;
+    pinta();
+    ponerSync("ok", "Novedad guardada");
+  }catch(e){
+    novAviso("No se pudo guardar: " + e.message, true);
+  }
+}
+
 /* ------------------------------------------------------------------ arrancar */
 async function entrar(){
   document.getElementById("login").hidden = true;
@@ -8612,6 +8882,7 @@ async function entrar(){
   prestado = "";
   await cargar();
   await cargarTurnosPublicados();
+  await cargarNovedades();
   fechaSel = DIA || new Date().toLocaleDateString("en-CA");   // se empieza en hoy
   pintaTabs();
   pinta();
@@ -8721,7 +8992,7 @@ document.addEventListener("keydown", function(ev){
 }, true);
 
 /* arranque */
-const VERSION = "v-2026-12-21-158-borrador";   /* diseño: cumplimiento tienda/coordinadoras en borrador */
+const VERSION = "v-2026-12-22-160-borrador";   /* diseño: cumplimiento tienda/coordinadoras en borrador */
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();

@@ -21,6 +21,7 @@
 
 const CLAVE = 'estado';
 const CLAVE_TURNOS = 'turnos';
+const CLAVE_NOVEDADES = 'novedades';
 const TURNOS_HISTORIAL_MAX = 24;
 const DIAS_QUE_SE_GUARDAN = 30;
 
@@ -429,6 +430,37 @@ function crearManejador(opciones) {
     return turnos;
   }
 
+  /* -------- novedades: noticias, promociones y avisos que da de alta la Jefa */
+  function novedadesVacio() {
+    return { version: 0, items: [] };
+  }
+  function novedadesNormalizadas(raw) {
+    if (!raw || typeof raw !== 'object' || !Array.isArray(raw.items)) return novedadesVacio();
+    return {
+      version: Number(raw.version) || 0,
+      items: raw.items
+        .filter(x => x && typeof x === 'object' && x.id)
+        .map(x => ({
+          id: String(x.id),
+          titulo: String(x.titulo || ''),
+          texto: String(x.texto || ''),
+          fechaInicio: String(x.fechaInicio || ''),
+          imagen: typeof x.imagen === 'string' ? x.imagen : '',
+          creadoEl: String(x.creadoEl || ''),
+          actualizadoEl: String(x.actualizadoEl || ''),
+          creadoPor: String(x.creadoPor || '')
+        }))
+    };
+  }
+  async function leerNovedades() {
+    return novedadesNormalizadas(await store.get(CLAVE_NOVEDADES, { type: 'json' }));
+  }
+  async function escribirNovedades(novedades) {
+    novedades.version = (Number(novedades.version) || 0) + 1;
+    await store.setJSON(CLAVE_NOVEDADES, novedades);
+    return novedades;
+  }
+
   /* Acepta una lista de cambios y los aplica sobre lo que haya guardado.
      Nunca escribe el estado entero que manda el cliente: eso pisaría lo que
      hayan hecho las demás mientras tanto. */
@@ -505,6 +537,56 @@ function crearManejador(opciones) {
       turnos.historial = turnos.historial.slice(-TURNOS_HISTORIAL_MAX);
       await escribirTurnos(turnos);
       return { status: 200, body: respuestaTurnos(turnos) };
+    }
+
+    /* -------- novedades */
+    if (ruta.endsWith('/novedades') && metodo === 'GET') {
+      const novedades = await leerNovedades();
+      return { status: 200, body: { ok: true, version: novedades.version,
+        items: novedades.items } };
+    }
+    if (ruta.endsWith('/novedades') && metodo === 'POST') {
+      if (!cuerpo || typeof cuerpo !== 'object') {
+        return { status: 400, body: { ok: false, error: 'falta el cuerpo' } };
+      }
+      const titulo = String(cuerpo.titulo || '').trim().slice(0, 120);
+      const texto = String(cuerpo.texto || '').trim().slice(0, 5000);
+      const fechaInicio = String(cuerpo.fechaInicio || '').trim();
+      const imagen = typeof cuerpo.imagen === 'string' ? cuerpo.imagen : '';
+      if (!titulo || !texto) {
+        return { status: 400, body: { ok: false, error: 'faltan el título o el texto' } };
+      }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaInicio)) {
+        return { status: 400, body: { ok: false, error: 'la fecha de inicio no es válida' } };
+      }
+      if (imagen && (!/^data:image\//i.test(imagen) || imagen.length > 5 * 1024 * 1024)) {
+        return { status: 400, body: { ok: false, error: 'la imagen no es válida o pesa demasiado' } };
+      }
+      const novedades = await leerNovedades();
+      const id = String(cuerpo.id || '').trim();
+      const ahora = new Date().toISOString();
+      let guardada;
+      const pos = id ? novedades.items.findIndex(x => x.id === id) : -1;
+      if (id && pos < 0) {
+        return { status: 404, body: { ok: false, error: 'la novedad no existe' } };
+      }
+      if (pos >= 0) {
+        guardada = Object.assign({}, novedades.items[pos], {
+          titulo, texto, fechaInicio, imagen,
+          actualizadoEl: ahora
+        });
+        novedades.items[pos] = guardada;
+      } else {
+        guardada = {
+          id: 'nov-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
+          titulo, texto, fechaInicio, imagen,
+          creadoEl: ahora, actualizadoEl: ahora,
+          creadoPor: String(cuerpo.quien || quien || 'Jefa').slice(0, 40)
+        };
+        novedades.items.push(guardada);
+      }
+      await escribirNovedades(novedades);
+      return { status: 200, body: { ok: true, item: guardada, version: novedades.version } };
     }
 
     /* -------- estado */
