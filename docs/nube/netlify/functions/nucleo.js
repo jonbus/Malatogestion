@@ -589,6 +589,22 @@ function crearManejador(opciones) {
       return { status: 200, body: { ok: true, item: guardada, version: novedades.version } };
     }
 
+    if (ruta.endsWith('/novedades/borrar') && metodo === 'POST') {
+      if (!cuerpo || typeof cuerpo !== 'object') {
+        return { status: 400, body: { ok: false, error: 'falta el cuerpo' } };
+      }
+      const id = String(cuerpo.id || '').trim();
+      if (!id) return { status: 400, body: { ok: false, error: 'falta el id' } };
+      const novedades = await leerNovedades();
+      const antes = novedades.items.length;
+      novedades.items = novedades.items.filter(x => x.id !== id);
+      if (novedades.items.length === antes) {
+        return { status: 404, body: { ok: false, error: 'la novedad no existe' } };
+      }
+      await escribirNovedades(novedades);
+      return { status: 200, body: { ok: true, id: id, version: novedades.version } };
+    }
+
     /* -------- estado */
     if (ruta.endsWith('/estado') && metodo === 'GET') {
       const estado = podar(await leer(), zona);

@@ -1112,6 +1112,10 @@ HTML = """<!DOCTYPE html>
   .nov-form label.nov-file-btn input{position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%}
   .nov-btn-quitar{border:1.5px solid #E7C5C5; color:#A33A3A; background:#fff; border-radius:10px;
                   padding:8px 11px; font-size:12px; font-weight:800; cursor:pointer; font-family:inherit}
+  .nov-btn-quitar-novedad{border:1.5px solid #E7C5C5; color:#A33A3A; background:#FFF; border-radius:10px;
+                  padding:8px 11px; font-size:12px; font-weight:800; cursor:pointer; font-family:inherit;
+                  margin-left:auto}
+  @media (max-width:620px){ .nov-btn-quitar-novedad{margin-left:0} }
   .nov-form-botones{display:flex; gap:8px; flex-wrap:wrap}
   .nov-aviso{min-height:16px; font-size:12px; font-weight:700; color:#1E6B3A}
   .nov-aviso.malo{color:#B3261E}
@@ -4277,6 +4281,7 @@ let NOVEDADES = [];
 let NOVEDADES_CARGADAS = false;
 let NOV_VISTA = "listado";
 let NOV_FORM = null;
+let NOV_BORRAR = "";
 const CUADRO = (DATOS.turnos && DATOS.turnos.cuadrante) || null;
 const CUADRO_DIAS = {};
 if (CUADRO && Array.isArray(CUADRO.semanas)){
@@ -8148,7 +8153,7 @@ function abrirSeccion(k){
   /* cada vez que se entra, se empieza por los tres botones */
   formEncargo = false; encProveedor = ""; resumenEncargos = false;
   if(k === "novedades"){
-    NOV_VISTA = "listado"; NOV_FORM = null;
+    NOV_VISTA = "listado"; NOV_FORM = null; NOV_BORRAR = "";
     cargarNovedades().then(() => pinta());
   }
   pintaTabs();      /* sin esto no aparece el boton de volver */
@@ -8978,11 +8983,25 @@ function pintaNovedadesJefa(){
       `<div class="nov-form-botones">` +
         `<button class="btn-add-2" type="button" onclick="novGuardar()">${f.id ? "Guardar cambios" : "Publicar novedad"}</button>` +
         `<button class="btn-add-2" type="button" onclick="novCancelar()">Cancelar</button>` +
+        (f.id ? `<button class="nov-btn-quitar-novedad" type="button" onclick="novPedirQuitar()">Quitar novedad</button>` : "") +
       `</div>` +
       `<span class="nov-aviso" id="nov-aviso"></span>` +
       `</div>`;
   }
-  c.innerHTML = html;
+  const modal = NOV_BORRAR
+    ? `<div class="conf-fondo" onclick="novCancelarQuitar()">` +
+        `<div class="conf-caja" onclick="event.stopPropagation()">` +
+          `<b class="conf-tit">¿Quitar esta novedad?</b>` +
+          `<p class="conf-texto">Vas a quitar <b>${escapaTexto((NOV_FORM && NOV_FORM.titulo) || "esta novedad")}</b>.</p>` +
+          `<p class="conf-aviso">No se puede deshacer.</p>` +
+          `<div class="conf-botones">` +
+            `<button class="conf-si" type="button" onclick="novConfirmarQuitar()">Sí, quitarla</button>` +
+            `<button class="conf-no" type="button" onclick="novCancelarQuitar()">No, dejarla</button>` +
+          `</div>` +
+        `</div>` +
+      `</div>`
+    : "";
+  c.innerHTML = html + modal;
 }
 
 function novAbrirCrear(){
@@ -9001,7 +9020,33 @@ function novEditar(id){
   pinta();
 }
 function novCampo(campo, valor){ if(NOV_FORM) NOV_FORM[campo] = valor; }
-function novCancelar(){ NOV_VISTA = "listado"; NOV_FORM = null; pinta(); }
+function novCancelar(){ NOV_VISTA = "listado"; NOV_FORM = null; NOV_BORRAR = ""; pinta(); }
+function novPedirQuitar(){
+  if(!NOV_FORM || !NOV_FORM.id) return;
+  NOV_BORRAR = NOV_FORM.id;
+  pinta();
+}
+function novCancelarQuitar(){ NOV_BORRAR = ""; pinta(); }
+async function novConfirmarQuitar(){
+  const id = NOV_BORRAR || (NOV_FORM && NOV_FORM.id);
+  if(!id) return;
+  NOV_BORRAR = "";
+  try{
+    const r = await fetch("/api/novedades/borrar", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({quien: quien.id, id: id})
+    });
+    const d = await r.json();
+    if(!r.ok || !d.ok) throw new Error((d && d.error) || "No se pudo quitar");
+    await cargarNovedades();
+    NOV_VISTA = "listado"; NOV_FORM = null;
+    pinta();
+    ponerSync("ok", "Novedad quitada");
+  }catch(e){
+    pinta();
+    novAviso("No se pudo quitar: " + e.message, true);
+  }
+}
 function novAviso(msg, malo){
   const a = document.getElementById("nov-aviso");
   if(a){ a.textContent = msg || ""; a.classList.toggle("malo", !!malo); }
@@ -9195,7 +9240,7 @@ document.addEventListener("keydown", function(ev){
 }, true);
 
 /* arranque */
-const VERSION = "v-2026-12-22-161-borrador";   /* diseño: cumplimiento tienda/coordinadoras en borrador */
+const VERSION = "v-2026-12-22-162-borrador";   /* diseño: cumplimiento tienda/coordinadoras en borrador */
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();
