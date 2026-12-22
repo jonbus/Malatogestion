@@ -9240,7 +9240,7 @@ document.addEventListener("keydown", function(ev){
 }, true);
 
 /* arranque */
-const VERSION = "v-2026-12-22-162-borrador";   /* diseño: cumplimiento tienda/coordinadoras en borrador */
+const VERSION = "v-2026-12-22-162";   /* aprobado: cumplimiento, novedades y mejoras */
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();
