@@ -689,18 +689,18 @@ HTML = """<!DOCTYPE html>
   .mn-cumple-pct{display:flex; flex-direction:column; align-items:center; text-align:center; line-height:1; gap:1px}
   .mn-cumple-pct b{font-size:26px; font-weight:400}
   .mn-cumple-pct em{font-style:normal; font-size:10px; font-weight:700; opacity:.9}
-  .mn-cumple-pct.t b,.mn-cumple-pct.t em{color:#1E7A3C}
+  .mn-cumple-pct.t b,.mn-cumple-pct.t em{color:#F57C00}
   .mn-cumple-pct.c b,.mn-cumple-pct.c em{color:#7E22CE}
   .mn-cumple-barras{display:flex; align-items:flex-end; gap:5px; height:44px; margin-top:2px}
   .mn-cumple-dia{flex:1; display:flex; align-items:flex-end; justify-content:center; gap:2px; height:100%}
   .mn-cumple-dia i{flex:1; max-width:8px; min-height:3px; border-radius:2px; display:block}
-  .mn-cumple-dia i.t{background:#A9DFC0}
+  .mn-cumple-dia i.t{background:#FFCC80}
   .mn-cumple-dia i.c{background:#D9C4F7}
-  .mn-cumple-dia i.t.hoy{background:#1E7A3C}
+  .mn-cumple-dia i.t.hoy{background:#F57C00}
   .mn-cumple-dia i.c.hoy{background:#7E22CE}
   .mn-cumple-leyenda{display:flex; align-items:center; gap:4px; font-size:8.5px; color:#7A837D; margin-top:2px}
   .mn-cumple-leyenda i{width:7px; height:7px; border-radius:2px; display:inline-block}
-  .mn-cumple-leyenda i.t{background:#1E7A3C}
+  .mn-cumple-leyenda i.t{background:#F57C00}
   .mn-cumple-leyenda i.c{background:#7E22CE}
   .mn-cumple-mas{font-size:9.5px; color:#2E7D4F; font-weight:700; text-align:right; margin-top:2px}
   .mn-cumple-pie{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:2px}
@@ -710,7 +710,7 @@ HTML = """<!DOCTYPE html>
   .mn-cumple-dcol{display:flex; flex-direction:column; align-items:center; gap:2px; min-width:62px}
   .mn-cumple-bars-d{display:flex; align-items:flex-end; justify-content:center; gap:4px; height:76px; width:100%}
   .mn-cumple-bars-d .bar{width:14px; display:block; border-radius:3px 3px 0 0; min-height:4px}
-  .mn-cumple-bars-d .bar.t{background:#1E9A45}
+  .mn-cumple-bars-d .bar.t{background:#F57C00}
   .mn-cumple-bars-d .bar.c{background:#9333EA}
   .mn-cumple-dcol b{font-size:10.5px; color:#4B554F}
   .mn-cumple-dcol small{font-size:8.5px; color:#7A837D; white-space:nowrap}
@@ -9195,7 +9195,7 @@ document.addEventListener("keydown", function(ev){
 }, true);
 
 /* arranque */
-const VERSION = "v-2026-12-22-160-borrador";   /* diseño: cumplimiento tienda/coordinadoras en borrador */
+const VERSION = "v-2026-12-22-161-borrador";   /* diseño: cumplimiento tienda/coordinadoras en borrador */
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();
