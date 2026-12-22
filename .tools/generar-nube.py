@@ -8152,6 +8152,11 @@ function abrirSeccion(k){
   /* al salir de encargos, el formulario se cierra: al volver, los tres botones */
   /* cada vez que se entra, se empieza por los tres botones */
   formEncargo = false; encProveedor = ""; resumenEncargos = false;
+  /* Al entrar desde el menú se ven todos los bloques del tramo, no el que
+     quedó abierto la última vez. Así el contador del botón y lo que se ve
+     cuadran: El día = Rutina + Lo de hoy. */
+  if(k === "manana" || k === "tarde") bloquesAbierto["tienda-" + k] = "";
+  if(k === "apertura" || k === "dia" || k === "cierre") bloquesAbierto[k] = "";
   if(k === "novedades"){
     NOV_VISTA = "listado"; NOV_FORM = null; NOV_BORRAR = "";
     cargarNovedades().then(() => pinta());
@@ -9240,7 +9245,7 @@ document.addEventListener("keydown", function(ev){
 }, true);
 
 /* arranque */
-const VERSION = "v-2026-12-22-162";   /* aprobado: cumplimiento, novedades y mejoras */
+const VERSION = "v-2026-12-22-163";   /* bloques del día visibles al entrar */
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();
