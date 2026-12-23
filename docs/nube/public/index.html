@@ -575,6 +575,9 @@
   .mn-rejilla.rol-coordinacion .mn-rutinas-tit{color:#6B21A8}
   .mn-rejilla.rol-coordinacion .mn-bloque{background:#F3E8FF; border-color:#D8B4FE; color:#6B21A8}
   .mn-rejilla.rol-coordinacion .mn-bloque.ahora{background:#A855F7; border-color:#A855F7; color:#fff}
+  /* Jefa: azul eléctrico claro, distinto del naranja de Tienda y el morado de Coordinación */
+  .mn-rejilla.rol-jefa .mn-bloque{background:#E0F7FF; border-color:#7DD3FC; color:#0369A1}
+  .mn-rejilla.rol-jefa .mn-bloque.ahora{background:#00BFFF; border-color:#00BFFF; color:#fff}
   .mn-plegable{display:flex; align-items:center; gap:8px; width:100%; margin:10px 0 4px;
                padding:11px 13px; border-radius:12px; border:1.5px solid #F0DCA8;
                background:#FBF3DC; cursor:pointer; font-family:inherit;
@@ -8151,7 +8154,7 @@ function pintaMenu(){
     return "general";
   })();
 
-  html += `<div class="mn-rejilla${quien.puesto === "coordinacion" ? " rol-coordinacion" : ""}">` +
+  html += `<div class="mn-rejilla${quien.puesto === "coordinacion" ? " rol-coordinacion" : (quien.puesto === "gerencia" ? " rol-jefa" : "")}">` +
     /* la tarjeta grande: el cumplimiento de la jornada en curso */
     `<button class="mn-cumple" type="button" onclick="verCumplimiento()">` +
     tarjetaCumplimiento() + `</button>` +
@@ -9114,7 +9117,7 @@ document.addEventListener("keydown", function(ev){
 }, true);
 
 /* arranque */
-const VERSION = "v-2026-12-23-169";   /* letra más grande en los pedidos agrupados */
+const VERSION = "v-2026-12-23-170";   /* botones de Jefa en azul eléctrico claro */
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();
