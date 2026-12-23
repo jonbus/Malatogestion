@@ -501,6 +501,10 @@ HTML = """<!DOCTYPE html>
        color:var(--gris); text-align:center}
   #logo-login{cursor:pointer}
   #caja-clave{margin-top:16px}
+  /* Al entrar como Jefa, un solo botón: el de la clave, en rojo.
+     El botón normal de trabajadora queda oculto mientras la caja está abierta. */
+  #caja-clave:not([hidden]) ~ #btn-entrar{display:none}
+  #caja-clave #btn-clave{background:#C62828}
   #caja-clave input{width:100%; border:1px solid var(--borde); border-radius:10px;
                     padding:12px 14px; font-family:inherit; font-size:15px;
                     margin-bottom:10px}
@@ -527,6 +531,21 @@ HTML = """<!DOCTYPE html>
   .enc-que{font-size:16px; font-weight:700; color:var(--tinta); line-height:1.3}
   .enc-cuando{font-size:11.5px; color:var(--gris); margin-top:4px}
   .enc-btn{margin-top:10px}
+  /* pedidos ya hechos: plegados y compactos, para no llenar la cabecera */
+  .enc-hechos{background:#F4F9F5;border:1px solid #D6E8DC;border-radius:12px;
+              padding:8px 12px;margin:8px 0}
+  .enc-hechos>summary{cursor:pointer;list-style:none;font-size:12px;font-weight:800;
+                      color:#1F4A2E;display:flex;align-items:baseline;gap:6px}
+  .enc-hechos>summary::-webkit-details-marker{display:none}
+  .enc-hechos>summary::before{content:"▸";color:#1E6B3A;font-size:11px}
+  .enc-hechos[open]>summary::before{content:"▾"}
+  .enc-hechos>summary small{font-weight:600;color:#6B7A70;font-size:10.5px}
+  .enc-hecho-linea{display:flex;gap:7px;align-items:flex-start;padding:6px 0;
+                   border-top:1px solid #E4F0E7;font-size:11.5px;line-height:1.35}
+  .enc-hecho-fecha{flex:0 0 auto;font-weight:800;color:#1E6B3A}
+  .enc-hecho-texto{flex:1 1 auto;min-width:0}
+  .enc-hecho-est{flex:0 0 auto;font-size:9.5px;font-weight:800;color:#1F4A2E;
+                 text-transform:uppercase;white-space:nowrap}
   /* la lista de encargos del calendario: proveedor, productos y estado */
   .enc-lista-cal{display:flex; flex-direction:column; gap:9px}
   .enc-cal{background:#fff; border:1px solid var(--borde); border-radius:12px;
@@ -2985,8 +3004,23 @@ function encargosParaPedir(f){
     if(!e.antelacion) return;                  // no hay que pedirlo
     const para = sumarDias(f, e.antelacion);
     if(!esDiaDeEntrega(e, para)) return;
-    if(e.pedidos && e.pedidos[para]) return;   // ya se pidió
+    const est = estadoEncargo(e, para);
+    if(est.pedido || est.recibido || est.entregado) return;  // ya se pidió o ya está
     salida.push({ e: e, para: para });
+  });
+  return salida;
+}
+
+/* Los pedidos ya hechos para la fecha de entrega de mañana (o la que toque).
+   Se agrupan aparte, compactos, para poder revisarlos sin ocupar la cabecera. */
+function encargosPedidosHechos(f){
+  const salida = [];
+  (encargosFecha || []).forEach(e=>{
+    if(!e.antelacion) return;
+    const para = sumarDias(f, e.antelacion);
+    if(!esDiaDeEntrega(e, para)) return;
+    const est = estadoEncargo(e, para);
+    if(est.pedido || est.recibido || est.entregado) salida.push({ e: e, para: para });
   });
   return salida;
 }
@@ -3114,10 +3148,11 @@ function cuandoEncargo(e, f){
 /* EL AVISO GORDO: lo primero de la pantalla */
 function bloqueEncargosAviso(soloPedir){
   const pedir = encargosParaPedir(fechaSel);
+  const hechos = encargosPedidosHechos(fechaSel);
   /* los ya recogidos no salen arriba: van abajo, en «Ya recogidos» */
   const recibir = encargosParaRecibir(fechaSel)
     .filter(e => !estadoEncargo(e, fechaSel).entregado);
-  if(!pedir.length && (soloPedir || !recibir.length)) return "";
+  if(!pedir.length && !hechos.length && (soloPedir || !recibir.length)) return "";
   let html = "";
   pedir.forEach(({e, para})=>{
     html += `<div class="encargo-gordo">
@@ -3133,6 +3168,21 @@ function bloqueEncargosAviso(soloPedir){
                 onclick="pedirBorrarEncargo('${e.id}')">🗑 Eliminar</button>
       </div>`;
   });
+  /* Los ya pedidos/entregados van agrupados y plegados: no ocupan la cabecera. */
+  if(hechos.length){
+    html += `<details class="enc-hechos"><summary>✓ Pedidos ya hechos` +
+      `<small>${hechos.length} ${hechos.length === 1 ? "pedido" : "pedidos"} · toca para revisar</small></summary>` +
+      `<div class="enc-hechos-lista">`;
+    hechos.forEach(({e, para})=>{
+      const est = estadoEncargo(e, para);
+      const chip = est.entregado ? "Recogido" : (est.recibido ? "Recibido" : "Pedido");
+      html += `<div class="enc-hecho-linea">` +
+        `<span class="enc-hecho-fecha">${ddmm(para)}</span>` +
+        `<span class="enc-hecho-texto">${textoEncargo(e)}</span>` +
+        `<span class="enc-hecho-est">${chip}</span></div>`;
+    });
+    html += `</div></details>`;
+  }
   if(soloPedir) return html;
   recibir.forEach(e=>{
     const est = estadoEncargo(e, fechaSel);
@@ -9256,7 +9306,7 @@ document.addEventListener("keydown", function(ev){
 }, true);
 
 /* arranque */
-const VERSION = "v-2026-12-23-164";   /* pedido de Zuaza desplazable en Android */
+const VERSION = "v-2026-12-23-166";   /* un solo Entrar y pedidos hechos agrupados */
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();
