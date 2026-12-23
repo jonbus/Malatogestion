@@ -2803,9 +2803,17 @@ function encargosParaPedir(f){
     if(!esDiaDeEntrega(e, para)) return;
     const est = estadoEncargo(e, para);
     if(est.pedido || est.recibido || est.entregado) return;  // ya se pidió o ya está
+    if((e.que || "") === "Zuaza" && pedidoZuazaHecho(para)) return;  // pedido diario hecho
     salida.push({ e: e, para: para });
   });
   return salida;
+}
+
+/* Si el pedido diario de Zuaza para esa fecha ya está confirmado, todas las
+   líneas de ese proveedor ya están hechas aunque no se hayan marcado una a una. */
+function pedidoZuazaHecho(fecha){
+  const d = (zuaza || {})[fecha] || {};
+  return !!(d.pedido && Object.keys(d.pedido).length);
 }
 
 /* Los pedidos ya hechos para la fecha de entrega de mañana (o la que toque).
@@ -2817,7 +2825,10 @@ function encargosPedidosHechos(f){
     const para = sumarDias(f, e.antelacion);
     if(!esDiaDeEntrega(e, para)) return;
     const est = estadoEncargo(e, para);
-    if(est.pedido || est.recibido || est.entregado) salida.push({ e: e, para: para });
+    if(est.pedido || est.recibido || est.entregado ||
+       ((e.que || "") === "Zuaza" && pedidoZuazaHecho(para))){
+      salida.push({ e: e, para: para });
+    }
   });
   return salida;
 }
@@ -9103,7 +9114,7 @@ document.addEventListener("keydown", function(ev){
 }, true);
 
 /* arranque */
-const VERSION = "v-2026-12-23-166";   /* un solo Entrar y pedidos hechos agrupados */
+const VERSION = "v-2026-12-23-167";   /* el pedido diario de Zuaza agrupa sus encargos */
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();
