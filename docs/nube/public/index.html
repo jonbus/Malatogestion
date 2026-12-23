@@ -330,15 +330,15 @@
   .enc-btn{margin-top:10px}
   /* Los pendientes de hoy, agrupados por tipo */
   .enc-tipos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:8px 0 0}
-  .enc-tipo{min-height:54px;border:0;border-radius:12px;color:#fff;font-family:inherit;
-            font-size:11px;font-weight:800;cursor:pointer;display:flex;align-items:center;
-            justify-content:center;gap:5px;padding:8px 5px;line-height:1.1}
+  .enc-tipo{min-height:42px;border:0;border-radius:10px;color:#fff;font-family:inherit;
+            font-size:10.5px;font-weight:800;cursor:pointer;display:flex;align-items:center;
+            justify-content:center;gap:4px;padding:5px 4px;line-height:1.1}
   .enc-tipo b{font-weight:800;white-space:nowrap}
   .enc-tipo.rojo{background:#C62828;box-shadow:0 3px 8px rgba(198,40,40,.22)}
   .enc-tipo.verde{background:#1E7A3C;box-shadow:0 3px 8px rgba(30,122,60,.20)}
   .enc-tipo.activo{outline:2px solid #1f2a24;outline-offset:-3px}
-  .enc-tipo .marca{min-width:23px;height:23px;padding:0 5px;border-radius:999px;background:#fff;
-                   display:inline-flex;align-items:center;justify-content:center;font-size:11px;
+  .enc-tipo .marca{min-width:20px;height:20px;padding:0 4px;border-radius:999px;background:#fff;
+                   display:inline-flex;align-items:center;justify-content:center;font-size:10px;
                    font-weight:800;line-height:1}
   .enc-tipo.rojo .marca{color:#C62828}
   .enc-tipo.verde .marca{color:#1E7A3C}
@@ -362,6 +362,21 @@
   .enc-hecho-texto{flex:1 1 auto;min-width:0}
   .enc-hecho-est{flex:0 0 auto;font-size:11px;font-weight:800;color:#1F4A2E;
                  text-transform:uppercase;white-space:nowrap}
+  .enc-hechos-grupos{padding:0 0 4px}
+  .enc-hecho-tipo{border-top:1px solid #E4F0E7}
+  .enc-hecho-tipo>summary{cursor:pointer;list-style:none;display:flex;align-items:center;
+                          justify-content:space-between;padding:8px 0;font-size:13px;
+                          font-weight:800;color:#1F4A2E}
+  .enc-hecho-tipo>summary::-webkit-details-marker{display:none}
+  .enc-hecho-tipo>summary::before{content:"▸";font-size:10px;color:#1E6B3A;margin-right:6px}
+  .enc-hecho-tipo[open]>summary::before{content:"▾"}
+  .enc-hecho-tipo>summary b{flex:1}
+  .enc-hecho-cuenta{min-width:26px;height:21px;padding:0 6px;border-radius:999px;background:#EAF7EE;
+                    color:#1F4A2E;display:inline-flex;align-items:center;justify-content:center;
+                    font-size:11px;font-weight:800}
+  .enc-hecho-tipo.sin>summary{color:#7A877D}
+  .enc-hecho-tipo.sin .enc-hecho-cuenta{background:#F1F4F1;color:#7A877D}
+  .enc-hecho-vacio{font-size:12px;color:#7A877D;padding:2px 0 8px}
   /* la lista de encargos del calendario: proveedor, productos y estado */
   .enc-lista-cal{display:flex; flex-direction:column; gap:9px}
   .enc-cal{background:#fff; border:1px solid var(--borde); border-radius:12px;
@@ -3090,14 +3105,24 @@ function htmlPedidosHechos(hechos){
   if(!hechos.length) return "";
   let html = `<details class="enc-hechos"><summary>✓ Pedidos ya hechos` +
     `<small>${hechos.length} ${hechos.length === 1 ? "pedido" : "pedidos"} · toca para revisar</small></summary>` +
-    `<div class="enc-hechos-lista">`;
-  hechos.forEach(({e, para})=>{
-    const est = estadoEncargo(e, para);
-    const chip = est.entregado ? "Recogido" : (est.recibido ? "Recibido" : "Pedido");
-    html += `<div class="enc-hecho-linea">` +
-      `<span class="enc-hecho-fecha">${ddmm(para)}</span>` +
-      `<span class="enc-hecho-texto">${textoEncargo(e)}</span>` +
-      `<span class="enc-hecho-est">${chip}</span></div>`;
+    `<div class="enc-hechos-grupos">`;
+  TIPOS_ENCARGO.forEach(t=>{
+    const lista = hechos.filter(x => tipoDeEncargo(x.e) === t);
+    html += `<details class="enc-hecho-tipo${lista.length ? "" : " sin"}">` +
+      `<summary><b>${t}</b><span class="enc-hecho-cuenta">${lista.length}</span></summary>`;
+    if(lista.length){
+      lista.forEach(({e, para})=>{
+        const est = estadoEncargo(e, para);
+        const chip = est.entregado ? "Recogido" : (est.recibido ? "Recibido" : "Pedido");
+        html += `<div class="enc-hecho-linea">` +
+          `<span class="enc-hecho-fecha">${ddmm(para)}</span>` +
+          `<span class="enc-hecho-texto">${textoEncargo(e)}</span>` +
+          `<span class="enc-hecho-est">${chip}</span></div>`;
+      });
+    } else {
+      html += `<div class="enc-hecho-vacio">No hay pedidos ya hechos de ${t}.</div>`;
+    }
+    html += `</details>`;
   });
   return html + `</div></details>`;
 }
@@ -3126,9 +3151,7 @@ function bloqueTiposEncargos(){
   });
   html += `</div>`;
 
-  if(!encTipoSel){
-    html += `<div class="enc-tipo-hint">Toca un tipo para ver sus pendientes</div>`;
-  } else {
+  if(encTipoSel){
     const lista = pend.filter(x => tipoDeEncargo(x.e) === encTipoSel);
     if(!lista.length){
       html += `<div class="enc-tipo-vacio">No hay pendientes de <b>${escapaTexto(encTipoSel)}</b>.</div>`;
@@ -9232,7 +9255,7 @@ document.addEventListener("keydown", function(ev){
 }, true);
 
 /* arranque */
-const VERSION = "v-2026-12-23-172";   /* encargos pendientes agrupados por tipo */
+const VERSION = "v-2026-12-23-173";   /* botones compactos y hechos agrupados por tipo */
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();
