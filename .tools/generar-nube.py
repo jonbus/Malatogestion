@@ -531,6 +531,25 @@ HTML = """<!DOCTYPE html>
   .enc-que{font-size:16px; font-weight:700; color:var(--tinta); line-height:1.3}
   .enc-cuando{font-size:11.5px; color:var(--gris); margin-top:4px}
   .enc-btn{margin-top:10px}
+  /* Los pendientes de hoy, agrupados por tipo */
+  .enc-tipos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:8px 0 0}
+  .enc-tipo{min-height:54px;border:0;border-radius:12px;color:#fff;font-family:inherit;
+            font-size:11px;font-weight:800;cursor:pointer;display:flex;align-items:center;
+            justify-content:center;gap:5px;padding:8px 5px;line-height:1.1}
+  .enc-tipo b{font-weight:800;white-space:nowrap}
+  .enc-tipo.rojo{background:#C62828;box-shadow:0 3px 8px rgba(198,40,40,.22)}
+  .enc-tipo.verde{background:#1E7A3C;box-shadow:0 3px 8px rgba(30,122,60,.20)}
+  .enc-tipo.activo{outline:2px solid #1f2a24;outline-offset:-3px}
+  .enc-tipo .marca{min-width:23px;height:23px;padding:0 5px;border-radius:999px;background:#fff;
+                   display:inline-flex;align-items:center;justify-content:center;font-size:11px;
+                   font-weight:800;line-height:1}
+  .enc-tipo.rojo .marca{color:#C62828}
+  .enc-tipo.verde .marca{color:#1E7A3C}
+  .enc-tipo-hint{background:#F7FAF7;border:1px dashed #C9DCCE;border-radius:10px;
+                 padding:11px 12px;margin-top:11px;color:#607166;font-size:12.5px;text-align:center}
+  .enc-tipo-vacio{background:#EAF7EE;border:1px solid #C9E4C1;border-radius:10px;
+                  padding:13px;margin-top:11px;color:#1F4A2E;font-size:13px;text-align:center}
+  .enc-lista-tipo{display:flex;flex-direction:column;gap:11px;margin-top:11px}
   /* pedidos ya hechos: plegados y compactos, para no llenar la cabecera */
   .enc-hechos{background:#F4F9F5;border:1px solid #D6E8DC;border-radius:12px;
               padding:8px 12px;margin:8px 0}
@@ -1432,6 +1451,7 @@ let ventanas = {};        // las cuatro ventanas del mes, con su día (D-359)
 let INICIALES = {};       // cómo se llama cada uno: op2 -> S.A. (D-367)
 let borradosVista = false;
 let encHoyMenu = "";       /* «Para hoy» en el menú: elegir, resumen o detalle (D-363) */
+let encTipoSel = "";        /* tipo de encargo abierto: Zuaza/Tahona/PanMalato/OTROS */
 let encHoyFecha = "";      /* el día que se mira en «Para hoy» ("" = hoy) (D-381) */
 let recuentoVer = "";      /* el recuento que se está mirando (D-388) */
 let zuazaResumenMes = false;   /* el resumen del mes de Zuaza (D-394) */
@@ -3045,6 +3065,7 @@ function encargosParaRecibir(f){
 }
 
 const DIAS_CORTOS = ["L","M","X","J","V","S","D"];
+const TIPOS_ENCARGO = ["Zuaza", "Tahona", "PanMalato", "OTROS"];
 
 /* Los productos de un encargo: los nuevos (varios) o el de antes (uno solo). */
 function productosDeE(e){
@@ -3233,6 +3254,97 @@ function bloqueEncargosAviso(soloPedir){
                 onclick="pedirBorrarEncargo('${e.id}')">🗑 Eliminar</button>
       </div>`;
   });
+  return html;
+}
+
+/* Los encargos se agrupan por tipo: Zuaza, Tahona, PanMalato y OTROS.
+   El botón de arriba cuenta todos los pendientes; cada tipo lleva su contador
+   y, al pulsarlo, enseña su lista. */
+function tipoDeEncargo(e){
+  const q = String((e && e.que) || "").trim().toLowerCase();
+  if(q === "zuaza") return "Zuaza";
+  if(q === "tahona") return "Tahona";
+  if(q === "panmalato" || q === "pan malato") return "PanMalato";
+  return "OTROS";
+}
+function encargosPendientesHoy(f){
+  const { llegan, pedir } = encargosDelDia(f);
+  const a = llegan.filter(e => !estadoEncargo(e, f).entregado)
+    .map(e => ({ e: e, fecha: f, tipoItem: "llega" }));
+  const b = pedir.filter(x => !estadoEncargo(x.e, x.para).entregado)
+    .map(x => ({ e: x.e, fecha: x.para, tipoItem: "pedir" }));
+  return a.concat(b);
+}
+function tarjetaPedidoHoy(e, para){
+  return `<div class="encargo-gordo">
+      <div class="enc-cab">⚠ PEDIR HOY · PARA EL ${para.slice(8)}/${para.slice(5,7)}</div>
+      <div class="enc-que">${textoEncargo(e)}</div>
+      ${e.nota ? `<div class="enc-nota">${escapaTexto(e.nota)}</div>` : ""}
+      <div class="enc-cuando">${cuandoEncargo(e, fechaSel)} · lo pide ${nombreDe(e.quienPide)}</div>
+      <button class="btn-add enc-btn" type="button"
+              onclick="marcarEncargo('${e.id}','pedido','${para}')">Pedido hecho</button>
+      <button class="btn-add-2" type="button"
+              onclick="abrirEncargoEditar('${e.id}')">✎ Modificar</button>
+      <button class="btn-add-2" type="button"
+              onclick="pedirBorrarEncargo('${e.id}')">🗑 Eliminar</button>
+    </div>`;
+}
+function htmlPedidosHechos(hechos){
+  if(!hechos.length) return "";
+  let html = `<details class="enc-hechos"><summary>✓ Pedidos ya hechos` +
+    `<small>${hechos.length} ${hechos.length === 1 ? "pedido" : "pedidos"} · toca para revisar</small></summary>` +
+    `<div class="enc-hechos-lista">`;
+  hechos.forEach(({e, para})=>{
+    const est = estadoEncargo(e, para);
+    const chip = est.entregado ? "Recogido" : (est.recibido ? "Recibido" : "Pedido");
+    html += `<div class="enc-hecho-linea">` +
+      `<span class="enc-hecho-fecha">${ddmm(para)}</span>` +
+      `<span class="enc-hecho-texto">${textoEncargo(e)}</span>` +
+      `<span class="enc-hecho-est">${chip}</span></div>`;
+  });
+  return html + `</div></details>`;
+}
+function elegirTipoEncargo(t){
+  encTipoSel = encTipoSel === t ? "" : t;
+  pinta();
+}
+function bloqueTiposEncargos(){
+  const f = (encHoyFecha && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(encHoyFecha)) ? encHoyFecha : DIA;
+  const pend = encargosPendientesHoy(f);
+  const hechos = encargosPedidosHechos(f);
+  if(!pend.length && !hechos.length) return "";
+  const counts = {};
+  TIPOS_ENCARGO.forEach(t => { counts[t] = 0; });
+  pend.forEach(x => {
+    const t = tipoDeEncargo(x.e);
+    if(counts[t] === undefined) counts[t] = 0;
+    counts[t]++;
+  });
+  let html = `<div class="enc-tipos">`;
+  TIPOS_ENCARGO.forEach(t => {
+    const n = counts[t] || 0;
+    html += `<button type="button" class="enc-tipo ${n ? "rojo" : "verde"}${encTipoSel === t ? " activo" : ""}" ` +
+      `aria-pressed="${encTipoSel === t}" onclick="elegirTipoEncargo('${t}')">` +
+      `<b>${t}</b><span class="marca">${n}</span></button>`;
+  });
+  html += `</div>`;
+
+  if(!encTipoSel){
+    html += `<div class="enc-tipo-hint">Toca un tipo para ver sus pendientes</div>`;
+  } else {
+    const lista = pend.filter(x => tipoDeEncargo(x.e) === encTipoSel);
+    if(!lista.length){
+      html += `<div class="enc-tipo-vacio">No hay pendientes de <b>${escapaTexto(encTipoSel)}</b>.</div>`;
+    } else {
+      html += `<div class="enc-lista-tipo">`;
+      lista.forEach(x => {
+        html += x.tipoItem === "pedir" ? tarjetaPedidoHoy(x.e, x.fecha) :
+          `<div class="enc-lista-cal">${filaEncargoCal(x.e, x.fecha, "llega")}</div>`;
+      });
+      html += `</div>`;
+    }
+  }
+  html += htmlPedidosHechos(hechos);
   return html;
 }
 
@@ -8298,7 +8410,7 @@ function pintaMenu(){
   let html = bloqueParaHoyMenu() + bloqueRecuentoVer();
   /* los paneles de siempre y los pedidos que hay que hacer hoy (D-284) */
   html += panelPlantilla() + panelCascada() + panelEdicion() +
-    bloqueEncargosAviso(true);   /* las extra se ven entrando en su botón (D-392) */
+    bloqueTiposEncargos();       /* pendientes agrupados por tipo */
 
   const lista = MENU_POR_PUESTO[quien.puesto] || [];
   const fila = FILA_DIA[quien.puesto] || [];
@@ -9323,7 +9435,7 @@ document.addEventListener("keydown", function(ev){
 }, true);
 
 /* arranque */
-const VERSION = "v-2026-12-23-171";   /* el contador de arriba incluye los pedidos por hacer */
+const VERSION = "v-2026-12-23-172";   /* encargos pendientes agrupados por tipo */
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();
