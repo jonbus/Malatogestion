@@ -3495,6 +3495,7 @@ let resumenEncargos = false;   // ¿se está mirando el resumen por días?
 function productosDeEncargo(){
   if(encProveedor === "zuaza") return PANES_ZUAZA.map(p => p[1]);
   if(encProveedor === "tahona") return PANES_TAHONA_DOS.map(p => p[1]);
+  if(encProveedor === "panmalato") return PANES_PANMALATO.map(p => p[1]);
   return [];
 }
 
@@ -4012,6 +4013,7 @@ function bloqueFormEncargo(){
       <div class="nueva-nota fila-tarea">
         <button class="btn-add-2" type="button" onclick="abrirEncargoProveedor('zuaza')">Zuaza</button>
         <button class="btn-add-2" type="button" onclick="abrirEncargoProveedor('tahona')">Tahona</button>
+        <button class="btn-add-2" type="button" onclick="abrirEncargoProveedor('panmalato')">PanMalato</button>
         <button class="btn-add-2" type="button" onclick="abrirEncargoProveedor('')">Varios</button>
         <button class="btn-add-2" type="button" onclick="resumenEncargos=true; pinta();">📋 Resumen por días</button>
         <button class="btn-add-2" type="button" onclick="verBorradosEncargos()">🗑 Borrados${borradosEnc.length ? " (" + borradosEnc.length + ")" : ""}</button>
@@ -4024,6 +4026,7 @@ function bloqueFormEncargo(){
   }
   const deQuien = encEditando ? "Modificar encargo" : (encProveedor === "zuaza" ? "Pedido a Zuaza"
     : encProveedor === "tahona" ? "Pedido a la Tahona"
+    : encProveedor === "panmalato" ? "Encargo de PanMalato"
     : "Encargo");
   html += `<div class="lista" id="enc-form"><div class="nueva-nota">
       <span class="pista" style="font-weight:700;flex:1 0 100%">${deQuien}</span>
@@ -4101,12 +4104,12 @@ function bloqueFormEncargo(){
 }
 
 function abrirEncargoProveedor(c){
-  encProveedor = (c === "zuaza" || c === "tahona") ? c : "";
+  encProveedor = (c === "zuaza" || c === "tahona" || c === "panmalato") ? c : "";
   encQue = "";
   encLineas = [{ producto: "", cantidad: "", nota: "" }];
   encEditando = "";
   encNota = ""; encCliente = ""; encTipo = "dia"; encDesde = ""; encHasta = "";
-  encDias = []; encAntes = "1"; encPide = "coordinacion";
+  encDias = []; encAntes = (encProveedor === "panmalato" ? "0" : "1"); encPide = "coordinacion";
   formEncargo = true;
   saltarAlCampo(c ? "#enc-prod-0" : "#enc-que");
   pinta();
@@ -4124,7 +4127,9 @@ function abrirEncargoEditar(id){
   const e = (encargosFecha || []).find(x => String(x.id) === String(id));
   if(!e) return;
   encEditando = e.id;
-  encProveedor = e.que === "Zuaza" ? "zuaza" : (e.que === "Tahona" ? "tahona" : "");
+  encProveedor = e.que === "Zuaza" ? "zuaza"
+    : e.que === "Tahona" ? "tahona"
+    : e.que === "PanMalato" ? "panmalato" : "";
   encQue = encProveedor ? "" : String(e.que || "");
   encCliente = String(e.cliente || "");
   encTipo = ["dia", "rango", "semana"].includes(e.tipo) ? e.tipo : "dia";
@@ -4187,7 +4192,8 @@ async function guardarEncargo(){
      productos van en su lista: uno o varios, cada uno con su cantidad.
      Un encargo con tres productos es UN encargo, no tres. */
   const nombreProveedor = encProveedor === "zuaza" ? "Zuaza"
-    : encProveedor === "tahona" ? "Tahona" : "";
+    : encProveedor === "tahona" ? "Tahona"
+    : encProveedor === "panmalato" ? "PanMalato" : "";
   let lineas = [];
   let que = "";
   if(nombreProveedor){
@@ -5771,6 +5777,17 @@ const PANES_TAHONA_DOS = [
   ["barra", "Barra de Pan", "1,50"],
   ["cuarto", "Cuarto de Pan", "1,20"],
   ["txoripan", "Txoripan Tahona", "1,80"]
+];
+
+/* PanMalato se hace en la tienda: sus productos no van a proveedor. */
+const PANES_PANMALATO = [
+  ["mediterranea", "Mediterránea"],
+  ["premiere", "Premiere"],
+  ["baguette", "Baguette"],
+  ["txapata_lena", "Txapata Leña"],
+  ["trainera_cereales", "Trainera Cereales"],
+  ["trainera_maiz", "Trainera Maíz"],
+  ["hogaza_sartaceno", "Hogaza Trigo Sartaceno"]
 ];
 
 /* LOS PRECIOS DE COMPRA DE LA TAHONA, sin IVA (D-369).
@@ -9458,7 +9475,7 @@ document.addEventListener("keydown", function(ev){
 }, true);
 
 /* arranque */
-const VERSION = "v-2026-12-23-173";   /* botones compactos y hechos agrupados por tipo */
+const VERSION = "v-2026-12-23-174";   /* boton de PanMalato en Encargos */
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();
