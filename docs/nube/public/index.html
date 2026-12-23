@@ -3500,7 +3500,10 @@ async function recuperarEncargo(id){
 function encargosDelDia(f){
   f = fechaBuena(f);
   const llegan = encargosParaRecibir(f);
-  const pedir = encargosParaPedir(f).filter(x => x.para === f);
+  /* Los que hay que pedir HOY, aunque se entreguen mañana o más adelante:
+     si no se incluyen, el botón de arriba dice «Todo entregado» mientras
+     siguen saliendo tarjetas de «PEDIR HOY». */
+  const pedir = encargosParaPedir(f);
   return { llegan, pedir };
 }
 
@@ -9117,7 +9120,7 @@ document.addEventListener("keydown", function(ev){
 }, true);
 
 /* arranque */
-const VERSION = "v-2026-12-23-170";   /* botones de Jefa en azul eléctrico claro */
+const VERSION = "v-2026-12-23-171";   /* el contador de arriba incluye los pedidos por hacer */
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();
