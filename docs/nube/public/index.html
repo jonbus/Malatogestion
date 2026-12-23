@@ -700,6 +700,17 @@
                     50%{transform:scale(1.02);box-shadow:0 14px 34px rgba(210,0,0,.6)}}
   .ped-lista{background:#FDF6F6;border:1px solid #F3D6D6;border-radius:10px;
              padding:10px 12px;margin:8px 0}
+  /* El pedido puede traer 50 líneas: la lista se desplaza y los botones
+     quedan siempre visibles, también en Android. */
+  .pedido-pan-caja{display:flex;flex-direction:column;max-height:calc(100vh - 44px);
+                   max-height:calc(100dvh - 44px);overflow:hidden}
+  .pedido-pan-caja .ped-lista{flex:1 1 auto;min-height:64px;overflow-y:auto;
+                              -webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+  .pedido-pan-caja .conf-tit,
+  .pedido-pan-caja .conf-texto,
+  .pedido-pan-caja .conf-aviso,
+  .pedido-pan-caja .conf-botones{flex:0 0 auto}
+  .pedido-pan-caja .conf-botones{position:sticky;bottom:0;background:#fff;padding-top:10px}
   .ped-linea{font-size:14px;padding:3px 0;border-bottom:1px solid #F6E4E4}
   .ped-linea:last-child{border-bottom:none}
   /* las cascadas en cadena: los pasos, uno debajo de otro */
@@ -3302,7 +3313,7 @@ function pintaPedidoPan(){
   }
   const r = resumenPedidoPan();
   d.innerHTML = `<div class="conf-fondo" onclick="cerrarPedidoPan()">
-      <div class="conf-caja" style="max-width:430px" onclick="event.stopPropagation()">
+      <div class="conf-caja pedido-pan-caja" style="max-width:430px" onclick="event.stopPropagation()">
         <b class="conf-tit" style="color:#C62828">Pedido del pan de Zuaza</b>
         <p class="conf-texto">Para mañana, <b>${bonito(r.fecha)}</b>:</p>
         ${r.hay ? `<div class="ped-lista">` + r.lineas.filter(l => l.nombre).map(l =>
@@ -9042,7 +9053,7 @@ document.addEventListener("keydown", function(ev){
 }, true);
 
 /* arranque */
-const VERSION = "v-2026-12-22-163";   /* bloques del día visibles al entrar */
+const VERSION = "v-2026-12-23-164";   /* pedido de Zuaza desplazable en Android */
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();
