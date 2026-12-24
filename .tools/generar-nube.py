@@ -3482,7 +3482,7 @@ function btnDeshacer(id, cual, fecha, texto){
 }
 
 /* ---------------------------------------------------- el alta de un encargo */
-let formEncargo = false, encEditando = "", encQue = "", encCliente = "", encTipo = "dia",
+let formEncargo = false, encEditando = "", encQue = "", encCliente = "", encTelefono = "", encTipo = "dia",
     encDesde = "", encHasta = "", encDias = [], encAntes = "1", encPide = "coordinacion";
 /* de quién es el encargo: "zuaza", "tahona", o "" cuando es uno cualquiera */
 let encProveedor = "";
@@ -4002,6 +4002,13 @@ function bloqueParaHoyMenu(){
   return html;
 }
 
+function avisoTelEncargo(msg){
+  const a = document.getElementById("enc-tel-aviso");
+  if(a){ a.textContent = msg || ""; a.style.display = msg ? "block" : "none"; }
+  const i = document.getElementById("enc-tel");
+  if(i) i.style.borderColor = msg ? "#C62828" : "";
+}
+
 function bloqueFormEncargo(){
   if(resumenEncargos) return pintaResumenEncargos() || "";
   if(borradosVista) return pintaBorradosEncargos();
@@ -4059,6 +4066,14 @@ function bloqueFormEncargo(){
       <input type="text" id="enc-cli" maxlength="60" placeholder="Para quién"
              oninput="encCliente=this.value" value="${encCliente}" style="flex:0 1 130px">
     </div>
+    <div class="nueva-nota">
+      <input type="tel" id="enc-tel" maxlength="15" inputmode="tel"
+             placeholder="Teléfono (9 números)"
+             oninput="encTelefono=this.value; avisoTelEncargo('')"
+             value="${escapaTexto(encTelefono)}">
+      <div id="enc-tel-aviso" class="aviso-mini"
+           style="display:none;color:#B03030;font-size:11px;flex:1 0 100%;margin-top:4px"></div>
+    </div>
     ${encProveedor ? `<div class="nueva-nota">
       <input type="text" id="enc-nota" maxlength="300" placeholder="Observaciones del encargo (para todos)"
              oninput="encNota=this.value" value="${encNota}">
@@ -4108,7 +4123,7 @@ function abrirEncargoProveedor(c){
   encQue = "";
   encLineas = [{ producto: "", cantidad: "", nota: "" }];
   encEditando = "";
-  encNota = ""; encCliente = ""; encTipo = "dia"; encDesde = ""; encHasta = "";
+  encNota = ""; encCliente = ""; encTelefono = ""; encTipo = "dia"; encDesde = ""; encHasta = "";
   encDias = []; encAntes = (encProveedor === "panmalato" ? "0" : "1"); encPide = "coordinacion";
   formEncargo = true;
   saltarAlCampo(c ? "#enc-prod-0" : "#enc-que");
@@ -4132,6 +4147,7 @@ function abrirEncargoEditar(id){
     : e.que === "PanMalato" ? "panmalato" : "";
   encQue = encProveedor ? "" : String(e.que || "");
   encCliente = String(e.cliente || "");
+  encTelefono = String(e.telefono || "");
   encTipo = ["dia", "rango", "semana"].includes(e.tipo) ? e.tipo : "dia";
   encDesde = String(e.desde || "");
   encHasta = String(e.hasta || "");
@@ -4209,9 +4225,17 @@ async function guardarEncargo(){
     que = String(valorDe("enc-que", encQue) || "").trim();
     if(!que){ ponerSync("error", "Escribe qué es"); return; }
   }
+  const telTexto = String(valorDe("enc-tel", encTelefono) || "").trim();
+  const telLimpio = telTexto.replace(/[\s.\-()]/g, "");
+  if(telTexto && !/^\d{9}$/.test(telLimpio)){
+    avisoTelEncargo("El teléfono debe tener 9 números");
+    const ti = document.getElementById("enc-tel"); if(ti) ti.focus();
+    return;
+  }
   const cuerpo = {
     quien: quien.id, que: (nombreProveedor || que),
     cliente: String(valorDe("enc-cli", encCliente) || "").trim(),
+    telefono: telLimpio || undefined,
     tipo: tipo,
     desde: d, hasta: tipo === "dia" ? d : hasta,
     dias: tipo === "semana" ? encDias : [],
@@ -4233,7 +4257,7 @@ async function guardarEncargo(){
     const res = await r.json();
     if(!r.ok) throw new Error(res.error || ("HTTP " + r.status));
     encargosFecha = res.encargosFecha || [];
-    formEncargo = false; encQue = ""; encCliente = "";
+    formEncargo = false; encQue = ""; encCliente = ""; encTelefono = "";
     encProveedor = ""; encLineas = [{ producto: "", cantidad: "", nota: "" }]; encNota = "";
     encEditando = "";
     ponerSync("ok", editando ? "Encargo modificado" : "Encargo añadido");
@@ -9475,7 +9499,7 @@ document.addEventListener("keydown", function(ev){
 }, true);
 
 /* arranque */
-const VERSION = "v-2026-12-23-174";   /* boton de PanMalato en Encargos */
+const VERSION = "v-2026-12-23-175";   /* telefono de 9 numeros en cada encargo */
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();

@@ -356,6 +356,9 @@ function camposEncargo(c) {
       });
   }
   const primero = productos[0] || null;
+  const telTexto = String(c.telefono || "").trim();
+  const telLimpio = telTexto.replace(/[\s.\-()]/g, "");
+  if(telTexto && !/^\d{9}$/.test(telLimpio)) return { error: 'el teléfono debe tener 9 números' };
   return { campos: {
     que: que,
     producto: primero ? primero.nombre
@@ -365,6 +368,7 @@ function camposEncargo(c) {
     productos: productos.length ? productos : undefined,
     nota: c.nota ? String(c.nota).slice(0, 300) : undefined,
     cliente: String(c.cliente || '').trim().slice(0, 60),
+    telefono: telLimpio || undefined,
     tipo: tipo, desde: desde, hasta: hasta, dias: dias,
     antelacion: antelacion,
     quienPide: String(c.quienPide || 'coordinacion').slice(0, 20),
