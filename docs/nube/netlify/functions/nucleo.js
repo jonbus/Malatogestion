@@ -1131,7 +1131,8 @@ function crearManejador(opciones) {
         return { status: 400, body: { ok: false, error: 'fecha no válida' } };
       }
       if (!marca) return { status: 400, body: { ok: false, error: 'falta quién lo apunta' } };
-      const cual = cuerpo.cual === 'devolucion' ? 'devolucion' : 'entrada';
+      const cual = (cuerpo.cual === 'devolucion' || cuerpo.cual === 'pedido')
+        ? cuerpo.cual : 'entrada';
       const PANES = ['txapata', 'txapatita', 'barra', 'cuarto', 'txoripan'];
       const v = cuerpo.valores || {};
       const num = (x) => {
