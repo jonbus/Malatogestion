@@ -5856,7 +5856,7 @@ function pintaZuaza(){
   const ped = dia.pedido || {};
   const v = (x)=> (x === null || x === undefined) ? "" : x;
 
-  let html = botonesPan() + bloqueAjustesProveedor("zuaza") + `<h2 class="bloque">Zuaza<small>${bonito(f)}</small></h2>` +
+  let html = botonesPan() + `<h2 class="bloque">Zuaza<small>${bonito(f)}</small></h2>` +
     `<div class="nueva-nota fila-tarea">` +
     `<button class="btn-add-2" type="button" onclick="zuazaResumenMes=true; zuazaMes='${String(f).slice(0,7)}'; pinta()">` +
     `📊 Resumen del mes</button>` +
@@ -5907,6 +5907,7 @@ function pintaZuaza(){
 
     </div></div>`;
 
+  html += bloqueAjustesProveedor("zuaza");
   c.innerHTML = html;
 }
 
@@ -6375,7 +6376,7 @@ function pintaTahona(){
     if(s) s.textContent = "Registro de panes · resumen del mes";
     return;
   }
-  let html = botonesPan() + bloqueAjustesProveedor("tahona") + botonesDia() +
+  let html = botonesPan() + botonesDia() +
     `<div class="nueva-nota fila-tarea">` +
     `<button class="btn-add-2" type="button" onclick="panResumenMes=true; pinta()">` +
     `📊 Resumen del mes</button></div>` +
@@ -6415,6 +6416,7 @@ function pintaTahona(){
 
   /* el informe del pan, aquí (la Jefa), no en su día (D-357) */
   if(quien.puesto === "gerencia") html += bloqueTahonaResumen();
+  html += bloqueAjustesProveedor("tahona");
   c.innerHTML = html;
 }
 
@@ -9651,7 +9653,7 @@ document.addEventListener("keydown", function(ev){
 }, true);
 
 /* arranque */
-const VERSION = "v-2026-12-24-176";   /* aviso de Tahona y ajustes de proveedor en Registro de panes */
+const VERSION = "v-2026-12-24-177";   /* ajustes de proveedor al final de Registro de panes */
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();
