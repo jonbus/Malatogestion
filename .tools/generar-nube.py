@@ -718,9 +718,9 @@ HTML = """<!DOCTYPE html>
   .mn-mes{background:#C62828; color:#fff; font-size:9px; font-weight:800; letter-spacing:.06em;
           width:calc(100% + 16px); margin:-2px -8px 2px; border-radius:5px 5px 0 0; text-align:center}
   .mn-fecha b{font-size:19px; color:#C62828}
-  .mn-hoy{position:absolute; top:-9px; left:50%; transform:translateX(-50%);
-          background:#1E7A3C; color:#fff; font-size:8.5px; font-weight:800;
+  .mn-hoy{background:#1E7A3C; color:#fff; font-size:8.5px; font-weight:800;
           padding:1px 6px; border-radius:999px; letter-spacing:.04em}
+  .mn-agenda{gap:4px}
   .mn-rejilla{display:grid; grid-template-columns:minmax(0,2.4fr) minmax(0,1fr); gap:8px; margin:10px 0;
               width:calc(66.6667% - 3.3333px)}
   .mn-rutinas{display:flex; align-items:center; justify-content:center;
@@ -8644,8 +8644,8 @@ function pintaMenu(){
     return `<button class="mn-card${esAgenda ? " mn-agenda" : ""}" type="button" ` +
       `onclick="abrirSeccion('${k}')">` +
       (esAgenda
-        ? `<span class="mn-fecha"><span class="mn-mes">${mes}</span><b>${numDia}</b>` +
-          (fechaSel === DIA ? `<span class="mn-hoy">HOY</span>` : "") + `</span>`
+        ? (fechaSel === DIA ? `<span class="mn-hoy">HOY</span>` : "") +
+          `<span class="mn-fecha"><span class="mn-mes">${mes}</span><b>${numDia}</b></span>`
         : `<span class="mn-dib">${dibujo || ""}</span>`) +
       `<b>${n}</b>` +
       (cuantas ? `<span class="mn-num">${cuantas}</span>` : "") +
@@ -9653,7 +9653,7 @@ document.addEventListener("keydown", function(ev){
 }, true);
 
 /* arranque */
-const VERSION = "v-2026-12-24-177";   /* ajustes de proveedor al final de Registro de panes */
+const VERSION = "v-2026-12-27-178";   /* HOY justo encima del bloque de fecha */
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();
