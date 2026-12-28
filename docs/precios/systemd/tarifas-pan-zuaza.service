@@ -1,5 +1,6 @@
-# MALATO · tarifas del pan de Zuaza (D-425)
-# Aplica al asador los precios de VENTA vigentes del día.
+# MALATO · tarifas del pan (Zuaza, Tahona y PanMalato) (D-425 · D-428)
+# Aplica al asador los precios de VENTA vigentes del día de TODOS los
+# tarifas-pan-*.json que estén en /opt/malato-precios/.
 #
 # Instalar (lo hace el Lead, no se instala desde el repositorio):
 #   sudo install -m 644 tarifas-pan-zuaza.service /etc/systemd/system/
@@ -13,7 +14,7 @@
 #
 # Se ejecuta como malato (el dueño de la base y del proceso del asador).
 [Unit]
-Description=MALATO - tarifas del pan de Zuaza (aplica la tarifa de venta vigente)
+Description=MALATO - tarifas del pan (Zuaza, Tahona y PanMalato): aplica la tarifa de venta vigente
 After=local-fs.target
 
 [Service]
@@ -21,4 +22,4 @@ Type=oneshot
 User=malato
 Group=malato
 WorkingDirectory=/home/malato/app-pedidos
-ExecStart=/usr/bin/python3 /opt/malato-precios/aplicar-asador.py --db /home/malato/app-pedidos/data/app.db --tarifas /opt/malato-precios/tarifas-pan-zuaza.json
+ExecStart=/usr/bin/python3 /opt/malato-precios/aplicar-asador.py --db /home/malato/app-pedidos/data/app.db

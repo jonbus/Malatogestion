@@ -1,6 +1,8 @@
 {
   "titulo": "Tarifas del pan de Zuaza",
   "moneda": "EUR",
+  "grupo": "zuaza",
+  "proveedor": "Zuaza",
   "regla": "La tarifa vigente es el tramo con 'desde' más reciente que sea menor o igual que el día de hoy. Si no hay ningún tramo anterior, se usa el más antiguo.",
   "nota": "compra = coste con IVA y recargo de equivalencia ya incluidos (no se suma nada más). venta = PVP (precio de venta al público, con IVA incluido).",
   "actualizado": "2026-12-28",

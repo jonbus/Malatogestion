@@ -1,0 +1,60 @@
+{
+  "titulo": "Tarifas del pan de PanMalato",
+  "moneda": "EUR",
+  "grupo": "panmalato",
+  "proveedor": "PanMalato",
+  "regla": "La tarifa vigente es el tramo con 'desde' más reciente que sea menor o igual que el día de hoy. Si no hay ningún tramo anterior, se usa el más antiguo.",
+  "nota": "venta = PVP (precio de venta al público, con IVA incluido); es el que se aplica al asador. PanMalato se hace en la tienda: Gestión no tiene precios de compra de estos panes, así que este fichero solo lleva venta (no se inventa compra).",
+  "actualizado": "2026-12-28",
+  "panes": {
+    "mediterranea": {
+      "nombre": "Mediterránea",
+      "venta": [
+        { "desde": "2026-01-01", "precio": 1.50 }
+      ]
+    },
+    "premiere": {
+      "nombre": "Premiere",
+      "venta": [
+        { "desde": "2026-01-01", "precio": 1.45 }
+      ]
+    },
+    "baguette": {
+      "nombre": "Baguette",
+      "venta": [
+        { "desde": "2026-01-01", "precio": 1.25 }
+      ]
+    },
+    "txapata_lena": {
+      "nombre": "Txapata Leña",
+      "venta": [
+        { "desde": "2026-01-01", "precio": 1.60 }
+      ]
+    },
+    "trainera_cereales": {
+      "nombre": "Trainera Cereales",
+      "venta": [
+        { "desde": "2026-01-01", "precio": 1.95 }
+      ]
+    },
+    "trainera_maiz": {
+      "nombre": "Trainera Maíz",
+      "venta": [
+        { "desde": "2026-01-01", "precio": 1.95 }
+      ]
+    },
+    "hogaza_sartaceno": {
+      "nombre": "Hogaza Trigo Sartaceno",
+      "venta": [
+        { "desde": "2026-01-01", "precio": 2.95 }
+      ]
+    },
+    "panmalato_4_puntas": {
+      "nombre": "4 Puntas",
+      "nota": "Está en el asador (pestaña PanMalato) pero no en la lista de encargos PANES_PANMALATO de Gestión; se incluye aquí para que su precio también se actualice.",
+      "venta": [
+        { "desde": "2026-01-01", "precio": 1.85 }
+      ]
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "titulo": "Tarifas del pan de Tahona",
+  "moneda": "EUR",
+  "grupo": "tahona",
+  "proveedor": "Tahona",
+  "regla": "La tarifa vigente es el tramo con 'desde' más reciente que sea menor o igual que el día de hoy. Si no hay ningún tramo anterior, se usa el más antiguo.",
+  "nota": "venta = PVP (precio de venta al público, con IVA incluido); es el que se aplica al asador. compra = precio de compra SIN IVA (base), como PRECIOS_TAHONA (D-369); en la estimación de la factura de Gestión se le suman el IVA 4 % y el recargo de equivalencia 0,5 % (se guardan en iva y re).",
+  "actualizado": "2026-12-28",
+  "panes": {
+    "txapata": {
+      "nombre": "Txapata",
+      "compra": [
+        { "desde": "2026-01-01", "precio": 1.12, "iva": 4, "re": 0.5 }
+      ],
+      "venta": [
+        { "desde": "2026-01-01", "precio": 1.85 }
+      ]
+    },
+    "txapatita": {
+      "nombre": "Txapatita",
+      "compra": [
+        { "desde": "2026-01-01", "precio": 0.74, "iva": 4, "re": 0.5 }
+      ],
+      "venta": [
+        { "desde": "2026-01-01", "precio": 1.10 }
+      ]
+    },
+    "barra": {
+      "nombre": "Barra de Pan",
+      "compra": [
+        { "desde": "2026-01-01", "precio": 0.98, "iva": 4, "re": 0.5 }
+      ],
+      "venta": [
+        { "desde": "2026-01-01", "precio": 1.50 }
+      ]
+    },
+    "cuarto": {
+      "nombre": "Cuarto de Pan",
+      "compra": [
+        { "desde": "2026-01-01", "precio": 0.74, "iva": 4, "re": 0.5 }
+      ],
+      "venta": [
+        { "desde": "2026-01-01", "precio": 1.20 }
+      ]
+    },
+    "txoripan": {
+      "nombre": "Txoripan Tahona",
+      "alias": ["txoripan_tahona"],
+      "nota": "En el asador la clave es txoripan_tahona; en Gestión y en PRECIOS_TAHONA, txoripan.",
+      "compra": [
+        { "desde": "2026-01-01", "precio": 0.98, "iva": 4, "re": 0.5 }
+      ],
+      "venta": [
+        { "desde": "2026-01-01", "precio": 1.80 }
+      ]
+    }
+  }
+}

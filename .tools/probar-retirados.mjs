@@ -152,12 +152,16 @@ ok('acepta motivo roto y destino fregadera', r2.body.retirado &&
   r2.body.retirado.motivo === 'roto' && r2.body.retirado.destino === 'fregadera', r2.body.retirado);
 
 const r3 = await post(m, '/api/retirado', alta('ge1', {
-  producto: 'Embutido proveedor', cantidad: 2.5, motivo: 'proveedor', destino: 'basura'
+  producto: 'Embutido proveedor', cantidad: 2.5, motivo: 'proveedor', destino: 'basura',
+  proveedor: '  Digasa  ', costeUnitario: 4.2
 }));
 ok('la Jefa (ge1) apunta: 201', r3.status === 201 && r3.body.ok === true, r3.body);
 ok('acepta motivo proveedor, destino basura y cantidad decimal', r3.body.retirado &&
   r3.body.retirado.motivo === 'proveedor' && r3.body.retirado.destino === 'basura' &&
   r3.body.retirado.cantidad === 2.5, r3.body.retirado);
+ok('D-427: guarda proveedor (sin espacios) y coste unitario en el alta',
+  r3.body.retirado && r3.body.retirado.proveedor === 'Digasa' &&
+  r3.body.retirado.costeUnitario === 4.2, r3.body.retirado);
 
 const r4 = await post(m, '/api/retirado', {
   quien: 'op2', producto: 'Pan duro', cantidad: 4, motivo: 'otro', destino: 'camara'
@@ -165,6 +169,9 @@ const r4 = await post(m, '/api/retirado', {
 ok('tienda (op2) con lo mínimo (sin ci ni obs): 201', r4.status === 201 && r4.body.ok === true, r4.body);
 ok('ci y obs quedan como texto vacío (no undefined)',
   r4.body.retirado && r4.body.retirado.ci === '' && r4.body.retirado.obs === '', r4.body.retirado);
+ok('D-427: sin proveedor ni coste, quedan como texto vacío y SIN costeUnitario',
+  r4.body.retirado && r4.body.retirado.proveedor === '' && !('costeUnitario' in r4.body.retirado),
+  r4.body.retirado);
 
 const r5 = await post(m, '/api/retirado', {
   quien: 'op3', producto: '  Plátanos  ', ci: '  F-9  ', cantidad: '1.234',
@@ -181,6 +188,35 @@ ok('el orden es del MÁS VIEJO al MÁS NUEVO (el nuevo, al final)',
   JSON.stringify(r5.body.retirados.map(x => x.id)) === JSON.stringify(ids),
   r5.body.retirados.map(x => x.id));
 const id2 = ids[1], id3 = ids[2], id4 = ids[3], id5 = ids[4];
+
+/* D-427 · proveedor y coste unitario: valores límite en el alta */
+const rCero = await post(m, '/api/retirado', {
+  quien: 'op1', producto: 'Coste cero', cantidad: 2, motivo: 'otro', destino: 'basura',
+  costeUnitario: 0
+});
+ok('D-427: costeUnitario 0 es válido y se guarda (no se confunde con «sin coste»)',
+  rCero.status === 201 && rCero.body.retirado && rCero.body.retirado.costeUnitario === 0,
+  rCero.body && (rCero.body.error || rCero.body.retirado));
+const rCosteTexto = await post(m, '/api/retirado', {
+  quien: 'op1', producto: 'Coste con coma', cantidad: 1, motivo: 'otro', destino: 'basura',
+  costeUnitario: '1,237', proveedor: '  P  '
+});
+ok('D-427: acepta coste como texto con coma y lo redondea a 2 decimales',
+  rCosteTexto.status === 201 && rCosteTexto.body.retirado &&
+  rCosteTexto.body.retirado.costeUnitario === 1.24 &&
+  rCosteTexto.body.retirado.proveedor === 'P', rCosteTexto.body && (rCosteTexto.body.error || rCosteTexto.body.retirado));
+const rProvLargo = await post(m, '/api/retirado', {
+  quien: 'op1', producto: 'Proveedor largo', cantidad: 1, motivo: 'otro', destino: 'basura',
+  proveedor: 'X'.repeat(100)
+});
+ok('D-427: el proveedor se corta a 60 caracteres',
+  rProvLargo.status === 201 && rProvLargo.body.retirado &&
+  rProvLargo.body.retirado.proveedor === 'X'.repeat(60), rProvLargo.body && rProvLargo.body.retirado);
+/* se quitan estos tres de prueba para no cambiar los recuentos de después */
+for (const rr of [rCero, rCosteTexto, rProvLargo]) {
+  const borrar = await post(m, '/api/retirado-borrar', { id: rr.body.retirado.id, quien: 'ge1' });
+  ok('(limpieza del alta de prueba: ' + rr.body.retirado.producto + ')', borrar.status === 200, borrar.body);
+}
 
 const e1 = await get(m, '/api/estado');
 ok('GET /api/estado trae los 5 retirados', (e1.body.retirados || []).length === 5,
@@ -214,7 +250,11 @@ const malos = [
   ['sin destino', { quien: 'op1', producto: 'Algo', cantidad: 1, motivo: 'otro' }, 'destino'],
   ['sin quién', { producto: 'Algo', cantidad: 1, motivo: 'otro', destino: 'basura' }, 'quién'],
   ['quién que no existe', { ...altaBase, quien: 'pepe' }, 'quién'],
-  ['quién con forma rara', { ...altaBase, quien: 'co' }, 'quién']
+  ['quién con forma rara', { ...altaBase, quien: 'co' }, 'quién'],
+  ['coste unitario negativo', { ...altaBase, quien: 'op1', costeUnitario: -1 }, 'coste'],
+  ['coste unitario no numérico', { ...altaBase, quien: 'op1', costeUnitario: 'caro' }, 'coste'],
+  ['coste unitario booleano', { ...altaBase, quien: 'op1', costeUnitario: true }, 'coste'],
+  ['coste unitario con dos comas', { ...altaBase, quien: 'op1', costeUnitario: '1,2,3' }, 'coste']
 ];
 for (const [nombre, cuerpo, palabra] of malos) {
   const r = await post(m, '/api/retirado', cuerpo);
@@ -261,7 +301,8 @@ ok('borrar sin id -> 400', (await post(m, '/api/retirado-borrar', { quien: 'co1'
 
 /* co1: edición parcial (solo obs y ci) */
 const ec1 = await post(m, '/api/retirado-editar', {
-  id: id1, quien: 'co1', obs: 'Cambiado por co1', ci: '999'
+  id: id1, quien: 'co1', obs: 'Cambiado por co1', ci: '999',
+  proveedor: '  Zuaza  ', costeUnitario: '1,50'
 });
 ok('co1 edita: 200 y ok', ec1.status === 200 && ec1.body.ok === true, { status: ec1.status, body: ec1.body && ec1.body.error });
 ok('cambia solo lo que se manda; el resto se queda',
@@ -279,6 +320,9 @@ ok('no cambia la fecha/hora del apunte original',
   ec1.body.retirado && { fecha: ec1.body.retirado.fecha, hora: ec1.body.retirado.hora });
 ok('devuelve la lista retirados actualizada', Array.isArray(ec1.body.retirados) &&
   ec1.body.retirados.some(x => x.id === id1 && x.obs === 'Cambiado por co1'), ec1.body.retirados && ec1.body.retirados.length);
+ok('D-427: co1 rellena proveedor y coste unitario al editar (texto con coma, sin espacios)',
+  ec1.body.retirado && ec1.body.retirado.proveedor === 'Zuaza' &&
+  ec1.body.retirado.costeUnitario === 1.5, ec1.body.retirado);
 
 /* co2: varios campos a la vez */
 const ec2 = await post(m, '/api/retirado-editar', {
@@ -291,7 +335,28 @@ ok('aplica producto, cantidad, motivo y destino',
   ec2.body.retirado.destino === 'fregadera', ec2.body.retirado);
 ok('conserva lo que no se manda (obs y ci)',
   ec2.body.retirado && ec2.body.retirado.obs === 'Cambiado por co1' && ec2.body.retirado.ci === '999', ec2.body.retirado);
+ok('D-427: conserva proveedor y coste unitario si no se mandan',
+  ec2.body.retirado && ec2.body.retirado.proveedor === 'Zuaza' &&
+  ec2.body.retirado.costeUnitario === 1.5, ec2.body.retirado);
 ok('ahora qEdit = co2', ec2.body.retirado && ec2.body.retirado.qEdit === 'co2', ec2.body.retirado && ec2.body.retirado.qEdit);
+
+/* D-427 · quitar el coste con null, conservar el proveedor; coste 0 vale */
+const ec3 = await post(m, '/api/retirado-editar', { id: id3, quien: 'co1', costeUnitario: null });
+ok('D-427: costeUnitario null lo quita al editar y el proveedor se conserva',
+  ec3.status === 200 && ec3.body.retirado && !('costeUnitario' in ec3.body.retirado) &&
+  ec3.body.retirado.proveedor === 'Digasa', ec3.body && (ec3.body.error || ec3.body.retirado));
+const ec4 = await post(m, '/api/retirado-editar', { id: id4, quien: 'ge1', costeUnitario: 0, proveedor: 'PanMalato' });
+ok('D-427: la Jefa puede poner coste 0 y proveedor al editar',
+  ec4.status === 200 && ec4.body.retirado && ec4.body.retirado.costeUnitario === 0 &&
+  ec4.body.retirado.proveedor === 'PanMalato', ec4.body && (ec4.body.error || ec4.body.retirado));
+const ec5 = await post(m, '/api/retirado-editar', { id: id4, quien: 'ge1', costeUnitario: 3.456 });
+ok('D-427: al editar redondea el coste a 2 decimales',
+  ec5.status === 200 && ec5.body.retirado && ec5.body.retirado.costeUnitario === 3.46,
+  ec5.body && (ec5.body.error || ec5.body.retirado));
+const ec6 = await post(m, '/api/retirado-editar', { id: id4, quien: 'ge1', costeUnitario: '' });
+ok('D-427: costeUnitario vacío en la edición también quita el coste',
+  ec6.status === 200 && ec6.body.retirado && !('costeUnitario' in ec6.body.retirado),
+  ec6.body && (ec6.body.error || ec6.body.retirado));
 
 /* ge1: editar lo que apuntó op2 */
 const eg = await post(m, '/api/retirado-editar', { id: id4, quien: 'ge1', producto: 'Pan del día anterior', obs: 'Editado por la Jefa' });
@@ -309,7 +374,10 @@ const malasEd = [
   ['cantidad 0', { id: id1, quien: 'co1', cantidad: 0 }, 'cantidad'],
   ['cantidad no numérica', { id: id1, quien: 'co1', cantidad: 'muchas' }, 'cantidad'],
   ['motivo raro', { id: id1, quien: 'co1', motivo: 'raro' }, 'motivo'],
-  ['destino raro', { id: id1, quien: 'co1', destino: 'nevera' }, 'destino']
+  ['destino raro', { id: id1, quien: 'co1', destino: 'nevera' }, 'destino'],
+  ['coste unitario negativo', { id: id1, quien: 'co1', costeUnitario: -3 }, 'coste'],
+  ['coste unitario no numérico', { id: id1, quien: 'co1', costeUnitario: 'mucho' }, 'coste'],
+  ['coste unitario booleano', { id: id1, quien: 'co1', costeUnitario: false }, 'coste']
 ];
 for (const [nombre, cuerpo, palabra] of malasEd) {
   const r = await post(m, '/api/retirado-editar', cuerpo);
@@ -326,6 +394,8 @@ const rec1Tras = (trasEdMalas.body.retirados || []).find(x => x.id === id1);
 ok('las ediciones malas no han tocado el registro', !!rec1Tras &&
   rec1Tras.producto === 'Yogur griego' && rec1Tras.cantidad === 4.5 &&
   rec1Tras.motivo === 'roto' && rec1Tras.destino === 'fregadera', rec1Tras);
+ok('D-427: y tampoco el proveedor ni el coste unitario',
+  rec1Tras && rec1Tras.proveedor === 'Zuaza' && rec1Tras.costeUnitario === 1.5, rec1Tras);
 
 /* ============================================================== 5 · la foto */
 console.log('\n   5) la foto: se guarda dentro del registro, se quita con null y tiene tope');
@@ -449,6 +519,15 @@ ok('marcas y recuentos siguen igual (no descuenta stock ni toca el recuento)',
 ok('y la lista final de retirados es la esperada, en orden',
   JSON.stringify(eFin.body.retirados.map(x => x.id)) === JSON.stringify([id1, id4, id5]),
   eFin.body.retirados.map(x => x.id));
+/* D-427: los campos nuevos están en el fichero y sobreviven a las ediciones */
+const fin1 = eFin.body.retirados.find(x => x.id === id1) || {};
+const fin4 = eFin.body.retirados.find(x => x.id === id4) || {};
+ok('D-427: el proveedor y el coste unitario quedan guardados en el fichero',
+  fin1.proveedor === 'Zuaza' && fin1.costeUnitario === 1.5 &&
+  fin4.proveedor === 'PanMalato' && !('costeUnitario' in fin4), { fin1, fin4 });
+const enFichero1 = (JSON.parse(store.bruto()).estado.retirados || []).find(x => x.id === id1) || {};
+ok('D-427: y también en el estado escrito (no solo en la respuesta)',
+  enFichero1.proveedor === 'Zuaza' && enFichero1.costeUnitario === 1.5, enFichero1);
 
 /* =============================================== 8 · poda: 400 días y 500 */
 console.log('\n   8) poda de retirados: 400 días y como mucho los últimos 500');
@@ -461,8 +540,8 @@ const storePoda = almacenFalso({
   retirados: [
     antiguo('ret-401', haceDias(401)),
     antiguo('ret-400', haceDias(400)),
-    antiguo('ret-399', haceDias(399)),
-    antiguo('ret-hoy', HOY)
+    { ...antiguo('ret-399', haceDias(399)), proveedor: 'Zuaza', costeUnitario: 2.25 },
+    { ...antiguo('ret-hoy', HOY), proveedor: 'X'.repeat(100), costeUnitario: 'no-es-numero' }
   ]
 });
 const mPoda = nucleo.crearManejador({ store: storePoda });
@@ -472,6 +551,13 @@ ok('tira el de hace 401 días', !idsPoda.includes('ret-401'), idsPoda);
 ok('conserva el de hace 400 días (el límite es >=)', idsPoda.includes('ret-400'), idsPoda);
 ok('conserva el de hace 399 días y el de hoy', idsPoda.includes('ret-399') && idsPoda.includes('ret-hoy'), idsPoda);
 ok('y no toca el resto del estado', ePoda.status === 200 && Array.isArray(ePoda.body.notas), ePoda.status);
+const p399 = (ePoda.body.retirados || []).find(x => x.id === 'ret-399') || {};
+ok('D-427: la poda conserva proveedor y coste unitario',
+  p399.proveedor === 'Zuaza' && p399.costeUnitario === 2.25, p399);
+const pHoy = (ePoda.body.retirados || []).find(x => x.id === 'ret-hoy') || {};
+ok('D-427: la poda limpia un coste no válido (no borra el registro) y corta el proveedor a 60',
+  pHoy.id === 'ret-hoy' && !('costeUnitario' in pHoy) &&
+  pHoy.proveedor === 'X'.repeat(60), pHoy);
 
 const muchos = [];
 for (let i = 0; i < 505; i++) muchos.push(antiguo('ret-r' + String(i).padStart(3, '0'), HOY));

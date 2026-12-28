@@ -701,11 +701,19 @@
   .res-zua .res-pan-prod{width:78px; font-size:11px}
   .res-zua .res-pan-dia{width:24px; font-size:10px}
   .res-zua .res-pan-et{width:15px; font-size:10px}
-  .res-zua .res-pan-tot{width:30px; font-size:11px}
+  .res-zua .res-pan-tot{width:46px; font-size:11px}
   .res-zua .res-pan-vacia{width:24px}
   .res-zua .res-zua-num{font-weight:400; font-size:10px; color:#7A837D}
   .res-zua .res-pan-et{font-weight:800; color:#5A645E; text-align:center}
   .res-zua .res-pan-vacia{background:#FAF8F2}
+  /* D-426: el coste del pan, debajo de su nombre, y la fila «Total Coste» */
+  .res-zua .res-pan-coste{display:block; font-weight:600; font-size:9px; color:#7A837D;
+                          white-space:nowrap; margin-top:1px}
+  .res-zua .res-pan-costefila th, .res-zua .res-pan-costefila td{background:#EAF4EC;
+      font-weight:900; color:#1E6B3A; border-top:1px solid #C9E4D1}
+  .res-zua .res-pan-costefila .res-pan-prod{font-size:10px}
+  .res-zua .res-pan-costefila .res-pan-tot{font-size:10px; white-space:nowrap}
+  .res-pan-coste-nota{font-size:10.5px; font-weight:700; color:#1E6B3A; margin:4px 0 6px}
   .res-cuatro{border:1px solid var(--borde); border-radius:12px; background:#fff;
               padding:6px 12px; margin:8px 0; font-size:13px}
   .res-cuatro-fila{display:grid; grid-template-columns:1.5fr 1fr 1fr 1fr; gap:6px;
@@ -1105,6 +1113,12 @@
   .ret-chip.dest{background:#EAF4EC; color:#1E6B3A}
   .ret-obs{font-size:12px; color:#4B5A50; margin:3px 0 2px; white-space:pre-wrap; overflow-wrap:anywhere}
   .ret-meta{font-size:11px; color:var(--gris); margin-top:2px}
+  .ret-prov{font-size:11.5px; color:#4B5A50; margin-top:3px; overflow-wrap:anywhere}
+  .ret-coste{display:flex; gap:10px; flex-wrap:wrap; align-items:baseline; margin-top:5px;
+             background:#EAF4EC; border:1px solid #C9E4D1; border-radius:9px; padding:5px 8px;
+             font-size:12px; color:#1E6B3A}
+  .ret-coste b{font-weight:900; white-space:nowrap}
+  .ret-coste .ret-total-coste{font-size:12.5px; font-weight:800}
   .ret-foto-btn{border:0; background:none; padding:0; margin-top:6px; cursor:pointer; font-family:inherit;
                 display:flex; align-items:center; gap:6px; color:var(--verde-oscuro);
                 font-size:11px; font-weight:700}
@@ -1152,7 +1166,11 @@
 </div>
 <!-- D-425 · TARIFAS DEL PAN DE ZUAZA. Fichero único: docs/precios/tarifas-pan-zuaza.json.
      El generador lo mete aquí tal cual; la app elige el tramo vigente según el día. -->
-<script type="application/json" id="tarifas-pan-zuaza">{"titulo": "Tarifas del pan de Zuaza", "moneda": "EUR", "regla": "La tarifa vigente es el tramo con 'desde' más reciente que sea menor o igual que el día de hoy. Si no hay ningún tramo anterior, se usa el más antiguo.", "nota": "compra = coste con IVA y recargo de equivalencia ya incluidos (no se suma nada más). venta = PVP (precio de venta al público, con IVA incluido).", "actualizado": "2026-12-28", "panes": {"casero": {"nombre": "Casero", "compra": [{"desde": "2026-01-01", "precio": 2.8, "iva": 4, "re": 0.5}, {"desde": "2027-01-01", "precio": 3.06, "iva": 4, "re": 0.5}], "venta": [{"desde": "2026-01-01", "precio": 3.65}, {"desde": "2027-01-01", "precio": 3.85}]}, "barra_casera": {"nombre": "Barra Casera", "compra": [{"desde": "2026-01-01", "precio": 1.56, "iva": 4, "re": 0.5}, {"desde": "2027-01-01", "precio": 1.63, "iva": 4, "re": 0.5}], "venta": [{"desde": "2026-01-01", "precio": 2.15}, {"desde": "2027-01-01", "precio": 2.25}]}, "molde": {"nombre": "Molde", "compra": [{"desde": "2026-01-01", "precio": 2.8, "iva": 4, "re": 0.5}, {"desde": "2027-01-01", "precio": 3.06, "iva": 4, "re": 0.5}], "venta": [{"desde": "2026-01-01", "precio": 3.65}, {"desde": "2027-01-01", "precio": 3.85}]}, "integral": {"nombre": "Integral", "compra": [{"desde": "2026-01-01", "precio": 2.4, "iva": 4, "re": 0.5}, {"desde": "2027-01-01", "precio": 2.68, "iva": 4, "re": 0.5}], "venta": [{"desde": "2026-01-01", "precio": 3.15}, {"desde": "2027-01-01", "precio": 3.45}]}, "cereales": {"nombre": "Cereales", "compra": [{"desde": "2026-01-01", "precio": 2.8, "iva": 4, "re": 0.5}, {"desde": "2027-01-01", "precio": 3.09, "iva": 4, "re": 0.5}], "venta": [{"desde": "2026-01-01", "precio": 3.85}, {"desde": "2027-01-01", "precio": 3.99}]}, "maiz": {"nombre": "Maíz", "compra": [{"desde": "2026-01-01", "precio": 2.8, "iva": 4, "re": 0.5}, {"desde": "2027-01-01", "precio": 3.09, "iva": 4, "re": 0.5}], "venta": [{"desde": "2026-01-01", "precio": 3.85}, {"desde": "2027-01-01", "precio": 3.99}]}, "pasas_nueces": {"nombre": "Pasas/Nueces", "compra": [{"desde": "2026-01-01", "precio": 3.41, "iva": 4, "re": 0.5}, {"desde": "2027-01-01", "precio": 3.62, "iva": 4, "re": 0.5}], "venta": [{"desde": "2026-01-01", "precio": 4.65}, {"desde": "2027-01-01", "precio": 4.85}]}, "txoripan": {"nombre": "Txoripan", "alias": ["txoripan_zuaza"], "nota": "IVA 10 % + recargo de equivalencia 1,4 % (no 4 % + 0,5 %).", "compra": [{"desde": "2026-01-01", "precio": 1.25, "iva": 10, "re": 1.4}, {"desde": "2027-01-01", "precio": 1.5, "iva": 10, "re": 1.4}], "venta": [{"desde": "2026-01-01", "precio": 1.85}, {"desde": "2027-01-01", "precio": 1.95}]}}}</script>
+<script type="application/json" id="tarifas-pan-zuaza">{"titulo": "Tarifas del pan de Zuaza", "moneda": "EUR", "grupo": "zuaza", "proveedor": "Zuaza", "regla": "La tarifa vigente es el tramo con 'desde' más reciente que sea menor o igual que el día de hoy. Si no hay ningún tramo anterior, se usa el más antiguo.", "nota": "compra = coste con IVA y recargo de equivalencia ya incluidos (no se suma nada más). venta = PVP (precio de venta al público, con IVA incluido).", "actualizado": "2026-12-28", "panes": {"casero": {"nombre": "Casero", "compra": [{"desde": "2026-01-01", "precio": 2.8, "iva": 4, "re": 0.5}, {"desde": "2027-01-01", "precio": 3.06, "iva": 4, "re": 0.5}], "venta": [{"desde": "2026-01-01", "precio": 3.65}, {"desde": "2027-01-01", "precio": 3.85}]}, "barra_casera": {"nombre": "Barra Casera", "compra": [{"desde": "2026-01-01", "precio": 1.56, "iva": 4, "re": 0.5}, {"desde": "2027-01-01", "precio": 1.63, "iva": 4, "re": 0.5}], "venta": [{"desde": "2026-01-01", "precio": 2.15}, {"desde": "2027-01-01", "precio": 2.25}]}, "molde": {"nombre": "Molde", "compra": [{"desde": "2026-01-01", "precio": 2.8, "iva": 4, "re": 0.5}, {"desde": "2027-01-01", "precio": 3.06, "iva": 4, "re": 0.5}], "venta": [{"desde": "2026-01-01", "precio": 3.65}, {"desde": "2027-01-01", "precio": 3.85}]}, "integral": {"nombre": "Integral", "compra": [{"desde": "2026-01-01", "precio": 2.4, "iva": 4, "re": 0.5}, {"desde": "2027-01-01", "precio": 2.68, "iva": 4, "re": 0.5}], "venta": [{"desde": "2026-01-01", "precio": 3.15}, {"desde": "2027-01-01", "precio": 3.45}]}, "cereales": {"nombre": "Cereales", "compra": [{"desde": "2026-01-01", "precio": 2.8, "iva": 4, "re": 0.5}, {"desde": "2027-01-01", "precio": 3.09, "iva": 4, "re": 0.5}], "venta": [{"desde": "2026-01-01", "precio": 3.85}, {"desde": "2027-01-01", "precio": 3.99}]}, "maiz": {"nombre": "Maíz", "compra": [{"desde": "2026-01-01", "precio": 2.8, "iva": 4, "re": 0.5}, {"desde": "2027-01-01", "precio": 3.09, "iva": 4, "re": 0.5}], "venta": [{"desde": "2026-01-01", "precio": 3.85}, {"desde": "2027-01-01", "precio": 3.99}]}, "pasas_nueces": {"nombre": "Pasas/Nueces", "compra": [{"desde": "2026-01-01", "precio": 3.41, "iva": 4, "re": 0.5}, {"desde": "2027-01-01", "precio": 3.62, "iva": 4, "re": 0.5}], "venta": [{"desde": "2026-01-01", "precio": 4.65}, {"desde": "2027-01-01", "precio": 4.85}]}, "txoripan": {"nombre": "Txoripan", "alias": ["txoripan_zuaza"], "nota": "IVA 10 % + recargo de equivalencia 1,4 % (no 4 % + 0,5 %).", "compra": [{"desde": "2026-01-01", "precio": 1.25, "iva": 10, "re": 1.4}, {"desde": "2027-01-01", "precio": 1.5, "iva": 10, "re": 1.4}], "venta": [{"desde": "2026-01-01", "precio": 1.85}, {"desde": "2027-01-01", "precio": 1.95}]}}}</script>
+<!-- D-428 · TARIFAS DEL PAN DE TAHONA Y PANMALATO. Mismos ficheros únicos que
+     usa el asador: docs/precios/tarifas-pan-tahona.json y tarifas-pan-panmalato.json. -->
+<script type="application/json" id="tarifas-pan-tahona">{"titulo": "Tarifas del pan de Tahona", "moneda": "EUR", "grupo": "tahona", "proveedor": "Tahona", "regla": "La tarifa vigente es el tramo con 'desde' más reciente que sea menor o igual que el día de hoy. Si no hay ningún tramo anterior, se usa el más antiguo.", "nota": "venta = PVP (precio de venta al público, con IVA incluido); es el que se aplica al asador. compra = precio de compra SIN IVA (base), como PRECIOS_TAHONA (D-369); en la estimación de la factura de Gestión se le suman el IVA 4 % y el recargo de equivalencia 0,5 % (se guardan en iva y re).", "actualizado": "2026-12-28", "panes": {"txapata": {"nombre": "Txapata", "compra": [{"desde": "2026-01-01", "precio": 1.12, "iva": 4, "re": 0.5}], "venta": [{"desde": "2026-01-01", "precio": 1.85}]}, "txapatita": {"nombre": "Txapatita", "compra": [{"desde": "2026-01-01", "precio": 0.74, "iva": 4, "re": 0.5}], "venta": [{"desde": "2026-01-01", "precio": 1.1}]}, "barra": {"nombre": "Barra de Pan", "compra": [{"desde": "2026-01-01", "precio": 0.98, "iva": 4, "re": 0.5}], "venta": [{"desde": "2026-01-01", "precio": 1.5}]}, "cuarto": {"nombre": "Cuarto de Pan", "compra": [{"desde": "2026-01-01", "precio": 0.74, "iva": 4, "re": 0.5}], "venta": [{"desde": "2026-01-01", "precio": 1.2}]}, "txoripan": {"nombre": "Txoripan Tahona", "alias": ["txoripan_tahona"], "nota": "En el asador la clave es txoripan_tahona; en Gestión y en PRECIOS_TAHONA, txoripan.", "compra": [{"desde": "2026-01-01", "precio": 0.98, "iva": 4, "re": 0.5}], "venta": [{"desde": "2026-01-01", "precio": 1.8}]}}}</script>
+<script type="application/json" id="tarifas-pan-panmalato">{"titulo": "Tarifas del pan de PanMalato", "moneda": "EUR", "grupo": "panmalato", "proveedor": "PanMalato", "regla": "La tarifa vigente es el tramo con 'desde' más reciente que sea menor o igual que el día de hoy. Si no hay ningún tramo anterior, se usa el más antiguo.", "nota": "venta = PVP (precio de venta al público, con IVA incluido); es el que se aplica al asador. PanMalato se hace en la tienda: Gestión no tiene precios de compra de estos panes, así que este fichero solo lleva venta (no se inventa compra).", "actualizado": "2026-12-28", "panes": {"mediterranea": {"nombre": "Mediterránea", "venta": [{"desde": "2026-01-01", "precio": 1.5}]}, "premiere": {"nombre": "Premiere", "venta": [{"desde": "2026-01-01", "precio": 1.45}]}, "baguette": {"nombre": "Baguette", "venta": [{"desde": "2026-01-01", "precio": 1.25}]}, "txapata_lena": {"nombre": "Txapata Leña", "venta": [{"desde": "2026-01-01", "precio": 1.6}]}, "trainera_cereales": {"nombre": "Trainera Cereales", "venta": [{"desde": "2026-01-01", "precio": 1.95}]}, "trainera_maiz": {"nombre": "Trainera Maíz", "venta": [{"desde": "2026-01-01", "precio": 1.95}]}, "hogaza_sartaceno": {"nombre": "Hogaza Trigo Sartaceno", "venta": [{"desde": "2026-01-01", "precio": 2.95}]}, "panmalato_4_puntas": {"nombre": "4 Puntas", "nota": "Está en el asador (pestaña PanMalato) pero no en la lista de encargos PANES_PANMALATO de Gestión; se incluye aquí para que su precio también se actualice.", "venta": [{"desde": "2026-01-01", "precio": 1.85}]}}}</script>
 <script>
 function abrirPuerta(){
   var c = document.getElementById("clave");
@@ -1355,6 +1373,7 @@ let retirados = [];
 let retPestana = "alta";        // "alta" (formulario, por defecto) · "listado" (activos)
 let retEditando = "";           // id del retirado que se está editando ("" = alta nueva)
 let retProducto = "", retCi = "", retCantidad = "", retMotivo = "caducado", retObs = "";
+let retProveedor = "", retCoste = "";   // D-427: proveedor y coste unitario (opcionales)
 let retDestino = "";            // destino elegido en el formulario ("" = ninguno)
 let retFoto = "";               // foto elegida o actual (dataURL) o ""
 let retFotoOriginal = "";       // la que ya tenía al entrar a editar
@@ -1494,6 +1513,10 @@ let encHoyFecha = "";      /* el día que se mira en «Para hoy» ("" = hoy) (D-
 let recuentoVer = "";      /* el recuento que se está mirando (D-388) */
 let zuazaResumenMes = false;   /* el resumen del mes de Zuaza (D-394) */
 let zuazaMes = "";             /* el mes que se está mirando */
+/* D-426: el resumen de Zuaza con coste. false = tarifa del MES que se muestra
+   (vigente el último día del mes); true = la última tarifa del fichero (el
+   botón «Ver con costes 20XX»). Se reinicia al entrar en el resumen. */
+let zuazaCosteUltima = false;
 let zuaCotejo = false;         /* la pantalla de cotejar la factura (D-395) */
 let zuaCotejoFecha = "";       /* la entrega que se coteja */
 let zuaFactura = {};           /* lo que dice la factura: {fecha|pan: {e, d}} */
@@ -1753,6 +1776,7 @@ async function cargar(){
     if(d.dia) DIA = d.dia;
     /* D-425: el día de la app manda para la tarifa del pan de Zuaza */
     actualizarPreciosPanZuaza();
+    actualizarPreciosPanTahona();
     if(!fechaSel) fechaSel = DIA;   /* si nadie ha elegido día, hoy (si no, la cabecera sale vacía) */
     if(d.version >= versionVista){
       marcas = d.marcas || {};
@@ -5534,6 +5558,91 @@ function tarifasZuazaDelDia(fecha){
   return out;
 }
 
+/* ------------------------- TARIFAS DEL PAN DE TAHONA Y PANMALATO (D-428)
+   Mismos ficheros únicos que usa el asador (docs/precios/tarifas-pan-tahona.json
+   y tarifas-pan-panmalato.json), incrustados arriba. La regla de vigencia es
+   la misma: el tramo con «desde» más reciente que sea <= la fecha.
+   En TAHONA, compra es el precio SIN IVA (base) de PRECIOS_TAHONA (D-369): la
+   estimación de la factura le suma IVA 4 % y RE 0,5 %. venta es el PVP (con
+   IVA), el que se aplica al asador.
+   En PANMALATO no hay precios de compra en Gestión: el fichero solo lleva
+   venta (no se inventa compra), que es lo que se aplica al asador. */
+const TARIFAS_PAN_TAHONA = JSON.parse(
+  document.getElementById("tarifas-pan-tahona").textContent);
+const TARIFAS_PAN_PANMALATO = JSON.parse(
+  document.getElementById("tarifas-pan-panmalato").textContent);
+const ORDEN_PANES_TAHONA = ["txapata", "txapatita", "barra", "cuarto", "txoripan"];
+function tramoPanDe(tarifas, clave, cual, fecha){
+  const pan = (tarifas.panes || {})[clave];
+  if(!pan) return null;
+  const tramos = (pan[cual || "venta"] || []).slice()
+    .sort((a, b) => String(a.desde).localeCompare(String(b.desde)));
+  let elegido = null;
+  for(const t of tramos) if(String(t.desde) <= fecha) elegido = t;
+  return elegido || tramos[0] || null;
+}
+function precioPanDe(tarifas, clave, cual, fecha){
+  const t = tramoPanDe(tarifas, clave, cual, fechaParaTarifaZuaza(fecha));
+  return t ? Number(t.precio) : 0;
+}
+function precioPanTahona(clave, fecha, cual){
+  return precioPanDe(TARIFAS_PAN_TAHONA, clave, cual || "compra", fecha);
+}
+function precioPanPanmalato(clave, fecha, cual){
+  return precioPanDe(TARIFAS_PAN_PANMALATO, clave, cual || "venta", fecha);
+}
+/* PRECIOS_TAHONA (compra, sin IVA) como objeto, al día según DIA o la fecha dada */
+function construirPreciosTahona(fecha){
+  const out = {};
+  ORDEN_PANES_TAHONA.forEach(k => { out[k] = precioPanTahona(k, fecha, "compra"); });
+  return out;
+}
+let PRECIOS_TAHONA = construirPreciosTahona();
+function actualizarPreciosPanTahona(fecha){
+  PRECIOS_TAHONA = construirPreciosTahona(fecha);
+  return PRECIOS_TAHONA;
+}
+function tarifasTahonaDelDia(fecha){
+  const f = fechaParaTarifaZuaza(fecha);
+  const out = {};
+  for(const k of Object.keys(TARIFAS_PAN_TAHONA.panes || {})){
+    out[k] = {
+      compra: precioPanTahona(k, f, "compra"),
+      venta: precioPanTahona(k, f, "venta"),
+      tramoCompra: tramoPanDe(TARIFAS_PAN_TAHONA, k, "compra", f),
+      tramoVenta: tramoPanDe(TARIFAS_PAN_TAHONA, k, "venta", f)
+    };
+  }
+  return out;
+}
+function tarifasPanmalatoDelDia(fecha){
+  const f = fechaParaTarifaZuaza(fecha);
+  const out = {};
+  for(const k of Object.keys(TARIFAS_PAN_PANMALATO.panes || {})){
+    out[k] = {
+      venta: precioPanPanmalato(k, f, "venta"),
+      tramoVenta: tramoPanDe(TARIFAS_PAN_PANMALATO, k, "venta", f)
+    };
+  }
+  return out;
+}
+/* último día del mes «AAAA-MM»: la tarifa de un mes es la vigente ese día */
+function ultimoDiaMes(mes){
+  const p = String(mes || "").split("-").map(Number);
+  return mes + "-" + String(new Date(p[0], p[1], 0).getDate()).padStart(2, "0");
+}
+/* la última tarifa del fichero de Zuaza (para el botón «Ver con costes 20XX») */
+function ultimaFechaTarifaZuaza(){
+  let max = "";
+  for(const k of Object.keys(TARIFAS_PAN_ZUAZA.panes || {})){
+    for(const t of ((TARIFAS_PAN_ZUAZA.panes[k] || {}).compra || [])){
+      if(String(t.desde) > max) max = String(t.desde);
+    }
+  }
+  return max || "2026-01-01";
+}
+function anioUltimaTarifaZuaza(){ return ultimaFechaTarifaZuaza().slice(0, 4); }
+
 /* COTEJAR LA FACTURA DE ZUAZA (D-395)
    Se elige una entrega (las facturas vienen por semanas), se teclean las
    cantidades de la factura y la app enseña al momento la diferencia con lo
@@ -5702,6 +5811,24 @@ function pintaResumenZuaza(){
   const nombreMes = (MESES[p[1] - 1] || "");
   const bonitoMes = nombreMes.charAt(0).toUpperCase() + nombreMes.slice(1) + " " + p[0];
 
+  /* D-426 · EL COSTE. Por defecto se usa la tarifa del MES que se muestra (la
+     vigente el último día del mes): un resumen de 2026 se valora con los
+     costes de 2026. El botón «Ver con costes 20XX» cambia TODO el resumen a la
+     última tarifa del fichero (la de 2027, de momento), también para meses
+     pasados; pulsado otra vez vuelve a la tarifa del mes. El botón solo sale
+     si la última tarifa es posterior al último día del mes mostrado. */
+  const finDeMes = ultimoDiaMes(mes);
+  const ultimaFecha = ultimaFechaTarifaZuaza();
+  const hayTarifaMasNueva = ultimaFecha > finDeMes;
+  const costeUltima = !!zuazaCosteUltima && hayTarifaMasNueva;
+  const fechaCoste = costeUltima ? ultimaFecha : finDeMes;
+  const costeDe = (k) => precioPanZuaza(k, fechaCoste, "compra");
+  const anioUltima = ultimaFecha.slice(0, 4);
+  const fechaBonita = (f) => f.slice(8, 10) + "/" + f.slice(5, 7) + "/" + f.slice(0, 4);
+  const leyendaCoste = costeUltima
+    ? "con costes " + anioUltima + " (última tarifa, desde " + fechaBonita(ultimaFecha) + ")"
+    : "con costes " + finDeMes.slice(0, 4) + " (tarifa del mes, a " + fechaBonita(finDeMes) + ")";
+
   const valor = (fecha, cual, k) => {
     const d = (zuaza || {})[fecha] || {};
     const v = (d[cual] || {})[k];
@@ -5730,7 +5857,7 @@ function pintaResumenZuaza(){
 
   /* los totales del mes por pan, y del mes entero */
   const totMes = {};
-  let granE = 0, granD = 0;
+  let granE = 0, granD = 0, granCoste = 0;
   PANES_ZUAZA.forEach(([k]) => {
     let e = 0, d = 0;
     for(let d0 = 1; d0 <= dias; d0++){
@@ -5739,9 +5866,15 @@ function pintaResumenZuaza(){
       if(a !== null) e += a;
       if(b !== null) d += b;
     }
-    totMes[k] = { e: e, d: d };
+    const costePan = costeDe(k);
+    /* el importe de cada pan se redondea a céntimos antes de sumar, como en
+       el ejemplo de la dueña (71 × 3,06 = 217,26 …) */
+    const importePan = Math.round((e - d) * costePan * 100) / 100;
+    totMes[k] = { e: e, d: d, coste: costePan, importe: importePan };
     granE += e; granD += d;
+    granCoste += importePan;
   });
+  granCoste = Math.round(granCoste * 100) / 100;
 
   const n = (x) => (x === null || x === undefined) ? "" : String(x);
 
@@ -5749,14 +5882,21 @@ function pintaResumenZuaza(){
     `<button class="btn-add-2" type="button" onclick="moverMesZuaza(-1)">◀ mes</button>` +
     `<button class="btn-add-2" type="button" onclick="zuazaMes='${String(DIA).slice(0,7)}'; pinta()">este mes</button>` +
     `<button class="btn-add-2" type="button" onclick="moverMesZuaza(1)">mes ▶</button>` +
+    (hayTarifaMasNueva
+      ? `<button class="btn-add-2${costeUltima ? " activo" : ""}" id="zua-coste-ultima" type="button" ` +
+        `aria-pressed="${costeUltima ? "true" : "false"}" ` +
+        `onclick="zuazaCosteUltima=${costeUltima ? "false" : "true"}; pinta()">` +
+        (costeUltima ? "◀ Ver con costes del mes" : "Ver con costes " + anioUltima) + `</button>`
+      : "") +
     `<button class="btn-add-2" type="button" onclick="zuazaResumenMes=false; pinta()">◀ Volver al día</button>` +
     `</div>` +
     `<h2 class="bloque">Zuaza · ${bonitoMes}` +
-    `<small>por semanas · de lunes a domingo</small></h2>`;
+    `<small>por semanas · de lunes a domingo · ${leyendaCoste}</small></h2>`;
 
   semanas.forEach((sem, si) => {
     const dentro = sem.fechas.filter(x => x.dentro);
     const desde = dentro[0], hasta = dentro[dentro.length - 1];
+    let costeSem = 0;
     html += `<h2 class="bloque">Semana ${si + 1}` +
       `<small>del ${desde.dia} al ${hasta.dia} de ${nombreMes}</small></h2>` +
       `<div class="res-pan-caja"><table class="res-pan res-zua">` +
@@ -5774,27 +5914,41 @@ function pintaResumenZuaza(){
         if(cual === "devolucion" && v !== null) dSem += v;
         return `<td>${n(v)}</td>`;
       }).join("");
-      html += `<tr><th class="res-pan-prod" rowspan="2">${corto}</th>` +
+      html += `<tr><th class="res-pan-prod" rowspan="2">${corto}` +
+        `<small class="res-pan-coste">coste ${euros(costeDe(k))}</small></th>` +
         `<td class="res-pan-et">E</td>` + fila("entrada") +
         `<td class="res-pan-tot">${eSem || ""}</td></tr>` +
         `<tr><td class="res-pan-et">D</td>` + fila("devolucion") +
         `<td class="res-pan-tot">${dSem || ""}</td></tr>`;
+      /* Total Coste de la semana: (entradas − devoluciones) × coste, por pan */
+      costeSem += Math.round((eSem - dSem) * costeDe(k) * 100) / 100;
     });
-    html += `</table></div>`;
+    costeSem = Math.round(costeSem * 100) / 100;
+    html += `<tr class="res-pan-costefila"><th class="res-pan-prod" colspan="2">Total Coste</th>` +
+      `<td colspan="7"></td>` +
+      `<td class="res-pan-tot">${euros(costeSem)}</td></tr>` +
+      `</table></div>` +
+      `<div class="res-pan-coste-nota">Total coste semana ${si + 1}: ${euros(costeSem)}` +
+      ` · <span style="font-weight:600">${leyendaCoste}</span></div>`;
   });
 
   /* el total del mes, con la entrada y la devolución por separado */
   html += `<h2 class="bloque">Total del mes` +
-    `<small>entrada y devolución, por separado</small></h2>` +
+    `<small>entrada y devolución, por separado · ${leyendaCoste}</small></h2>` +
     `<div class="res-cuatro">` +
     `<div class="res-cuatro-fila res-cuatro-cab"><span>Pan</span>` +
-    `<span>Entrada</span><span>Devolución</span><span></span></div>`;
+    `<span>Entrada</span><span>Devolución</span><span>Coste</span></div>`;
   PANES_ZUAZA.forEach(([k, nombre]) => {
-    html += `<div class="res-cuatro-fila"><span>${nombre}</span>` +
-      `<span>${totMes[k].e || ""}</span><span>${totMes[k].d || ""}</span><span></span></div>`;
+    html += `<div class="res-cuatro-fila"><span>${nombre} ` +
+      `<small style="color:#7A837D">· coste ${euros(totMes[k].coste)}</small></span>` +
+      `<span>${totMes[k].e || ""}</span><span>${totMes[k].d || ""}</span>` +
+      `<span>${totMes[k].importe ? euros(totMes[k].importe) : ""}</span></div>`;
   });
   html += `<div class="res-cuatro-fila res-cuatro-total"><span>Total</span>` +
-    `<span>${granE || ""}</span><span>${granD || ""}</span><span></span></div></div>`;
+    `<span>${granE || ""}</span><span>${granD || ""}</span>` +
+    `<span>${euros(granCoste)}</span></div></div>` +
+    `<div class="res-pan-texto"><b>Total coste del mes: ${euros(granCoste)}</b>` +
+    `<br><small>${leyendaCoste} · Σ (entradas − devoluciones) × coste de compra de cada pan</small></div>`;
   return html;
 }
 
@@ -5842,7 +5996,7 @@ function pintaZuaza(){
 
   let html = botonesPan() + `<h2 class="bloque">Zuaza<small>${bonito(f)}</small></h2>` +
     `<div class="nueva-nota fila-tarea">` +
-    `<button class="btn-add-2" type="button" onclick="zuazaResumenMes=true; zuazaMes='${String(f).slice(0,7)}'; pinta()">` +
+    `<button class="btn-add-2" type="button" onclick="zuazaResumenMes=true; zuazaCosteUltima=false; zuazaMes='${String(f).slice(0,7)}'; pinta()">` +
     `📊 Resumen del mes</button>` +
     `<button class="btn-add-2" type="button" onclick="abrirCotejoZuaza('${String(f)}')">` +
     `🧾 Cotejar con la factura</button></div>`;
@@ -5929,11 +6083,11 @@ async function guardarZuaza(){
    primero la entrada, después la devolución.
    Las casillas llevan nombre propio (tahE / tahD) para no confundirse. */
 const PANES_TAHONA_DOS = [
-  ["txapata", "Txapata", "1,85"],
-  ["txapatita", "Txapatita", "1,10"],
-  ["barra", "Barra de Pan", "1,50"],
-  ["cuarto", "Cuarto de Pan", "1,20"],
-  ["txoripan", "Txoripan Tahona", "1,80"]
+  ["txapata", "Txapata"],
+  ["txapatita", "Txapatita"],
+  ["barra", "Barra de Pan"],
+  ["cuarto", "Cuarto de Pan"],
+  ["txoripan", "Txoripan Tahona"]
 ];
 
 /* PanMalato se hace en la tienda: sus productos no van a proveedor. */
@@ -5947,11 +6101,11 @@ const PANES_PANMALATO = [
   ["hogaza_sartaceno", "Hogaza Trigo Sartaceno"]
 ];
 
-/* LOS PRECIOS DE COMPRA DE LA TAHONA, sin IVA (D-369).
-   Todos los artículos llevan IVA del 4 % y recargo de equivalencia del 0,5 %. */
-const PRECIOS_TAHONA = {
-  txapata: 1.12, txapatita: 0.74, barra: 0.98, cuarto: 0.74, txoripan: 0.98
-};
+/* LOS PRECIOS DE COMPRA DE LA TAHONA (sin IVA) ya NO están escritos aquí:
+   salen de docs/precios/tarifas-pan-tahona.json (D-428), igual que los de
+   Zuaza. PRECIOS_TAHONA se construye al cargar y en cada pinta() con la
+   tarifa vigente (DIA). Todos los artículos llevan IVA del 4 % y recargo de
+   equivalencia del 0,5 %: se suman en la estimación de la factura. */
 const IVA_TAHONA = 0.04;
 const RE_TAHONA = 0.005;
 
@@ -6265,7 +6419,9 @@ function bloqueFacturaTahona(mes){
       if(Number.isFinite(Number(v))) dev += Number(v);
     }
     const ud = ent - dev;
-    const precio = PRECIOS_TAHONA[k] || 0;
+    /* D-428: la tarifa del MES que se muestra (vigente el último día del mes),
+       no la de hoy: un resumen de 2026 se estima con los precios de 2026. */
+    const precio = precioPanTahona(k, ultimoDiaMes(mes), "compra");
     const importe = ud * precio;
     if(ud) hayDatos = true;
     base += importe;
@@ -6278,7 +6434,7 @@ function bloqueFacturaTahona(mes){
   const re = base * RE_TAHONA;
   const total = base + iva + re;
   let html = `<h2 class="bloque">Estimación de la factura` +
-    `<small>precios de compra · IVA 4 % y recargo 0,5 %</small></h2>` +
+    `<small>precios de compra · IVA 4 % y recargo 0,5 % · tarifa a ${ultimoDiaMes(mes)}</small></h2>` +
     `<div class="res-cuatro">` +
     `<div class="res-cuatro-fila res-cuatro-cab"><span>Pan</span>` +
     `<span>Unidades</span><span>Precio</span><span>Importe</span></div>` +
@@ -6380,9 +6536,9 @@ function pintaTahona(){
           <th style="padding:6px 4px">Devolución</th>
         </tr>`;
 
-  PANES_TAHONA_DOS.forEach(([k, n, precio])=>{
+  PANES_TAHONA_DOS.forEach(([k, n])=>{
     html += `<tr>
-        <td style="padding:6px 4px">${n} <small style="color:#8a938f">${precio} €</small></td>
+        <td style="padding:6px 4px">${n} <small style="color:#8a938f">${precioConComa(precioPanTahona(k, undefined, "venta"))} €</small></td>
         <td style="padding:6px 4px;text-align:center">
           <input type="number" min="0" inputmode="decimal" id="tahE-${k}"
                  value="${v(ent[k])}" style="width:78px;text-align:center"></td>
@@ -8994,6 +9150,7 @@ function pintaExtra(){
 function pinta(){
   /* D-425: si ha cambiado el día (o alguien lo ha forzado), la tarifa al día */
   actualizarPreciosPanZuaza();
+  actualizarPreciosPanTahona();
   pintaPantalla();
   aplicarIrACampo();
 }
@@ -9574,11 +9731,32 @@ function retNumero(v){
   const n = Number(s);
   return (Number.isFinite(n) && n > 0) ? n : null;
 }
+/* D-427: coste unitario. Acepta 0 (a diferencia de la cantidad); vacío o
+   texto no numérico → null. Se redondea a 2 decimales, como el servidor. */
+function retCosteNumero(v){
+  const s = String(v == null ? "" : v).trim().replace(",", ".");
+  if(!/^\d+(\.\d+)?$/.test(s)) return null;
+  const n = Number(s);
+  return (Number.isFinite(n) && n >= 0) ? Math.round(n * 100) / 100 : null;
+}
+/* el coste unitario como se escribe en el formulario: «2» · «1,5» · «1,56» */
+function retCosteTxt(n){
+  return (n === null || n === undefined || n === "") ? "" : retCantTxt(n);
+}
+/* D-427: Total Coste de un retirado = cantidad × coste unitario. Devuelve
+   null si el registro no lleva coste unitario (entonces no se enseña). */
+function retCosteTotal(r){
+  if(!r || r.costeUnitario === null || r.costeUnitario === undefined || r.costeUnitario === "") return null;
+  const c = Number(r.costeUnitario);
+  if(!Number.isFinite(c) || c < 0) return null;
+  return Math.round((Number(r.cantidad) || 0) * c * 100) / 100;
+}
 
 /* ------------------------------------------------ el formulario (estado) */
 function retLimpiarCampos(){
   retEditando = "";
   retProducto = ""; retCi = ""; retCantidad = "";
+  retProveedor = ""; retCoste = "";
   retMotivo = "caducado"; retDestino = ""; retObs = "";
   retFoto = ""; retFotoOriginal = ""; retFotoQuitar = false;
   retAviso = ""; retGuardando = false;
@@ -9596,6 +9774,8 @@ function retCampo(campo, valor){
   else if(campo === "cantidad") retCantidad = valor;
   else if(campo === "motivo") retMotivo = valor;
   else if(campo === "obs") retObs = valor;
+  else if(campo === "proveedor") retProveedor = valor;
+  else if(campo === "coste") retCoste = valor;
   retAviso = "";
   /* que el aviso de error desaparezca en cuanto se empieza a corregir */
   const a = document.getElementById("ret-aviso");
@@ -9690,6 +9870,8 @@ function retEditar(id){
   retProducto = r.producto || "";
   retCi = r.ci || "";
   retCantidad = retCantTxt(r.cantidad);
+  retProveedor = r.proveedor || "";
+  retCoste = retCosteTxt(r.costeUnitario);
   retMotivo = RET_MOTIVOS.some(m => m[0] === r.motivo) ? r.motivo : "otro";
   retDestino = RET_DESTINOS.some(d => d[0] === r.destino) ? r.destino : "";
   retObs = r.obs || "";
@@ -9837,6 +10019,9 @@ function retFila(r){
   const idAttr = escapaTexto(r.id);
   const motivoCl = RET_MOTIVO_CLASE[r.motivo] || "otro";
   const foto = retFotoBuena(r.foto);
+  const cu = (r.costeUnitario === null || r.costeUnitario === undefined || r.costeUnitario === "")
+    ? null : Number(r.costeUnitario);
+  const totalCoste = retCosteTotal(r);
   const quien = nombreDe(r.quien) || escapaTexto(r.quien || "");
   const editado = r.qEdit
     ? ` · editado por ${escapaTexto(nombreDe(r.qEdit) || r.qEdit)}` +
@@ -9869,6 +10054,12 @@ function retFila(r){
       `<span class="ret-chip ${motivoCl}">${escapaTexto(retMotivoTxt(r.motivo))}</span>` +
       `<span class="ret-chip dest">→ ${escapaTexto(retDestinoTxt(r.destino))}</span></div>` +
     (r.obs ? `<div class="ret-obs">${escapaTexto(r.obs)}</div>` : "") +
+    (r.proveedor ? `<div class="ret-prov">Proveedor: <b>${escapaTexto(r.proveedor)}</b></div>` : "") +
+    (totalCoste === null ? "" :
+      `<div class="ret-coste">` +
+        `<span>Coste unitario: <b>${euros(cu)}</b></span> ` +
+        `<span class="ret-total-coste">Total Coste: <b>${euros(totalCoste)}</b></span>` +
+      `</div>`) +
     `<div class="ret-meta">${escapaTexto(r.hora || "")} · ${quien}${editado}</div>` +
     fotoHtml + acciones +
     `</article>`;
@@ -9926,6 +10117,21 @@ function retFormHtml(){
     `<div class="ret-campo"><label for="ret-obs">Observaciones</label>` +
       `<textarea id="ret-obs" rows="2" maxlength="500" placeholder="Lo que haga falta saber" ` +
         `oninput="retCampo('obs', this.value)">${escapaTexto(retObs)}</textarea></div>` +
+    /* D-427: proveedor y coste unitario, debajo de las observaciones y antes
+       de la foto. Son opcionales: lo normal es que los complete la Jefa o
+       coordinación con «Editar»; tienda puede apuntar sin ellos. */
+    `<div class="ret-dos">` +
+      `<div class="ret-campo"><label for="ret-proveedor">Proveedor</label>` +
+        `<input type="text" id="ret-proveedor" maxlength="60" autocomplete="off" ` +
+          `placeholder="Opcional · ej.: Zuaza" value="${escapaTexto(retProveedor)}" ` +
+          `oninput="retCampo('proveedor', this.value)"></div>` +
+      `<div class="ret-campo"><label for="ret-coste">Coste unitario (€)</label>` +
+        `<input type="text" id="ret-coste" inputmode="decimal" autocomplete="off" ` +
+          `placeholder="Opcional · ej.: 1,50" value="${escapaTexto(retCoste)}" ` +
+          `oninput="retCampo('coste', this.value)"></div>` +
+    `</div>` +
+    `<p class="ret-nota">Proveedor y coste unitario son <b>opcionales</b>: ` +
+      `lo normal es que los complete la Jefa o coordinación con «Editar».</p>` +
     `<div class="ret-campo"><label>Foto (opcional)</label>` +
       `<div class="ret-foto-campo">${fotoCampo}</div></div>` +
     aviso +
@@ -9946,6 +10152,8 @@ async function retGuardar(){
   const producto = String(retProducto || "").trim();
   const ci = String(retCi || "").trim();
   const obs = String(retObs || "").trim();
+  const proveedor = String(retProveedor || "").trim();
+  const costeTxt = String(retCoste || "").trim();
   const cantidad = retNumero(retCantidad);
   const avisa = (msg) => {
     retAviso = msg;
@@ -9959,9 +10167,15 @@ async function retGuardar(){
   if(!RET_MOTIVOS.some(m => m[0] === retMotivo)) return avisa("Elige un motivo de la lista.");
   if(!RET_DESTINOS.some(d => d[0] === retDestino)) return avisa("Elige dónde se deja: Cámara, Fregadera o Basura.");
   if(editando && !retiradosGestion()) return avisa("Solo la Jefa y las coordinadoras pueden editar retirados.");
+  /* D-427: el coste unitario es opcional; si se escribe, número >= 0 */
+  let coste = null;
+  if(costeTxt){
+    coste = retCosteNumero(costeTxt);
+    if(coste === null) return avisa("El coste unitario tiene que ser un número mayor o igual que 0 (con coma o con punto).");
+  }
 
   const cuerpo = { quien: quien.id, producto, ci, cantidad, motivo: retMotivo,
-                   destino: retDestino, obs };
+                   destino: retDestino, obs, proveedor, costeUnitario: coste };
   if(editando){
     cuerpo.id = retEditando;
     /* foto: null la quita; si no viene, el servidor conserva la que hubiera */
@@ -10011,6 +10225,7 @@ function pintaRetirados(){
   const lista = retiradosVisibles();
   const cuantos = lista.length;
   const unidades = lista.reduce((s, r) => s + (Number(r.cantidad) || 0), 0);
+  const costeVisible = Math.round(lista.reduce((s, r) => s + (retCosteTotal(r) || 0), 0) * 100) / 100;
   const pestana = (retPestana === "listado") ? "listado" : "alta";
 
   let html = `<div class="ret-tabs" role="tablist" aria-label="Retirados/Caducados">` +
@@ -10042,7 +10257,7 @@ function pintaRetirados(){
     if(gestion){
       html += `<div class="ret-totales" id="ret-totales">Total: <b>${cuantos}</b> ` +
         `${cuantos === 1 ? "apunte" : "apuntes"} · <b>${retCantTxt(unidades)}</b> ` +
-        `${unidades === 1 ? "unidad" : "unidades"}</div>`;
+        `${unidades === 1 ? "unidad" : "unidades"} · <b>${euros(costeVisible)}</b></div>`;
     }
     html += `<p class="ret-nota">` +
       (gestion

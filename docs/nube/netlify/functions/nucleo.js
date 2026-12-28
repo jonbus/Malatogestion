@@ -240,6 +240,11 @@ function normalizaNotas(x) {
        motivo:   'caducado'           ('caducado' | 'roto' | 'proveedor' | 'otro')
        destino:  'camara'             ('camara' | 'fregadera' | 'basura'; es un CÓDIGO)
        obs:      '...'                (observaciones, texto, hasta 500; puede ir vacío)
+       proveedor: 'Zuaza'             (texto, hasta 60; opcional; puede ir vacío)
+       costeUnitario: 1.5             (número >= 0, 2 decimales; OPCIONAL: si no
+                                       viene, el registro no lleva coste. Lo
+                                       normal es que lo rellene la Jefa o
+                                       coordinación al editar; D-427)
        quien:    'op1'                (id del trabajador que lo APUNTÓ; no cambia al editar)
        fecha:    '2026-12-28'         (día de la tienda al apuntar, automático)
        hora:     '21:30'              (hora de la tienda al apuntar, automática)
@@ -271,6 +276,7 @@ const RETIRADOS_MAX = 500;
 const RETIRADO_PRODUCTO_MAX = 120;
 const RETIRADO_CI_MAX = 40;
 const RETIRADO_OBS_MAX = 500;
+const RETIRADO_PROVEEDOR_MAX = 60;
 /* Una foto se acepta si la imagen YA DECODIFICADA ocupa 1,5 MB o menos; en
    el dataURL en base64 eso son ~2 MB de texto. Por encima se rechaza (413). */
 const RETIRADO_FOTO_MAX_BYTES = Math.floor(1.5 * 1024 * 1024);
@@ -289,6 +295,21 @@ function numeroRetirado(x) {
   if (!Number.isFinite(n) || n <= 0) return null;
   const r = Math.round(n * 100) / 100;
   return r > 0 ? r : null;
+}
+
+/* El coste unitario (D-427): número >= 0 (cero vale), con dos decimales como
+   mucho. Devuelve { valor } si es válido, { vacio: true } si no viene o viene
+   vacío (null, '', espacios) y { error: true } si no es un número o es
+   negativo. Se usa en el alta, en la edición y al normalizar. */
+function costeRetirado(x) {
+  if (x === undefined || x === null) return { vacio: true };
+  if (typeof x === 'string' && !x.trim()) return { vacio: true };
+  if (typeof x !== 'number' && typeof x !== 'string') return { error: true };
+  const s = String(x).trim().replace(',', '.');
+  if (!/^\d+(\.\d+)?$/.test(s)) return { error: true };
+  const n = Number(s);
+  if (!Number.isFinite(n) || n < 0) return { error: true };
+  return { valor: Math.round(n * 100) / 100 };
 }
 
 /* La foto que llega en el cuerpo: dataURL JPEG o PNG en base64. Devuelve
@@ -353,6 +374,21 @@ function camposRetirado(c, parcial) {
     campos.obs = String(c.obs === undefined || c.obs === null ? '' : c.obs)
       .trim().slice(0, RETIRADO_OBS_MAX);
   }
+  /* D-427: proveedor (texto opcional) y coste unitario (número >= 0 opcional).
+     El proveedor se guarda siempre como texto ('' si no viene). El coste
+     unitario: null = sin coste (en el alta se omite y en la edición se borra);
+     si no viene en una edición parcial, se conserva el que hubiera. */
+  if (!parcial || c.proveedor !== undefined) {
+    campos.proveedor = String(c.proveedor === undefined || c.proveedor === null ? '' : c.proveedor)
+      .trim().slice(0, RETIRADO_PROVEEDOR_MAX);
+  }
+  if (!parcial || Object.prototype.hasOwnProperty.call(c, 'costeUnitario')) {
+    const coste = costeRetirado(c.costeUnitario);
+    if (coste.error) {
+      return { error: 'el coste unitario tiene que ser un número mayor o igual que 0' };
+    }
+    campos.costeUnitario = coste.vacio ? null : coste.valor;
+  }
   return { campos: campos };
 }
 
@@ -376,6 +412,7 @@ function normalizaRetirados(x) {
       motivo: String(r.motivo || '').trim().slice(0, 20),
       destino: String(r.destino || '').trim().slice(0, 20),
       obs: String(r.obs || '').trim().slice(0, RETIRADO_OBS_MAX),
+      proveedor: String(r.proveedor || '').trim().slice(0, RETIRADO_PROVEEDOR_MAX),
       quien: String(r.quien || '').trim().slice(0, 20),
       fecha: String(r.fecha || '').slice(0, 10),
       hora: String(r.hora || '').slice(0, 5),
@@ -385,6 +422,8 @@ function normalizaRetirados(x) {
          Al archivar se quita la foto, así que un archivado no la trae. */
       archivado: r.archivado === true
     };
+    const coste = costeRetirado(r.costeUnitario);
+    if (!coste.error && coste.valor !== undefined) limpio.costeUnitario = coste.valor;
     if (typeof r.foto === 'string' && r.foto) limpio.foto = r.foto;
     for (const k of ['qEdit', 'hEdit', 'fEdit', 'editadoEl',
                      'qArchivo', 'hArchivo', 'fArchivo', 'archivadoEl']) {
@@ -862,12 +901,16 @@ function crearManejador(opciones) {
         motivo: campos.campos.motivo,
         destino: campos.campos.destino,
         obs: campos.campos.obs,
+        proveedor: campos.campos.proveedor,
         quien: marca,
         fecha: dia,
         hora: hora,
         creadoEl: new Date().toISOString(),
         archivado: false
       };
+      if (campos.campos.costeUnitario !== null && campos.campos.costeUnitario !== undefined) {
+        retirado.costeUnitario = campos.campos.costeUnitario;
+      }
       if (foto) retirado.foto = foto;
       /* el más nuevo, al final */
       estado.retirados = normalizaRetirados(estado.retirados).concat([retirado]);
@@ -919,6 +962,11 @@ function crearManejador(opciones) {
       const retirado = lista.find(x => x.id === id);
       if (!retirado) return { status: 404, body: { ok: false, error: 'no existe ese retirado' } };
       Object.assign(retirado, cambios);
+      /* costeUnitario: null / '' en la edición = quitar el coste unitario */
+      if (Object.prototype.hasOwnProperty.call(cambios, 'costeUnitario') &&
+          (cambios.costeUnitario === null || cambios.costeUnitario === undefined)) {
+        delete retirado.costeUnitario;
+      }
       if (quitarFoto) delete retirado.foto;
       if (foto) retirado.foto = foto;
       retirado.qEdit = marca;
@@ -1927,4 +1975,5 @@ function crearManejador(opciones) {
 
 module.exports = { crearManejador, estadoVacio, podar, hoyISO, horaLocal,
                    MOTIVOS_RETIRADO, DESTINOS_RETIRADO,
-                   RETIRADO_FOTO_MAX_BYTES, RETIRADO_ESTADO_MAX };
+                   RETIRADO_FOTO_MAX_BYTES, RETIRADO_ESTADO_MAX,
+                   RETIRADO_PROVEEDOR_MAX };

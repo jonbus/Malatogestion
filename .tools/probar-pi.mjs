@@ -1423,7 +1423,24 @@ try {
       r.formVisible = !!document.getElementById('ret-form') && !!document.getElementById('ret-producto') &&
         !!document.getElementById('ret-ci') && !!document.getElementById('ret-cantidad') &&
         !!document.getElementById('ret-motivo') && !!document.getElementById('ret-obs') &&
+        !!document.getElementById('ret-proveedor') && !!document.getElementById('ret-coste') &&
         !!document.getElementById('ret-foto');
+      /* D-427: Proveedor y Coste unitario, debajo de Observaciones y antes de la foto */
+      r.camposNuevos = (() => {
+        const obs = document.getElementById('ret-obs'), prov = document.getElementById('ret-proveedor'),
+              coste = document.getElementById('ret-coste'), foto = document.getElementById('ret-foto');
+        if(!obs || !prov || !coste || !foto) return null;
+        const desp = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+        return {
+          proveedor: prov.tagName === 'INPUT' && prov.getAttribute('type') === 'text' &&
+            prov.getAttribute('maxlength') === '60',
+          coste: coste.tagName === 'INPUT' && (coste.getAttribute('inputmode') || '') === 'decimal',
+          debajoDeObs: desp(obs, prov) && desp(obs, coste),
+          encimaDeFoto: desp(prov, foto) && desp(coste, foto),
+          etiquetas: /Proveedor/.test((prov.closest('.ret-campo') || {}).textContent || '') &&
+            /Coste unitario/.test((coste.closest('.ret-campo') || {}).textContent || '')
+        };
+      })();
       r.fotoInput = (() => {
         const i = document.getElementById('ret-foto');
         return i ? { accept: i.getAttribute('accept') || '', capture: i.getAttribute('capture') || '',
@@ -1448,7 +1465,8 @@ try {
       const producto = 'PRUEBA retirado ' + Date.now() + '-' + Math.floor(Math.random() * 1000);
       r.productoPrueba = producto;
       r.relleno = poner('ret-producto', producto) && poner('ret-ci', 'PRUEBA-CI-01933') &&
-        poner('ret-cantidad', '2,5') && poner('ret-obs', 'Prueba automática: se borra al terminar');
+        poner('ret-cantidad', '2,5') && poner('ret-obs', 'Prueba automática: se borra al terminar') &&
+        poner('ret-proveedor', 'Zuaza') && poner('ret-coste', '1,50');
       const selMotivo = document.getElementById('ret-motivo');
       if(selMotivo){ selMotivo.value = 'roto'; selMotivo.dispatchEvent(new Event('change', {bubbles:true})); }
       const bDest = document.querySelector('#ret-form [data-dest="fregadera"]');
@@ -1460,7 +1478,9 @@ try {
         ci: (document.getElementById('ret-ci') || {}).value || '',
         cantidad: (document.getElementById('ret-cantidad') || {}).value || '',
         motivo: (document.getElementById('ret-motivo') || {}).value || '',
-        obs: (document.getElementById('ret-obs') || {}).value || ''
+        obs: (document.getElementById('ret-obs') || {}).value || '',
+        proveedor: (document.getElementById('ret-proveedor') || {}).value || '',
+        coste: (document.getElementById('ret-coste') || {}).value || ''
       };
       /* la foto: se inyecta una imagen pequeña en el input de fichero, como si
          se hubiera hecho con la cámara. La app la comprime con canvas a JPEG. */
@@ -1506,6 +1526,7 @@ try {
       r.creado = !!nuevo;
       r.servidor = nuevo ? { id: nuevo.id, producto: nuevo.producto, ci: nuevo.ci,
         cantidad: nuevo.cantidad, motivo: nuevo.motivo, destino: nuevo.destino, obs: nuevo.obs,
+        proveedor: nuevo.proveedor, costeUnitario: nuevo.costeUnitario,
         quien: nuevo.quien, fecha: nuevo.fecha, hora: nuevo.hora, archivado: nuevo.archivado,
         fotoTipo: typeof nuevo.foto === 'string' ? nuevo.foto.slice(0, 23) : null,
         fotoLen: typeof nuevo.foto === 'string' ? nuevo.foto.length : 0 } : null;
@@ -1528,6 +1549,8 @@ try {
         chipDestino: (() => { const f = filaMia(); const c = f ? f.querySelector('.ret-chip.dest') : null; return c ? (c.textContent || '').trim() : ''; })(),
         meta: (() => { const f = filaMia(); const m = f ? f.querySelector('.ret-meta') : null; return m ? (m.textContent || '').trim() : ''; })(),
         cantidad: (() => { const f = filaMia(); const c = f ? f.querySelector('.ret-cant') : null; return c ? (c.textContent || '').trim() : ''; })(),
+        proveedor: (() => { const f = filaMia(); const p = f ? f.querySelector('.ret-prov') : null; return p ? (p.textContent || '').replace(/\\s+/g, ' ').trim() : ''; })(),
+        coste: (() => { const f = filaMia(); const c = f ? f.querySelector('.ret-coste') : null; return c ? (c.textContent || '').replace(/\\s+/g, ' ').trim() : ''; })(),
         fotoMini: !!document.querySelector('#cuerpo .ret-reg[data-id="' + idP + '"] .ret-foto-thumb'),
         fotoSrc: (() => { const im = document.querySelector('#cuerpo .ret-reg[data-id="' + idP + '"] .ret-foto-thumb'); return im ? String(im.getAttribute('src') || '').slice(0, 23) : ''; })(),
         botonTabs: !!document.getElementById('ret-tab-listado')
@@ -1550,7 +1573,9 @@ try {
       await espera(350);
       r.formVacioTrasGuardar = !((document.getElementById('ret-producto') || {}).value || '') &&
         !((document.getElementById('ret-ci') || {}).value || '') &&
-        !((document.getElementById('ret-cantidad') || {}).value || '');
+        !((document.getElementById('ret-cantidad') || {}).value || '') &&
+        !((document.getElementById('ret-proveedor') || {}).value || '') &&
+        !((document.getElementById('ret-coste') || {}).value || '');
       const bList2 = document.getElementById('ret-tab-listado');
       if(bList2) bList2.click();
       await espera(350);
@@ -1583,9 +1608,12 @@ try {
           (!retFiltroMotivo || x.motivo === retFiltroMotivo) &&
           (!retFiltroDestino || x.destino === retFiltroDestino));
         const uds = Math.round(rs.reduce((s, x) => s + (Number(x.cantidad) || 0), 0) * 100) / 100;
-        return { n: rs.length, uds: uds };
+        const coste = Math.round(rs.reduce((s, x) => s + (x.costeUnitario === undefined ? 0 :
+          Math.round((Number(x.cantidad) || 0) * (Number(x.costeUnitario) || 0) * 100) / 100), 0) * 100) / 100;
+        return { n: rs.length, uds: uds, coste: coste };
       };
       const fmt = n => String(Math.round(Number(n) * 100) / 100).replace('.', ',');
+      const fmt2 = n => (Math.round(Number(n) * 100) / 100).toFixed(2).replace('.', ',') + ' €';
       const textoTotal = () => {
         const t = (document.getElementById('ret-totales') || {}).textContent || '';
         return t.replace(/\\s+/g, ' ').trim();
@@ -1593,7 +1621,7 @@ try {
       const totalesOk = () => {
         const e = esperados();
         return textoTotal() === ('Total: ' + e.n + (e.n === 1 ? ' apunte' : ' apuntes') + ' · ' +
-          fmt(e.uds) + (e.uds === 1 ? ' unidad' : ' unidades'));
+          fmt(e.uds) + (e.uds === 1 ? ' unidad' : ' unidades') + ' · ' + fmt2(e.coste));
       };
       r.totales = { texto: textoTotal(), ok: totalesOk(), esperado: esperados() };
 
@@ -1641,6 +1669,8 @@ try {
           enFormulario: !!document.getElementById('ret-form') &&
             (document.getElementById('ret-producto') || {}).value === producto,
           cantidadCargada: (document.getElementById('ret-cantidad') || {}).value || '',
+          proveedorCargado: (document.getElementById('ret-proveedor') || {}).value || '',
+          costeCargado: (document.getElementById('ret-coste') || {}).value || '',
           motivoCargado: (document.getElementById('ret-motivo') || {}).value || '',
           destinoCargado: (() => { const d = document.querySelector('#ret-form .ret-dest.on'); return d ? (d.getAttribute('data-dest') || '') : ''; })(),
           fotoCargada: !!document.getElementById('ret-foto-prev'),
@@ -1652,6 +1682,10 @@ try {
         if(inpCant){ inpCant.value = '3'; inpCant.dispatchEvent(new Event('input', {bubbles:true})); }
         const inpObs = document.getElementById('ret-obs');
         if(inpObs){ inpObs.value = 'Prueba automática: editado'; inpObs.dispatchEvent(new Event('input', {bubbles:true})); }
+        const inpProv = document.getElementById('ret-proveedor');
+        if(inpProv){ inpProv.value = 'Digasa'; inpProv.dispatchEvent(new Event('input', {bubbles:true})); }
+        const inpCoste = document.getElementById('ret-coste');
+        if(inpCoste){ inpCoste.value = '2,25'; inpCoste.dispatchEvent(new Event('input', {bubbles:true})); }
         const bGuardar = document.getElementById('ret-guardar');
         if(bGuardar) bGuardar.click();
         const editado = await esperarA(() => (retirados || []).find(x => x.id === idP && Number(x.cantidad) === 3), 8000);
@@ -1659,13 +1693,19 @@ try {
         ed.guardado = !!editado;
         ed.cantidad = editado ? editado.cantidad : null;
         ed.obs = editado ? editado.obs : '';
+        ed.proveedor = editado ? editado.proveedor : '';
+        ed.costeUnitario = editado ? editado.costeUnitario : null;
         ed.quienSigueSiendo = editado ? editado.quien : '';
         ed.qEdit = editado ? editado.qEdit : '';
         ed.fotoSigue = !!(editado && editado.foto);
         ed.volvioAlListado = !document.getElementById('ret-form') &&
           !!document.getElementById('ret-tab-listado') && /activo/.test(document.getElementById('ret-tab-listado').className);
         ed.filaCantidad = (() => { const ff = filaMia(); const c = ff ? ff.querySelector('.ret-cant') : null; return c ? (c.textContent || '').trim() : ''; })();
+        ed.proveedorFila = (() => { const ff = filaMia(); const p = ff ? ff.querySelector('.ret-prov') : null; return p ? (p.textContent || '').replace(/\\s+/g, ' ').trim() : ''; })();
+        ed.costeFila = (() => { const ff = filaMia(); const c = ff ? ff.querySelector('.ret-coste') : null; return c ? (c.textContent || '').replace(/\\s+/g, ' ').trim() : ''; })();
         ed.metaEditado = (() => { const ff = filaMia(); const m = ff ? ff.querySelector('.ret-meta') : null; return m ? (m.textContent || '').trim() : ''; })();
+        ed.totales = textoTotal();
+        ed.totalesOk = totalesOk();
         r.edicion = ed;
       }
 
@@ -1777,6 +1817,56 @@ try {
       versionSubio: despues.version !== retAntes.version
     };
   }catch(e){ salida.retiradosDespues = { error: String(e && e.message || e) }; }
+
+  /* 6c · El resumen del mes de Zuaza con COSTE (D-426). Semana real del
+     21 al 27 de diciembre de 2026 (la que validó la dueña). Los datos se
+     inyectan en memoria: NO se guarda nada en el servidor. */
+  try{
+    salida.resumenCoste = await evaluar(`(async () => {
+      const r = {};
+      const espera = ms => new Promise(ok => setTimeout(ok, ms));
+      try{
+        document.getElementById('login').hidden = true;
+        document.getElementById('app').hidden = false;
+        await cargar();
+        quien = {puesto:'coordinacion', numero:1, id:'co1'}; prestado = '';
+        const zuazaAntes = zuaza;
+        const diaAntes = DIA;
+        zuaza = {
+          '2026-12-21': {
+            entrada: { casero: 80, barra_casera: 18, molde: 4, integral: 2,
+                       cereales: 3, maiz: 6, pasas_nueces: 23, txoripan: 25 },
+            devolucion: { casero: 9 }
+          }
+        };
+        DIA = '2026-12-28';
+        tab = 'panes'; panVista = 'zuaza'; zuaCotejo = false;
+        zuazaResumenMes = true; zuazaMes = '2026-12'; zuazaCosteUltima = false;
+        pinta(); await espera(200);
+        const txt = () => ((document.getElementById('cuerpo') || {}).textContent || '').replace(/\\s+/g, ' ');
+        const btn = () => {
+          const b = document.getElementById('zua-coste-ultima');
+          return b ? { texto: (b.textContent || '').trim(), activo: /activo/.test(b.className || ''),
+                       aria: b.getAttribute('aria-pressed') || '' } : null;
+        };
+        r.mes2026 = { texto: txt(), boton: btn() };
+        const b1 = document.getElementById('zua-coste-ultima');
+        if(b1) b1.click();
+        await espera(250);
+        r.ultima = { texto: txt(), boton: btn() };
+        const b2 = document.getElementById('zua-coste-ultima');
+        if(b2) b2.click();
+        await espera(250);
+        r.vuelta = { texto: txt(), boton: btn() };
+        r.errores = window.__errores || [];
+        zuaza = zuazaAntes; DIA = diaAntes; zuazaResumenMes = false; zuazaMes = '';
+        zuazaCosteUltima = false;
+        tab = 'menu'; panVista = '';
+        actualizarPreciosPanZuaza(); actualizarPreciosPanTahona(); pinta();
+      }catch(e){ r.excepcion = String(e && e.message || e); }
+      return r;
+    })()`);
+  }catch(e){ salida.resumenCoste = { excepcion: String(e && e.message || e) }; }
 } catch (e) {
   salida.excepcion = String(e && e.message || e);
 } finally {
@@ -1946,6 +2036,11 @@ if (!salida.retirados) {
   }
   if (RT.tabAltaActiva !== true) fallos.push('«Nueva alta» no es la pestaña activa al entrar');
   if (RT.formVisible !== true) fallos.push('al entrar no sale el formulario de alta completo');
+  /* D-427: Proveedor y Coste unitario (debajo de Observaciones, antes de la foto) */
+  const CN = RT.camposNuevos || {};
+  if (CN.proveedor !== true || CN.coste !== true) fallos.push('el formulario no trae los campos Proveedor (texto, 60) y Coste unitario (decimal)');
+  if (CN.debajoDeObs !== true || CN.encimaDeFoto !== true) fallos.push('Proveedor / Coste unitario no están debajo de Observaciones y antes de la foto');
+  if (CN.etiquetas !== true) fallos.push('los campos nuevos no se llaman «Proveedor» y «Coste unitario»');
   if (!RT.fotoInput || RT.fotoInput.type !== 'file' || RT.fotoInput.accept !== 'image/*' || RT.fotoInput.capture !== 'environment') {
     fallos.push('el campo de la foto no es un input de imagen con capture="environment" (' + JSON.stringify(RT.fotoInput) + ')');
   }
@@ -1961,7 +2056,8 @@ if (!salida.retirados) {
   if (RT.destinoMarcado !== true) fallos.push('el botón del destino no se queda marcado');
   const VR = RT.valoresTrasRepintar || {};
   if (VR.producto !== RT.productoPrueba || VR.ci !== 'PRUEBA-CI-01933' || VR.cantidad !== '2,5' ||
-      VR.motivo !== 'roto' || VR.obs !== 'Prueba automática: se borra al terminar') {
+      VR.motivo !== 'roto' || VR.obs !== 'Prueba automática: se borra al terminar' ||
+      VR.proveedor !== 'Zuaza' || VR.coste !== '1,50') {
     fallos.push('al repintar el formulario se pierde lo escrito (' + JSON.stringify(VR) + ')');
   }
   if (RT.fotoComprimida !== true) fallos.push('la foto elegida no se comprime a JPEG en el cliente');
@@ -1976,6 +2072,9 @@ if (!salida.retirados) {
   const SRV = RT.servidor || {};
   if (SRV.producto !== RT.productoPrueba || SRV.ci !== 'PRUEBA-CI-01933') fallos.push('el retirado guardado no lleva el producto / C.I. de la prueba');
   if (SRV.cantidad !== 2.5) fallos.push('la cantidad «2,5» no se guarda como 2.5 (' + SRV.cantidad + ')');
+  /* D-427: el alta guarda proveedor y coste unitario */
+  if (SRV.proveedor !== 'Zuaza') fallos.push('el alta no guarda el proveedor (Zuaza): ' + SRV.proveedor);
+  if (SRV.costeUnitario !== 1.5) fallos.push('el alta no guarda el coste unitario 1,50 como 1.5: ' + SRV.costeUnitario);
   if (SRV.motivo !== 'roto' || SRV.destino !== 'fregadera') fallos.push('el motivo/destino guardados no son roto/fregadera (' + SRV.motivo + '/' + SRV.destino + ')');
   if (SRV.quien !== 'op1' || SRV.archivado !== false) fallos.push('el alta no queda a nombre de op1 y activa (' + SRV.quien + ' / ' + SRV.archivado + ')');
   if (SRV.fecha !== RT.dia) fallos.push('el alta no queda con la fecha de hoy (' + SRV.fecha + ' / ' + RT.dia + ')');
@@ -1991,6 +2090,8 @@ if (!salida.retirados) {
   if (TG.chipMotivo !== 'Roto') fallos.push('la fila no enseña el chip del motivo «Roto» (' + TG.chipMotivo + ')');
   if (TG.chipDestino !== '→ Fregadera') fallos.push('la fila no enseña el chip del destino «→ Fregadera» (' + TG.chipDestino + ')');
   if (TG.cantidad !== '2,5') fallos.push('la fila no enseña la cantidad con coma (2,5): ' + TG.cantidad);
+  if (TG.proveedor !== 'Proveedor: Zuaza') fallos.push('la fila no enseña el proveedor: ' + TG.proveedor);
+  if (TG.coste !== 'Coste unitario: 1,50 € Total Coste: 3,75 €') fallos.push('la fila no enseña «Total Coste» = cantidad 2,5 × 1,50 = 3,75 €: ' + TG.coste);
   if (!/^\d{2}:\d{2} · Tienda 1$/.test(TG.meta || '')) fallos.push('la fila no enseña hora y quién lo apuntó (Tienda 1): ' + TG.meta);
   if (TG.fotoMini !== true || TG.fotoSrc !== 'data:image/jpeg;base64,') fallos.push('la fila no enseña la miniatura de la foto guardada');
   if (RT.fotoSeVe !== true) fallos.push('al pulsar la miniatura no se ve la foto');
@@ -2013,12 +2114,19 @@ if (!salida.retirados) {
   const ED = RT.edicion || {};
   if (ED.enFormulario !== true) fallos.push('Editar no carga el registro en el formulario');
   if (ED.cantidadCargada !== '2,5' || ED.motivoCargado !== 'roto' || ED.destinoCargado !== 'fregadera') fallos.push('Editar no carga cantidad / motivo / destino (' + ED.cantidadCargada + ' · ' + ED.motivoCargado + ' · ' + ED.destinoCargado + ')');
+  if (ED.proveedorCargado !== 'Zuaza' || ED.costeCargado !== '1,5') fallos.push('Editar no carga proveedor / coste unitario (' + ED.proveedorCargado + ' · ' + ED.costeCargado + ')');
   if (ED.fotoCargada !== true) fallos.push('Editar no carga la foto que tenía');
   if (ED.botonGuardar !== 'Guardar cambios') fallos.push('al editar, el botón no dice «Guardar cambios» (' + ED.botonGuardar + ')');
   if (ED.avisoEdicion !== true) fallos.push('al editar no avisa de que se está editando');
   if (ED.pestanaAlta !== true) fallos.push('al editar no se abre el formulario en «Nueva alta»');
   if (ED.guardado !== true || ED.cantidad !== 3) fallos.push('los cambios de la edición no se guardan (cantidad ' + ED.cantidad + ')');
   if (ED.obs !== 'Prueba automática: editado') fallos.push('la edición no guarda las observaciones (' + ED.obs + ')');
+  /* D-427: la Jefa/coordinación rellena y corrige proveedor y coste unitario */
+  if (ED.proveedor !== 'Digasa') fallos.push('la edición no guarda el proveedor corregido (Digasa): ' + ED.proveedor);
+  if (ED.costeUnitario !== 2.25) fallos.push('la edición no guarda el coste unitario corregido (2,25): ' + ED.costeUnitario);
+  if (ED.proveedorFila !== 'Proveedor: Digasa') fallos.push('la fila no enseña el proveedor editado: ' + ED.proveedorFila);
+  if (ED.costeFila !== 'Coste unitario: 2,25 € Total Coste: 6,75 €') fallos.push('la fila no recalcula «Total Coste» tras editar (3 × 2,25 = 6,75 €): ' + ED.costeFila);
+  if (ED.totalesOk !== true) fallos.push('los totales de gestión no suman el coste tras editar: ' + ED.totales);
   if (ED.quienSigueSiendo !== 'op1' || ED.qEdit !== 'co1') fallos.push('editar cambia quién lo apuntó o no anota quién editó (' + ED.quienSigueSiendo + ' / ' + ED.qEdit + ')');
   if (ED.fotoSigue !== true) fallos.push('una edición que no toca la foto la pierde');
   if (ED.volvioAlListado !== true) fallos.push('tras guardar la edición no se vuelve al Listado activo');
@@ -2050,6 +2158,37 @@ if (!salida.retirados) {
   if (RD.marcasIguales !== true || RD.notasIguales !== true || RD.encargosIguales !== true) fallos.push('la prueba de Retirados toca marcas, notas o encargos');
   if ((RT.errores || []).length) fallos.push('errores JS en Retirados: ' + RT.errores.join(' | '));
 }
+
+/* 6c · el resumen del mes de Zuaza con COSTE (D-426): semana 21–27 dic 2026.
+   Con la tarifa del mes (2026) da 377,76 €; con la última (2027), 412,77 €. */
+const RC = salida.resumenCoste || {};
+if (RC.excepcion) fallos.push('resumen con coste: ' + RC.excepcion);
+const rcT26 = ((RC.mes2026 || {}).texto || '');
+const rcT27 = ((RC.ultima || {}).texto || '');
+const rcTV = ((RC.vuelta || {}).texto || '');
+if (!/con costes 2026 \(tarifa del mes, a 31\/12\/2026\)/.test(rcT26)) fallos.push('resumen con coste: diciembre de 2026 no dice que usa los costes de 2026');
+if (!rcT26.includes('Total Coste') || !rcT26.includes('Total coste semana 4: 377,76 €')) fallos.push('resumen con coste: la semana 21–27 dic 2026 no da 377,76 € con los costes de 2026');
+for (const v of ['198,80 €', '28,08 €', '11,20 €', '4,80 €', '8,40 €', '16,80 €', '78,43 €', '31,25 €']) {
+  if (!rcT26.includes(v)) fallos.push('resumen con coste 2026: no sale el importe de un pan (' + v + ')');
+}
+if (!rcT27.includes('con costes 2027 (última tarifa, desde 01/01/2027)') ||
+    !rcT27.includes('Total coste semana 4: 412,77 €')) {
+  fallos.push('resumen con coste: la semana 21–27 dic 2026 no da 412,77 € con la última tarifa (2027)');
+}
+for (const v of ['217,26 €', '29,34 €', '12,24 €', '5,36 €', '9,27 €', '18,54 €', '83,26 €', '37,50 €']) {
+  if (!rcT27.includes(v)) fallos.push('resumen con coste 2027: no sale el importe de un pan (' + v + ')');
+}
+const rb26 = (RC.mes2026 || {}).boton || {}, rb27 = (RC.ultima || {}).boton || {};
+if (rb26.texto !== 'Ver con costes 2027' || rb26.activo !== false || rb26.aria !== 'false') {
+  fallos.push('resumen con coste: el botón «Ver con costes 2027» no sale apagado (' + JSON.stringify(rb26) + ')');
+}
+if (rb27.texto !== '◀ Ver con costes del mes' || rb27.activo !== true || rb27.aria !== 'true') {
+  fallos.push('resumen con coste: el botón no queda activado como «◀ Ver con costes del mes» (' + JSON.stringify(rb27) + ')');
+}
+if (!rcTV.includes('377,76 €') || rcTV.includes('412,77 €')) {
+  fallos.push('resumen con coste: al pulsar otra vez no se vuelve a la tarifa del mes (2026)');
+}
+if ((RC.errores || []).length) fallos.push('errores JS en el resumen con coste: ' + RC.errores.join(' | '));
 
 /* 5d · la pestaña «Turno» de la Jefa es la tabla semanal (D-418).
    Abre en la semana de HOY: el número y el total esperados se sacan del
