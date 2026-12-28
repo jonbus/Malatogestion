@@ -214,8 +214,11 @@ function avisarReservaPan(order, opciones) {
 
 // ---------- API ----------
 
-// Catálogo de productos.
-app.get('/api/products', (req, res) => ok(res, { products: dbm.getProducts() }));
+// Catálogo de productos. Con ?date=AAAA-MM-DD los panes que tienen tarifa se
+// sirven con el precio de venta de esa FECHA DE RECOGIDA (D-429); sin fecha (o
+// con una fecha no válida) se usa la de hoy. `price` es el precio que se cobra,
+// `price_base` el guardado en products.price y `tarifa` el tramo aplicado.
+app.get('/api/products', (req, res) => ok(res, dbm.catalogoConTarifas(req.query.date)));
 
 // Actualizar precios del catálogo. body: { prices: [{ id, price }] }
 app.put('/api/products/prices', requireAdmin(), (req, res) => {
@@ -224,7 +227,7 @@ app.put('/api/products/prices', requireAdmin(), (req, res) => {
     if (!Array.isArray(prices) || prices.length === 0) {
       return fail(res, new Error('Debes enviar los precios a actualizar.'));
     }
-    ok(res, { products: dbm.updateProductPrices(prices) });
+    ok(res, { products: dbm.productosConTarifas() });
   } catch (e) {
     fail(res, e);
   }
@@ -235,7 +238,7 @@ app.post('/api/products', requireAdmin(), (req, res) => {
   try {
     const b = req.body || {};
     const id = dbm.addProduct(b.name, b.price, b.category);
-    ok(res, { ok: true, id, products: dbm.getProducts() }, 201);
+    ok(res, { ok: true, id, products: dbm.productosConTarifas() }, 201);
   } catch (e) {
     fail(res, e);
   }
@@ -245,7 +248,8 @@ app.post('/api/products', requireAdmin(), (req, res) => {
 app.put('/api/products/:id', requireAdmin(), (req, res) => {
   try {
     const b = req.body || {};
-    ok(res, { ok: true, product: dbm.updateProduct(Number(req.params.id), b.name, b.price, b.category) });
+    const product = dbm.updateProduct(Number(req.params.id), b.name, b.price, b.category);
+    ok(res, { ok: true, product: dbm.productoConTarifas(product) });
   } catch (e) {
     fail(res, e);
   }
@@ -255,7 +259,7 @@ app.put('/api/products/:id', requireAdmin(), (req, res) => {
 app.delete('/api/products/:id', requireAdmin(), (req, res) => {
   try {
     dbm.removeProduct(Number(req.params.id));
-    ok(res, { ok: true, products: dbm.getProducts() });
+    ok(res, { ok: true, products: dbm.productosConTarifas() });
   } catch (e) {
     fail(res, e);
   }
@@ -615,7 +619,8 @@ app.post('/api/day/start', requireAdmin(), (req, res) => {
     if (!Array.isArray(stock) || stock.length === 0) {
       return fail(res, new Error('Debes indicar el stock inicial de la jornada.'));
     }
-    const dayId = dbm.startDay(date, stock); // se devuelve el día incluso si es una reapertura
+    const operador = String((req.body && req.body.operator_name) || '').trim().slice(0, 60);
+    const dayId = dbm.startDay(date, stock, { operador: operador, origen: 'jornada' }); // se devuelve el día incluso si es una reapertura
     ok(res, { ok: true, date, day_id: dayId, stock: dbm.getStock(dayId) });
   } catch (e) {
     fail(res, e, 500);
@@ -627,11 +632,25 @@ app.post('/api/day/start', requireAdmin(), (req, res) => {
 // body: { date: 'YYYY-MM-DD', adjustments: [{ product_id, delta }] }
 app.put('/api/day/stock', (req, res) => {
   try {
-    const stock = dbm.adjustDayStock(req.body.date, req.body.adjustments);
+    const b = req.body || {};
+    /* Queda registrado quién lo pide (lo manda la app) y desde qué IP. */
+    const operador = String(b.operator_name || '').trim().slice(0, 60);
+    const ip = String((req.socket && req.socket.remoteAddress) || '').slice(0, 40);
+    const stock = dbm.adjustDayStock(b.date, b.adjustments, {
+      operador: operador, origen: 'app', nota: ip ? 'IP ' + ip : ''
+    });
     ok(res, { ok: true, stock });
   } catch (e) {
     fail(res, e);
   }
+});
+
+// Historial de cambios de stock (auditoría). Solo Administración.
+// GET /api/admin/stock-audit?date=YYYY-MM-DD&limit=50
+app.get('/api/admin/stock-audit', requireAdmin(), (req, res) => {
+  try {
+    ok(res, { audit: dbm.stockAudit(req.query.date || '', Number(req.query.limit) || 50) });
+  } catch (e) { fail(res, e); }
 });
 
 // Crear pedido: valida stock, descuenta, asigna nº de orden e imprime.

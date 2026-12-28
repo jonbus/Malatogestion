@@ -1,4 +1,4 @@
-# Tarifas del pan · Zuaza, Tahona y PanMalato · 2026 → 2027 (D-425 · D-426 · D-428)
+# Tarifas del pan · Zuaza, Tahona y PanMalato · 2026 → 2027 (D-425 · D-426 · D-428 · D-429)
 
 **La tarifa se aplica sola por fecha.** El 1/1/2027 los precios nuevos de Zuaza
 entran sin tocar código, sin regenerar la página y sin reiniciar nada. Hasta el
@@ -6,13 +6,20 @@ entran sin tocar código, sin regenerar la página y sin reiniciar nada. Hasta e
 
 La regla, para compra y para venta, es una sola:
 
-> **Tarifa vigente = el tramo con `desde` más reciente que sea `<=` el día de hoy.**
-> (Si no hubiera ningún tramo anterior, se usa el más antiguo.)
+> **Tarifa vigente = el tramo con `desde` más reciente que sea `<=` la fecha de
+> referencia.** (Si no hubiera ningún tramo anterior, se usa el más antiguo.)
+
+La **fecha de referencia** depende de para qué se calcule:
+
+- en **Gestión** y para el **timer del asador**: el día de hoy (`DIA` en
+  Gestión; la fecha local del sistema cuando corre el script);
+- en el **asador**, para lo que se ve y se cobra en un pedido: la **fecha de
+  recogida** del pedido (D-429). Si el pedido no trae fecha, se usa la de hoy.
 
 Fechas siempre en `AAAA-MM-DD`. La «fecha de hoy» es la del día en la Pi
 (`Europe/Madrid`): en Gestión es `DIA`, la fecha que da el servidor —con
 `new Date()` como respaldo si la página aún no ha cargado—; en el asador es
-la fecha local del sistema cuando corre el script.
+la fecha local del sistema.
 
 ## Dónde se cambian ahora los precios
 
@@ -23,9 +30,9 @@ que sí está hecho es que Gestión y el asador lean esos ficheros:
 
 | Dónde | Qué se cambia | Cómo llega |
 |---|---|---|
-| `docs/precios/tarifas-pan-zuaza.json` | Compra y venta de los 8 panes de Zuaza | Gestión al regenerar (va incrustado en la página) y el asador con el timer |
-| `docs/precios/tarifas-pan-tahona.json` | Compra (sin IVA) y venta de los 5 panes de Tahona | Gestión al regenerar y el asador con el timer |
-| `docs/precios/tarifas-pan-panmalato.json` | Venta de los 8 panes de PanMalato | El asador con el timer (Gestión lo lleva incrustado, pero no tiene precios de compra de PanMalato) |
+| `docs/precios/tarifas-pan-zuaza.json` | Compra y venta de los 8 panes de Zuaza | Gestión al regenerar (va incrustado en la página); el asador lo lee de `/opt/malato-precios/` en cada pedido (D-429) y el timer actualiza `products.price` |
+| `docs/precios/tarifas-pan-tahona.json` | Compra (sin IVA) y venta de los 5 panes de Tahona | Gestión al regenerar; el asador lo lee de `/opt/malato-precios/` en cada pedido (D-429) y el timer actualiza `products.price` |
+| `docs/precios/tarifas-pan-panmalato.json` | Venta de los 8 panes de PanMalato | El asador lo lee de `/opt/malato-precios/` en cada pedido (D-429) y el timer actualiza `products.price`; Gestión lo lleva incrustado, pero no tiene precios de compra de PanMalato |
 
 Para que un precio nuevo entre en el asador hay que hacer **tres cosas**:
 
@@ -35,16 +42,20 @@ Para que un precio nuevo entre en el asador hay que hacer **tres cosas**:
 2. **Regenerar y desplegar Gestión** (`python .tools/generar-nube.py` +
    `pwsh -File .tools/subir-pi.ps1`). Así la página que se sirve lleva el
    tramo nuevo incrustado.
-3. **Llevar los JSON a `/opt/malato-precios/` en la Pi** (es la copia que lee
-   el timer del asador). En cada despliegue de Gestión hay que copiar los tres
-   `tarifas-pan-*.json` y `aplicar-asador.py` a `/opt/malato-precios/`; el
-   timer aplica solo el tramo que toque ese día.
+3. **Llevar los JSON a `/opt/malato-precios/` en la Pi** (es la copia que leen
+   el asador y el timer). En cada despliegue de Gestión hay que copiar los tres
+   `tarifas-pan-*.json` y `aplicar-asador.py` a `/opt/malato-precios/`. El
+   asador lee esos JSON en cada consulta (D-429): un pedido con fecha de
+   recogida dentro del tramo nuevo ya se ve y se cobra al precio nuevo, sin
+   reiniciar. El timer, además, pone `products.price` al día a las 00:05.
 
 > **El 1/1/2027 no necesita nada de esto para Zuaza**: los tramos de 2027 ya
 > están en el fichero, ya van incrustados en la página desplegada y ya están
-> en `/opt/malato-precios/`. Tahona y PanMalato **no tienen precios nuevos
-> todavía**; cuando la dueña los diga, se añaden como tramos 2027 en sus JSON
-> (y se copian a la Pi).
+> en `/opt/malato-precios/`. Desde el despliegue del asador del 28/12/2026
+> (D-429), un pedido con recogida a partir del 1/1/2027 ya se cobra a la
+> tarifa 2027; el timer solo actualiza `products.price` a las 00:05. Tahona y
+> PanMalato **no tienen precios nuevos todavía**; cuando la dueña los diga, se
+> añaden como tramos 2027 en sus JSON (y se copian a la Pi).
 
 **Qué hace exactamente Gestión al regenerar** (solo lectura de los JSON):
 
@@ -234,10 +245,84 @@ del alta con los campos nuevos es `docs/capturas/retirados-alta-nueva.png`.
 
 ## Asador (la app de la Pi)
 
+### El precio del pan por FECHA DE RECOGIDA (D-429)
+
+Desde el 28/12/2026 el asador no cobra el pan con `products.price` a secas, sino
+con la tarifa de la **fecha de recogida** del pedido. El código está en
+`/home/malato/app-pedidos` y la copia de referencia en
+`docs/integracion/asador/`:
+
+- **`tarifas.js`** (nuevo): lee los `tarifas-pan-*.json` de
+  `/opt/malato-precios/` (se puede cambiar con `MALATO_TARIFAS_DIR`), con una
+  caché por firma de ficheros: si se añade o cambia un JSON, se recarga solo,
+  sin reiniciar el asador. Aplica la regla de siempre (tramo con `desde` más
+  reciente `<=` fecha de recogida; si no hay ninguno anterior, el más antiguo)
+  solo a los panes `category = 'panaderia'` que tengan `clave` en la tarifa de
+  su `grupo` (Zuaza, Tahona, PanMalato; alias `txoripan_zuaza` y
+  `txoripan_tahona`). Todo lo demás sigue con `products.price`. Si falta la
+  carpeta o un fichero está mal, no rompe nada: esos panes usan
+  `products.price` y se anota un aviso una vez.
+- **API** `GET /api/products?date=AAAA-MM-DD`: `price` = PVP de la tarifa de esa
+  fecha; `price_base` = `products.price`; `tarifa` = `{grupo, clave, fecha,
+  desde, precio}`. Sin `date` (o con una fecha no válida) usa la de hoy. Los
+  endpoints que modifican el catálogo devuelven el mismo formato.
+- **Al crear un pedido** (`createOrder`), cada línea se cobra con la tarifa de
+  `pickup_date` (si el pedido no trae fecha, la de hoy). El cliente no manda
+  precios: el total y `order_items.unit_price` quedan ya con el precio correcto.
+- **Al editar un pedido** (`updateOrder`), las líneas que ya estaban conservan
+  su `unit_price`; las **nuevas** se cobran a la tarifa de la fecha de recogida
+  del pedido. Los pedidos ya creados no se reescriben.
+- **Pantalla** (`public/app.js`, versión 169): al cargar y al cambiar la fecha
+  de recogida pide `/api/products?date=<fecha>` y pinta Panadería, el borrador y
+  el total con ese catálogo; una reserva de pan ya elegida se recalcula al
+  cambiar de fecha. El modal «Editar pedido» usa la tarifa de la fecha del
+  pedido y el precio ya guardado de cada línea, igual que el servidor. El
+  catálogo de Administración sigue mostrando y editando el precio **base**
+  (`price_base`): en un pan con tarifa, ese precio base no es el que se cobra.
+- **El timer diario** (`tarifas-pan-zuaza.timer` → `aplicar-asador.py`, 00:05)
+  sigue igual y actualiza `products.price` de los 21 panes a la tarifa del día
+  (el 1/1/2027, los 8 de Zuaza). Ya **no es lo que decide** el precio de un
+  pedido: es la red de seguridad que mantiene al día el precio base
+  (`price_base`) y el que usan los panes sin tarifa. Un pedido para recoger el
+  2/1/2027 hecho el 28/12/2026 se cobra ya a 3,85 € (Casero) aunque
+  `products.price` siga en 3,65 € hasta las 00:05 del día 1.
+- **Pedidos anteriores al cambio**: los que ya existieran con recogida en 2027
+  conservan su precio viejo (no se migran; el 28/12/2026 no había ninguno). Si
+  apareciera uno, se corrige desde «Editar pedido» quitando y volviendo a
+  añadir las líneas de pan, o pidiendo revisión.
+
+#### Cómo se desplegó (28/12/2026)
+
+- **Copia previa:** `server.js`, `db.js`, `public/app.js` y `public/index.html`
+  → `.bak-20261228-224413` junto a cada fichero; base → copia consistente en
+  `data/backups/2026-12-28_224413/app.db` (547 pedidos, `integrity ok`);
+  tarifas → `/tmp/backup-asador-20261228-224413/precios/`.
+- **Instalado:** `tarifas.js`, `server.js`, `db.js`, `public/app.js` y
+  `public/index.html` (v=169) en `/home/malato/app-pedidos` (dueño `malato`) y
+  los tres `tarifas-pan-*.json` en `/opt/malato-precios/` (los tres con
+  `grupo`/`proveedor`; antes solo estaba el de Zuaza).
+- **Reinicio:** `sudo systemctl restart malato.service` (servicio `malato`,
+  `WorkingDirectory=/home/malato/app-pedidos`, usuario `malato`). Comprobado
+  `systemctl is-active`, `/api/health`, `/api/version` → 169 y journal sin
+  errores.
+- **Prueba en real:** `node .tools/probar-asador-fechas.mjs` → **168/168 TODO
+  BIEN**. El script crea un festivo temporal para el 31/12/2026 (jueves) y
+  pedidos de prueba, y los borra en `finally`. Después se dejó la base como
+  estaba: sin el festivo ni los pedidos de prueba, `next_order_number` de
+  2027-01-02 de vuelta a 11, sin la jornada creada para el 31/12/2026 y con las
+  secuencias de `day`/`day_stock`/`orders`/`order_items` restauradas.
+- **Copia en el repo:** `docs/integracion/asador/` actualizada con los ficheros
+  desplegados (incluye los cambios de diciembre que ya estaban en la Pi y no
+  en la copia antigua) y `tarifas.js`.
+
+#### Tabla, script y timer
+
 - **Tabla y campo:** tabla `products` de `/home/malato/app-pedidos/data/app.db`.
   Los panes son las filas con `category = 'panaderia'` y `grupo` = `zuaza`
-  (8), `tahona` (5) o `panmalato` (8). El precio de venta es `products.price`.
-  Se emparejan por `products.clave`; los alias están en los JSON
+  (8), `tahona` (5) o `panmalato` (8). El precio guardado es `products.price`
+  (precio base del catálogo; `price_base` en la API). El precio que se cobra en
+  un pedido es el de la tarifa de la fecha de recogida (D-429). Se emparejan
+  por `products.clave`; los alias están en los JSON
   (`txoripan_zuaza`, `txoripan_tahona`). El asador enseña 21 panes en total.
 - **Script:** `docs/precios/aplicar-asador.py` (solo biblioteca estándar de
   Python 3; no necesita Node ni instalar nada). **Sin `--tarifas`, aplica
@@ -273,7 +358,10 @@ días a las 00:05** (hora local de la Pi, `Europe/Madrid`), con
 servicio corre como **`malato`** (dueño de la base y del proceso del asador;
 no lo ejecutes como root: la copia y la base quedarían con otro dueño). El
 `ExecStart` **no pasa `--tarifas`**: aplica todos los ficheros de
-`/opt/malato-precios/`. Es idempotente.
+`/opt/malato-precios/`. Es idempotente. Los tres JSON son también los que lee
+el asador en cada pedido (D-429); por eso el timer y el asador comparten
+carpeta. El timer actualiza `products.price`; el precio de venta de cada
+pedido sale de la tarifa de su fecha de recogida.
 
 Comprobar:
 
@@ -330,9 +418,13 @@ No hay que tocar código:
    `subir-pi.ps1`): la página tiene que llevar el tramo nuevo incrustado.
 3. Copia el JSON actualizado (y `aplicar-asador.py` si cambió) a
    `/opt/malato-precios/` en la Pi. El script del asador lo lee en cada pasada;
-   el timer lo aplicará solo el día que toque.
-4. Actualiza los precios esperados en `.tools/probar-tarifas.mjs` y pasa la
-   prueba con `--fecha` sobre una copia.
+   el timer lo aplicará solo el día que toque. El servidor del asador también
+   lee esos JSON en cada consulta (D-429), así que los pedidos con fecha de
+   recogida dentro del tramo nuevo ya salen con el precio nuevo sin esperar al
+   timer ni reiniciar.
+4. Actualiza los precios esperados en `.tools/probar-tarifas.mjs` y
+   `.tools/probar-asador-fechas.mjs` y pasa las pruebas (la segunda, contra el
+   asador; ver abajo). Para el script del asador, `--fecha` sobre una copia.
 
 Para un tramo nuevo de **Tahona** o **PanMalato**, además, hay que retocar la
 prueba (`TAHONA` / `PANMALATO` y el bloque de «tramo futuro») para que
@@ -348,6 +440,8 @@ en el fichero y ya van incrustados en la página desplegada.
 $env:BASE='http://127.0.0.1:8099/'
 node .tools/probar-tarifas.mjs
 node .tools/probar-tarifas.mjs --db "$env:TEMP\tarifas-asador\app-copia2.db"
+node .tools/probar-asador-fechas.mjs
+node .tools/probar-asador-fechas.mjs --solo-lectura
 node .tools/probar-retirados.mjs
 node .tools/probar-pi.mjs
 ```
@@ -369,6 +463,19 @@ node .tools/probar-pi.mjs
   fichero sigue funcionando.
 - `--db` está pensado para una copia que todavía esté en tarifa 2026. La base
   de prueba sin `--db` sirve siempre.
+- `probar-asador-fechas.mjs` (D-429) prueba el asador **por fecha de recogida**
+  contra el servidor real (por defecto `http://100.120.34.2:8080/`, o `BASE` /
+  `--base`): catálogo `?date=` (31/12/2026, 1/1/2027, 2/1/2027…), pantalla en
+  Chrome sin ventana (precios de Panadería, borrador, reserva y total al abrir
+  y al cambiar de fecha) y pedidos de prueba (31/12/2026 y 2/1/2027: `unit_price`
+  por línea y total, edición con un pan nuevo a tarifa de la fecha, pedidos
+  reales intactos y stock restaurado). **Crea** un festivo temporal para el
+  31/12/2026, pedidos de prueba y la jornada del 31/12/2026, y borra el festivo
+  y los pedidos en `finally`; `--solo-lectura` no crea pedidos, festivos ni
+  jornadas nuevas (salta la comprobación del 31/12 en pantalla y los pedidos) y
+  `--sin-navegador` salta Chrome. Borrar los pedidos no reinicia
+  `next_order_number` de esos días ni borra la jornada del 31/12: el script lo
+  avisa y hay que dejarlo a mano (como se hizo el 28/12/2026).
 - `probar-pi.mjs` es la prueba completa de la app; no se ha debilitado. Incluye
   la sección `resumenCoste` (semana 21–27 dic 2026: 377,76 € con costes 2026 y
   412,77 € con la última tarifa, importes por pan y botón) y la de Retirados
@@ -377,7 +484,8 @@ node .tools/probar-pi.mjs
 Resultado de la última pasada (28/12/2026): `probar-tarifas` **TODO BIEN**
 (441 comprobaciones con la copia real de la Pi; con la base de prueba, las
 mismas salvo las que dependen de la copia), `probar-retirados` **TODO BIEN**,
-`probar-pi` **TODO BIEN** en local y contra la Pi.
+`probar-pi` **TODO BIEN** en local y contra la Pi, y `probar-asador-fechas`
+**TODO BIEN** contra el asador real de la Pi (**168/168** comprobaciones).
 
 ## Lo que no hace
 
@@ -389,8 +497,12 @@ mismas salvo las que dependen de la copia), `probar-retirados` **TODO BIEN**,
 - No inventa precios nuevos de Tahona ni PanMalato: los tramos 2027 de esos
   dos proveedores se añadirán cuando los diga la dueña.
 - No modifica pedidos ya hechos: el asador guarda el precio de cada línea en
-  `order_items.unit_price`; los pedidos nuevos usan el `products.price` del
-  momento.
+  `order_items.unit_price`; los pedidos nuevos usan la tarifa de la fecha de
+  recogida (D-429) y las líneas nuevas de un pedido editado también; las
+  líneas que ya estaban conservan su `unit_price`. No se reescriben pedidos
+  antiguos.
+- No cambia `products.price` al consultar una fecha: `price_base` es siempre
+  el precio guardado. Solo el timer o la edición del catálogo lo cambian.
 - No hay fusión automática del JSON de `docs/precios/` hacia
   `/opt/malato-precios/`: copiar los ficheros a la Pi es un paso del
   despliegue (ver arriba).

@@ -4,6 +4,7 @@ const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 const { DatabaseSync } = require('node:sqlite');
+const tarifas = require('./tarifas');   // tarifas de venta del pan por fecha de recogida (D-429)
 
 // Carpeta de datos. Se puede sobreescribir con MALATO_DATA_DIR (lo usan las
 // pruebas para trabajar sobre una base de datos temporal y no tocar la real).
@@ -292,6 +293,40 @@ function getProducts(category) {
   return db.prepare('SELECT id, name, price, category, grupo, clave, activo, max_per_15min, min_stock FROM products ORDER BY id').all();
 }
 
+/**
+ * Precio de venta de un producto para una FECHA DE RECOGIDA (D-429).
+ * Los panes (category='panaderia') que estén en la tarifa de su grupo se cobran
+ * al PVP del tramo vigente a esa fecha; el resto, a products.price.
+ * El precio no depende del día en que se hace el pedido, sino del día de recogida.
+ */
+function precioVentaProducto(prod, fecha) {
+  if (!prod) return null;
+  if (prod.category === 'panaderia') {
+    const precio = tarifas.precioVenta(prod.grupo || 'panmalato', prod.clave, fecha);
+    if (precio !== null && precio !== undefined) return precio;
+  }
+  return Number(prod.price);
+}
+
+/** Catálogo con el precio de venta aplicado para una fecha (por defecto, hoy). */
+function productosConTarifas(fecha) {
+  return tarifas.aplicarTarifas(getProducts(), fecha);
+}
+
+/**
+ * Catálogo para la API: { date, products }. `date` es la fecha con la que se ha
+ * calculado el precio (la pedida; si no se pasa o no es válida, hoy).
+ */
+function catalogoConTarifas(fecha) {
+  const f = tarifas.normalizarFecha(fecha);
+  return { date: f, products: productosConTarifas(f) };
+}
+
+/** Un solo producto con el mismo formato que productosConTarifas. */
+function productoConTarifas(prod, fecha) {
+  return tarifas.aplicarTarifas([prod], fecha)[0];
+}
+
 function productById(id) {
   return db.prepare('SELECT id, name, price, category, grupo, clave, activo, max_per_15min FROM products WHERE id = ?').get(id);
 }
@@ -305,13 +340,62 @@ function formatOrderNumber(date, seq) {
   return `${date.replace(/-/g, '')}-${padSeq(seq)}`;
 }
 
+// ---------- Auditoría del stock del día ----------
+// Deja rastro de quién cambia el stock disponible y cuándo: los ajustes hechos
+// desde «Modificar stock» no se podían reconstruir después.
+db.exec(`CREATE TABLE IF NOT EXISTS stock_audit (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+  fecha TEXT NOT NULL,
+  day_id INTEGER,
+  product_id INTEGER,
+  producto TEXT,
+  antes INTEGER,
+  delta INTEGER,
+  despues INTEGER,
+  tipo TEXT NOT NULL,
+  operador TEXT,
+  origen TEXT,
+  nota TEXT
+)`);
+db.exec('CREATE INDEX IF NOT EXISTS idx_stock_audit_fecha ON stock_audit(fecha)');
+
+/** Guarda una línea de auditoría de stock (no falla nunca: si no se puede, no rompe el ajuste). */
+function auditarStock(d) {
+  try {
+    db.prepare(
+      `INSERT INTO stock_audit (fecha, day_id, product_id, producto, antes, delta, despues, tipo, operador, origen, nota)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run(
+      String(d.fecha || ''), d.day_id === undefined ? null : Number(d.day_id),
+      d.product_id === undefined ? null : Number(d.product_id), String(d.producto || ''),
+      d.antes === null || d.antes === undefined ? null : Number(d.antes),
+      d.delta === null || d.delta === undefined ? null : Number(d.delta),
+      d.despues === null || d.despues === undefined ? null : Number(d.despues),
+      String(d.tipo || 'ajuste'), String(d.operador || '').slice(0, 60),
+      String(d.origen || '').slice(0, 40), String(d.nota || '').slice(0, 200)
+    );
+  } catch (e) { /* la auditoría nunca debe romper el cambio de stock */ }
+}
+
+/** Últimos movimientos de stock (opcionalmente de un día). */
+function stockAudit(fecha, limite) {
+  const n = Math.max(1, Math.min(500, Number(limite) || 50));
+  const f = String(fecha || '').trim();
+  const filas = f
+    ? db.prepare('SELECT * FROM stock_audit WHERE fecha = ? ORDER BY id DESC LIMIT ?').all(f, n)
+    : db.prepare('SELECT * FROM stock_audit ORDER BY id DESC LIMIT ?').all(n);
+  return filas;
+}
+
 // ---------- Jornada ----------
-function startDay(date, stockItems) {
+function startDay(date, stockItems, meta = {}) {
   // stockItems: [{ product_id, qty }]
   date = date || localDate();
 
   return tx(() => {
     let day = db.prepare('SELECT * FROM day WHERE date = ?').get(date);
+    const antesStock = {};
     let soldMap = {};
     if (day) {
       // Unidades ya vendidas en los pedidos confirmados de esta jornada:
@@ -332,6 +416,10 @@ function startDay(date, stockItems) {
         db.prepare('UPDATE day SET next_order_number = ? WHERE id = ?').run(FIRST_ORDER_NUMBER, day.id);
         day.next_order_number = FIRST_ORDER_NUMBER;
       }
+      /* se recuerda el disponible anterior para la auditoría */
+      for (const r of db.prepare('SELECT product_id, remaining_qty FROM day_stock WHERE day_id = ?').all(day.id)) {
+        antesStock[r.product_id] = r.remaining_qty;
+      }
       db.prepare('DELETE FROM day_stock WHERE day_id = ?').run(day.id);
     } else {
       // Día nuevo: el contador de pedidos arranca en FIRST_ORDER_NUMBER.
@@ -349,6 +437,12 @@ function startDay(date, stockItems) {
       const soldQty = soldMap[item.product_id] || 0;
       // El disponible parte del nuevo stock inicial menos lo ya vendido.
       insStock.run(day.id, item.product_id, qty, Math.max(0, qty - soldQty));
+      auditarStock({
+        fecha: date, day_id: day.id, product_id: prod.id, producto: prod.name,
+        antes: antesStock[prod.id] === undefined ? null : antesStock[prod.id],
+        delta: null, despues: Math.max(0, qty - soldQty),
+        tipo: 'inicio', operador: meta.operador || '', origen: 'jornada', nota: meta.nota || ''
+      });
     }
 
     // El día iniciado pasa a ser el día de trabajo activo: la app trabaja con
@@ -416,7 +510,7 @@ function getStock(dayId) {
  * sumando o restando unidades. No toca el stock inicial (initial_qty).
  * adjustments: [{ product_id, delta }]  (delta: +n añade, -n quita)
  */
-function adjustDayStock(date, adjustments) {
+function adjustDayStock(date, adjustments, meta = {}) {
   date = String(date || '').trim() || currentDayDate();
   if (!Array.isArray(adjustments) || adjustments.length === 0) {
     throw new Error('Debes indicar al menos un ajuste.');
@@ -446,12 +540,22 @@ function adjustDayStock(date, adjustments) {
           throw new Error(`"${prod.name}" no tiene stock en esta jornada: no hay unidades que quitar.`);
         }
         ins.run(day.id, pid, delta, delta);
+        auditarStock({
+          fecha: date, day_id: day.id, product_id: pid, producto: prod.name,
+          antes: 0, delta: delta, despues: delta,
+          tipo: 'ajuste', operador: meta.operador || '', origen: meta.origen || 'app', nota: meta.nota || ''
+        });
         continue;
       }
       if (row.remaining_qty + delta < 0) {
         throw new Error(`No se pueden quitar más unidades de las disponibles para "${prod.name}".`);
       }
       upd.run(delta, day.id, pid);
+      auditarStock({
+        fecha: date, day_id: day.id, product_id: pid, producto: prod.name,
+        antes: row.remaining_qty, delta: delta, despues: row.remaining_qty + delta,
+        tipo: 'ajuste', operador: meta.operador || '', origen: meta.origen || 'app', nota: meta.nota || ''
+      });
     }
   });
   return getStock(day.id);
@@ -600,6 +704,10 @@ function createOrder({ name, phone, pickup_time, pickup_date, operator_name, obs
     // El día de recogida se activa automáticamente con el stock por defecto si
     // todavía no tenía jornada (creado dentro de ESTA transacción, sin tx anidada).
     const day = getDay(pd) || createDay(pd);
+    // D-429: la tarifa del pan que se cobra es la de la FECHA DE RECOGIDA. Si el
+    // pedido no trae fecha, se usa la de hoy (aunque la fecha guardada siga
+    // siendo el día activo, como antes).
+    const fechaTarifa = String(pickup_date || '').trim() ? pd : localDate();
 
     // CUPO POR TRAMO: además del stock del día, cada producto puede tener un
     // máximo por franja de 15 minutos (el "tope por tanda"). Antes solo se
@@ -654,7 +762,7 @@ function createOrder({ name, phone, pickup_time, pickup_date, operator_name, obs
       const qty = Number(it.qty);
       if (qty === 0) continue;
       const prod = productById(it.product_id);
-      const unit = prod.price;
+      const unit = precioVentaProducto(prod, fechaTarifa);
       const subtotal = unit * qty;
       total += subtotal;
       lineItems.push({ product_id: prod.id, name: prod.name, qty, unit_price: unit, subtotal });
@@ -1732,26 +1840,42 @@ const HIST_HASTA = 2025;
  * pollos, costilla y codillo. Hasta 2025 del histórico del Excel; 2026 de la app.
  */
 function comparativaHistorica(fecha) {
-  const lunes = lunesDe(fecha || localDate());
-  const posicion = posicionSemana(lunes);
-  const mes = Number(lunes.slice(5, 7));
-  const anioElegido = Number(lunes.slice(0, 4));
+  /* Las semanas de comparación con el histórico van de JUEVES a miércoles.
+     El día elegido pertenece a la semana de su jueves. */
+  const jueves = juevesDe(fecha || localDate());
+  const posicion = posicionSemanaJueves(jueves);
+  const mes = Number(jueves.slice(5, 7));
+  const anioElegido = Number(jueves.slice(0, 4));
   const h = db.prepare('SELECT MIN(anio) a, MAX(anio) b FROM historico_jornadas').get();
   const a = db.prepare("SELECT MIN(substr(pickup_date,1,4)) a, MAX(substr(pickup_date,1,4)) b FROM orders WHERE pickup_date IS NOT NULL").get();
   const desde = Math.min(Number(h.a || 9999), Number(a.a || 9999), anioElegido);
   const hasta = Math.max(Number(h.b || 0), Number(a.b || 0), anioElegido);
+  /* Cada jornada del histórico se agrupa por el jueves de su semana (calculado
+     desde su fecha), no por la semana de la hoja del Excel. */
+  const consultaJueves = db.prepare(
+    `SELECT COALESCE(SUM(pollos),0) pollos, COALESCE(SUM(costilla),0) costilla, COALESCE(SUM(codillo),0) codillo
+       FROM (
+         SELECT CAST(substr(j, 1, 4) AS INTEGER) anio, CAST(substr(j, 6, 2) AS INTEGER) mes,
+                CAST((CAST(substr(j, 9, 2) AS INTEGER) + 6) / 7 AS INTEGER) semana,
+                pollos, costilla, codillo
+           FROM (
+             SELECT date(fecha, '-' || ((CAST(strftime('%w', fecha) AS INTEGER) + 3) % 7) || ' days') j,
+                    pollos, costilla, codillo
+               FROM historico_jornadas
+              WHERE fecha IS NOT NULL AND fecha_ok = 1
+           )
+       )
+      WHERE anio = ? AND mes = ? AND semana = ?`
+  );
   const anios = [];
   for (let y = desde; y <= hasta; y++) {
     let productos = { pollos: 0, costilla: 0, codillo: 0 };
     let origen = null;
     if (y <= HIST_HASTA) {
-      const r = db.prepare(
-        `SELECT COALESCE(SUM(pollos),0) pollos, COALESCE(SUM(costilla),0) costilla, COALESCE(SUM(codillo),0) codillo
-           FROM historico_jornadas WHERE anio = ? AND mes = ? AND semana = ?`
-      ).get(y, mes, posicion);
+      const r = consultaJueves.get(y, mes, posicion);
       if (r) { productos = { pollos: r.pollos, costilla: r.costilla, codillo: r.codillo }; origen = 'excel'; }
     } else {
-      const d = semanaDePosicion(y, mes, posicion);
+      const d = semanaDePosicionJueves(y, mes, posicion);
       if (d) {
         const u = unidadesEntre(d, sumarDias(d, 6));
         productos = { pollos: u['Pollo'] || 0, costilla: u['Costilla'] || 0, codillo: u['Codillo'] || 0 };
@@ -1763,8 +1887,8 @@ function comparativaHistorica(fecha) {
   }
   return {
     semana: {
-      desde: lunes, hasta: sumarDias(lunes, 6), anio: anioElegido, mes, posicion,
-      etiqueta: `${ORDINALES[posicion - 1] || posicion + 'ª'} semana de ${MESES_LARGOS[mes - 1]} de ${anioElegido}`,
+      desde: jueves, hasta: sumarDias(jueves, 6), anio: anioElegido, mes, posicion,
+      etiqueta: `${ORDINALES[posicion - 1] || posicion + 'ª'} semana de ${MESES_LARGOS[mes - 1]} de ${anioElegido} (jueves a miércoles)`,
       futura: !anios.some((x) => x.anio === anioElegido && x.conDatos),
     },
     productos: PRODUCTOS_STOCK.map(([clave, nombre]) => ({
@@ -1850,6 +1974,29 @@ function lunesDe(fecha) {
 /** Posición de la semana dentro de su mes, según el lunes (1..5). */
 function posicionSemana(lunes) {
   return Math.ceil(aFecha(lunes).getDate() / 7);
+}
+
+/** Jueves de la semana que contiene esa fecha. Las semanas de COMPARACIÓN con el
+ *  histórico van de jueves a miércoles (así el fin de semana cae dentro). */
+function juevesDe(fecha) {
+  const d = aFecha(fecha);
+  d.setDate(d.getDate() - ((d.getDay() + 3) % 7));
+  return isoDia(d);
+}
+
+/** Posición de la semana dentro de su mes, según su jueves (1..5). */
+function posicionSemanaJueves(jueves) {
+  return Math.ceil(aFecha(jueves).getDate() / 7);
+}
+
+/** El jueves de la semana en la posición `posicion` del mes `mes` de `anio`, o null. */
+function semanaDePosicionJueves(anio, mes, posicion) {
+  const ultimoDia = new Date(anio, mes, 0).getDate();
+  for (let dia = 1; dia <= ultimoDia; dia++) {
+    const d = new Date(anio, mes - 1, dia, 12);
+    if (d.getDay() === 4 && Math.ceil(d.getDate() / 7) === posicion) return isoDia(d); // jueves del mes
+  }
+  return null;
 }
 
 /** El lunes de la semana en la posición `posicion` del mes `mes` de `anio`, o null. */
@@ -2518,7 +2665,9 @@ function updateOrder(orderId, { pickup_time, observation, items } = {}) {
   const id = Number(orderId);
   return tx(() => {
     const o = db.prepare(
-      'SELECT id, order_number, day_id, state FROM orders WHERE id = ?'
+      `SELECT o.id, o.order_number, o.day_id, o.state, o.pickup_date, d.date AS dia
+         FROM orders o JOIN day d ON d.id = o.day_id
+        WHERE o.id = ?`
     ).get(id);
     if (!o) throw new Error('Pedido no encontrado.');
     // 'PENDING' era el estado por defecto en bases antiguas: se trata igual que ENCARGADO.
@@ -2571,6 +2720,10 @@ function updateOrder(orderId, { pickup_time, observation, items } = {}) {
     const insItem = db.prepare(
       'INSERT INTO order_items (order_id, product_id, qty, unit_price, delivered) VALUES (?, ?, ?, ?, 0)'
     );
+    // D-429: los panes nuevos que se añadan al editar se cobran a la tarifa de la
+    // fecha de recogida del pedido. Las líneas que ya estaban conservan su precio
+    // original (no se tocan los pedidos ya creados).
+    const fechaTarifa = o.pickup_date || o.dia || localDate();
     const newLines = [];
     let total = 0;
     for (const it of items) {
@@ -2591,8 +2744,9 @@ function updateOrder(orderId, { pickup_time, observation, items } = {}) {
           .run(qty, o.day_id, prod.id);
       }
       // Conserva el precio original si el producto ya estaba en el pedido;
-      // si es nuevo, usa el precio actual del catálogo.
-      const unit = prod.id in oldPrice ? oldPrice[prod.id] : prod.price;
+      // si es nuevo, usa la tarifa del pan para la fecha de recogida (D-429)
+      // o, para lo que no es pan con tarifa, el precio actual del catálogo.
+      const unit = prod.id in oldPrice ? oldPrice[prod.id] : precioVentaProducto(prod, fechaTarifa);
       const subtotal = unit * qty;
       total += subtotal;
       newLines.push({ product_id: prod.id, name: prod.name, qty, unit_price: unit, subtotal });
@@ -2622,6 +2776,10 @@ function updateOrder(orderId, { pickup_time, observation, items } = {}) {
 module.exports = {
   db,
   getProducts,
+  productosConTarifas,
+  catalogoConTarifas,
+  productoConTarifas,
+  precioVentaProducto,
   productById,
   updateProductPrices,
   syncPanes,
@@ -2634,6 +2792,7 @@ module.exports = {
   getStock,
   getCurrentDay,
   adjustDayStock,
+  stockAudit,
   createOrder,
   getOrderById,
   getOrdersByDate,
@@ -2679,6 +2838,9 @@ module.exports = {
   historicoJornadas,
   historicoResumen,
   comparativaHistorica,
+  juevesDe,
+  posicionSemanaJueves,
+  semanaDePosicionJueves,
   comparativaMensual,
   propuestaCompra,
   previsionSemana,

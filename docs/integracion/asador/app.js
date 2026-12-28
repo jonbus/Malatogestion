@@ -6,6 +6,8 @@ let operators = [];
 let webConfig = { activo: false, horasMinimas: 2, horaMaxima: '14:15', operadora: 'WEB', whatsapp: '', avisoStock: 2, maxPorTelefono: 4, url: '' };
 let day = { open: false, date: '', stock: [], orders: [] };        // día activo (Administración)
 let orderDay = { open: false, date: '', stock: [], orders: [] };   // día cuyo stock muestra "Nuevo pedido"
+let pickupProducts = [];                                            // catálogo con el precio de la fecha de recogida (D-429)
+let pickupProductsDate = '';                                        // fecha con la que se cargó pickupProducts
 let adminViewDate = '';                                            // día seleccionado para ver en Administración
 let defaultStock = {};                                             // stock por defecto {product_id: qty}
 let defaultStockTab = 'sat';                                       // escenario activo: sat | sun
@@ -59,6 +61,25 @@ async function api(path, opts) {
 
 function fmtEuro(n) {
   return Number(n).toFixed(2).replace('.', ',') + ' €';
+}
+
+/** Precio base del catálogo (el que se edita en Administración). La API manda
+ *  `price_base` = products.price y `price` = el precio de venta para la fecha. */
+function precioBase(p) {
+  if (!p) return 0;
+  return Number(p.price_base !== undefined && p.price_base !== null ? p.price_base : p.price);
+}
+
+/**
+ * Catálogo que usa el formulario de "Nuevo pedido": el de la FECHA DE RECOGIDA
+ * elegida (D-429), no el de hoy. Mientras carga se usa el general como respaldo.
+ */
+function catalogoPedido() {
+  return pickupProducts.length ? pickupProducts : products;
+}
+
+function productoPedido(id) {
+  return catalogoPedido().find((x) => x.id === Number(id));
 }
 
 // Hora de recogida en formato hh:mm (igual que en el ticket).
@@ -429,8 +450,25 @@ async function loadCapacity(date) {
   box.classList.remove('hidden');
 }
 
+let orderDaySeq = 0;   // evita que la respuesta de una fecha antigua pise a la nueva
 async function loadOrderDay(date) {
-  orderDay = await api('/api/day/current?date=' + date);
+  const seq = ++orderDaySeq;
+  // El stock/recogidas y el catálogo se piden juntos, para la MISMA fecha: el
+  // precio de los panes es el de la fecha de recogida (D-429).
+  const [dia, catalogo] = await Promise.all([
+    api('/api/day/current?date=' + encodeURIComponent(date)),
+    api('/api/products?date=' + encodeURIComponent(date)),
+  ]);
+  if (seq !== orderDaySeq) return;   // mientras tanto se ha elegido otra fecha
+  orderDay = dia;
+  pickupProducts = catalogo.products || [];
+  pickupProductsDate = catalogo.date || orderDay.date;
+  // Si ya había panes elegidos (borrador o reserva), pasan a la tarifa de la
+  // nueva fecha: lo que se ve coincide con lo que el servidor va a cobrar.
+  panLines.forEach((l) => {
+    const p = pickupProducts.find((x) => x.id === l.product_id);
+    if (p) { l.unit_price = p.price; l.name = p.name; }
+  });
   const d = $('#f-pickup-date');
   if (d) d.value = orderDay.date;
   pickupViewDate = orderDay.date;
@@ -710,7 +748,7 @@ function renderPedido() {
 
   const tbody = $('#product-rows');
   tbody.innerHTML = '';
-  products.filter((p) => p.category === 'asador').forEach((p) => {
+  catalogoPedido().filter((p) => p.category === 'asador').forEach((p) => {
     const s = byId[p.id] || { remaining_qty: 0 };
     const tr = document.createElement('tr');
     tr.innerHTML = `
@@ -748,7 +786,7 @@ function recalc() {
   document.querySelectorAll('input[data-qty]').forEach((inp) => {
     const qty = Math.max(0, parseInt(inp.value || '0', 10) || 0);
     const pid = Number(inp.dataset.qty);
-    const p = products.find((x) => x.id === pid);
+    const p = productoPedido(pid);
     const sub = p ? qty * p.price : 0;
     totalAsador += sub;
     const subEl = document.querySelector(`[data-sub="${pid}"]`);
@@ -757,8 +795,10 @@ function recalc() {
   // Reservas de panadería (agrupadas por tipo de pan).
   const panMap = new Map();
   panLines.forEach((l) => {
-    totalPan += l.qty * l.unit_price;
-    panMap.set(nombrePanLimpio(l.name), (panMap.get(nombrePanLimpio(l.name)) || 0) + l.qty);
+    const p = productoPedido(l.product_id);
+    totalPan += l.qty * (p ? p.price : l.unit_price);
+    const nombre = nombrePanLimpio(p ? p.name : l.name);
+    panMap.set(nombre, (panMap.get(nombre) || 0) + l.qty);
   });
 
   const elAs = $('#subtotal-asador');
@@ -771,7 +811,7 @@ function recalc() {
   const asItems = [];
   document.querySelectorAll('input[data-qty]').forEach((inp) => {
     const qty = Math.max(0, parseInt(inp.value || '0', 10) || 0);
-    const p = products.find((x) => x.id === Number(inp.dataset.qty));
+    const p = productoPedido(inp.dataset.qty);
     if (p && qty > 0) asItems.push(`${p.name}: ${qty}`);
   });
   const panItems = [];
@@ -796,7 +836,7 @@ function collectItems() {
 // ---------- Panadería (reservas de pan en el pedido) ----------
 function panesDeGrupo(grupo) {
   const orden = ORDEN_PAN[grupo] || [];
-  return products
+  return catalogoPedido()
     .filter((p) => p.category === 'panaderia' && (p.grupo || 'panmalato') === grupo && p.activo !== 0)
     .sort((a, b) => {
       const ia = orden.indexOf(a.name);
@@ -811,7 +851,7 @@ function nombrePanLimpio(nombre) {
 
 function totalDraftGrupo(grupo) {
   return Object.entries(panDraft).reduce((total, [id, qty]) => {
-    const p = products.find((x) => x.id === Number(id));
+    const p = productoPedido(id);
     return total + (p && (p.grupo || 'panmalato') === grupo ? p.price * Number(qty) : 0);
   }, 0);
 }
@@ -822,7 +862,7 @@ function renderPanForm() {
   if (!tabs || !caja) return;
 
   const tieneDraft = (grupo) => Object.keys(panDraft).some((id) => {
-    const p = products.find((x) => x.id === Number(id));
+    const p = productoPedido(id);
     return p && (p.grupo || 'panmalato') === grupo && panDraft[id] > 0;
   });
 
@@ -871,7 +911,7 @@ function renderPanDraft() {
   const caja = $('#pan-draft');
   if (!caja) return;
   const lineas = Object.entries(panDraft)
-    .map(([id, qty]) => ({ p: products.find((x) => x.id === Number(id)), qty: Number(qty) }))
+    .map(([id, qty]) => ({ p: productoPedido(id), qty: Number(qty) }))
     .filter((x) => x.p && x.qty > 0);
   const unidades = lineas.reduce((s, x) => s + x.qty, 0);
   const total = lineas.reduce((s, x) => s + x.p.price * x.qty, 0);
@@ -885,8 +925,8 @@ function renderPanDraft() {
 }
 
 function ajustarPan(id, delta) {
-  const p = products.find((x) => x.id === Number(id) && x.category === 'panaderia');
-  if (!p) return;
+  const p = productoPedido(id);
+  if (!p || p.category !== 'panaderia') return;
   const qty = Math.max(0, Number(panDraft[p.id] || 0) + delta);
   if (qty > 0) panDraft[p.id] = qty;
   else delete panDraft[p.id];
@@ -895,13 +935,13 @@ function ajustarPan(id, delta) {
 
 function commitPanDraft(avisar = true) {
   const lineas = Object.entries(panDraft)
-    .map(([id, qty]) => ({ p: products.find((x) => x.id === Number(id)), qty: Number(qty) }))
+    .map(([id, qty]) => ({ p: productoPedido(id), qty: Number(qty) }))
     .filter((x) => x.p && x.qty > 0);
   if (!lineas.length) return false;
 
   lineas.forEach((x) => {
     const ya = panLines.find((l) => l.product_id === x.p.id);
-    if (ya) ya.qty += x.qty;
+    if (ya) { ya.qty += x.qty; ya.unit_price = x.p.price; }
     else panLines.push({ product_id: x.p.id, name: x.p.name, qty: x.qty, unit_price: x.p.price });
   });
   panDraft = {};
@@ -921,11 +961,13 @@ function renderPanLines() {
     return;
   }
   panLines.forEach((l, i) => {
+    const p = productoPedido(l.product_id);
+    const unit = p ? p.price : l.unit_price;
     const div = document.createElement('div');
     div.className = 'pan-line';
     div.innerHTML = `
-      <span class="pl-name">${escapeHtml(nombrePanLimpio(l.name))} × ${l.qty}</span>
-      <span class="pl-sub">${fmtEuro(l.qty * l.unit_price)}</span>
+      <span class="pl-name">${escapeHtml(nombrePanLimpio(p ? p.name : l.name))} × ${l.qty}</span>
+      <span class="pl-sub">${fmtEuro(l.qty * unit)}</span>
       <button class="btn ghost small" data-remove-pan="${i}">Quitar</button>`;
     box.appendChild(div);
   });
@@ -2183,6 +2225,55 @@ function filasModificarStock(stock) {
     }));
 }
 
+/** Ajustes que dejan un producto a 0 (agotado). Se piden confirmar aparte. */
+function ajustesQueDejanA0(rows) {
+  return (rows || []).filter((r) =>
+    Number(r.delta) !== 0 && Number(r.real) + Number(r.delta) === 0 && Number(r.real) > 0);
+}
+
+/** Operadora por defecto para el modal de stock (sin depender de otras funciones). */
+function operadoraStockPorDefecto() {
+  try {
+    if (typeof operadoraPorDefecto === 'function') {
+      const n = operadoraPorDefecto();
+      if (n) return n;
+    }
+  } catch (e) { /* si no existe, se usa el respaldo */ }
+  return (operators && operators[0] && operators[0].name) || '';
+}
+
+/** Rellena el desplegable «Lo ajusta» del modal de stock. */
+function pintarOperadoraStock() {
+  const sel = $('#modify-stock-op');
+  if (!sel) return;
+  let guardada = '';
+  try { guardada = localStorage.getItem('malato-op-stock') || ''; } catch (e) { /* sin almacén */ }
+  sel.innerHTML = (operators || [])
+    .map((o) => `<option value="${escapeHtml(o.name)}">${escapeHtml(o.name)}</option>`).join('')
+    || '<option value="">(sin operadoras)</option>';
+  const existe = (operators || []).some((o) => o.name === guardada);
+  const def = existe ? guardada : operadoraStockPorDefecto();
+  if (def) sel.value = def;
+  sel.onchange = () => { try { localStorage.setItem('malato-op-stock', sel.value); } catch (e) { /* nada */ } };
+}
+
+/** Muestra los últimos cambios de stock del día (auditoría del servidor). */
+async function cargarAuditoriaStock(fecha) {
+  const caja = $('#modify-stock-audit');
+  if (!caja) return;
+  caja.textContent = '';
+  try {
+    const r = await api('/api/admin/stock-audit?date=' + encodeURIComponent(fecha) + '&limit=8');
+    const lista = (r && r.audit) || [];
+    if (!lista.length) { caja.textContent = 'Sin cambios de stock registrados en este día.'; return; }
+    caja.innerHTML = '<b>Últimos cambios de stock de este día</b>' + lista.map((a) =>
+      '<div class="confirm-row"><span>' + escapeHtml(a.at + ' · ' + (a.producto || '') + ' · ' + (a.tipo || '')) +
+      (a.operador ? ' · ' + escapeHtml(a.operador) : '') + '</span>' +
+      '<strong>' + escapeHtml((a.antes === null || a.antes === undefined ? '—' : String(a.antes)) + ' → ' + String(a.despues)) +
+      '</strong></div>').join('');
+  } catch (e) { caja.textContent = ''; }
+}
+
 async function openModifyStock(dateOverride) {
   const date = dateOverride || adminViewDate || day.date || todayISO();
   let cur;
@@ -2197,8 +2288,10 @@ async function openModifyStock(dateOverride) {
   modifyStockState = { date: cur.date, rows: filasModificarStock(cur.stock) };
 
   $('#modify-stock-date').textContent = 'Jornada · ' + fmtDayName(cur.date) + ' ' + fmtDate(cur.date);
+  pintarOperadoraStock();
   renderModifyStock();
   $('#modify-stock').classList.remove('hidden');
+  cargarAuditoriaStock(cur.date);
 }
 
 function renderModifyStock() {
@@ -2244,15 +2337,16 @@ async function saveModifyStock() {
     label: r.name,
     value: `${r.real} → ${r.real + r.delta} ${r.delta > 0 ? '(+' + r.delta + ')' : '(' + r.delta + ')'}`,
   }));
-  // Se oculta el modal de stock mientras se confirma (evita solapamiento de
-  // ventanas). Si se cancela, se vuelve a mostrar tal cual estaba.
-  $('#modify-stock').classList.add('hidden');
-  showConfirm('Actualizar stock día', resumen, async () => {
+  const selOp = $('#modify-stock-op');
+  const operador = (selOp && selOp.value) || operadoraStockPorDefecto();
+  const ceros = ajustesQueDejanA0(st.rows);
+
+  const guardar = async () => {
     try {
       await api('/api/day/stock', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ date: st.date, adjustments }),
+        body: JSON.stringify({ date: st.date, adjustments, operator_name: operador }),
       });
       modifyStockState = null;
       toast('Stock del día actualizado.');
@@ -2261,13 +2355,28 @@ async function saveModifyStock() {
     } catch (e) {
       toast(e.message, true);
     }
-  }, () => {
-    // Cancelar: se recupera el modal con los ajustes que había.
+  };
+  // Cancelar en cualquier paso: se recupera el modal con los ajustes que había.
+  const restaurar = () => {
     if (modifyStockState) {
       renderModifyStock();
       $('#modify-stock').classList.remove('hidden');
     }
-  });
+  };
+
+  // Se oculta el modal de stock mientras se confirma (evita solapamiento).
+  $('#modify-stock').classList.add('hidden');
+
+  // Si algún producto se queda a 0 (agotado), se avisa y se confirma aparte
+  // ANTES del resumen normal: dejar el pollo a 0 el sábado no es un ajuste más.
+  if (ceros.length) {
+    showConfirm('Vas a dejar productos a 0 (agotado)',
+      ceros.map((r) => ({ label: r.name, value: `${r.real} → 0 disponibles` })),
+      () => { showConfirm('Actualizar stock día', resumen, guardar, restaurar); },
+      restaurar);
+    return;
+  }
+  showConfirm('Actualizar stock día', resumen, guardar, restaurar);
 }
 
 // ---------- Dirección de la Pi en la red (Administración) ----------
@@ -2312,7 +2421,7 @@ function filaProductoAdmin(p) {
   return `
     <tr>
       <td>${escapeHtml(p.name)}</td>
-      <td class="num nowrap">${fmtEuro(p.price)}</td>
+      <td class="num nowrap">${fmtEuro(precioBase(p))}</td>
       <td class="num actions">
         <button class="btn ghost small" data-edit-product="${p.id}">Editar</button>
         <button class="btn ghost small" data-del-product="${p.id}">Quitar</button>
@@ -2326,7 +2435,7 @@ function renderProductsAdmin() {
   const hint = $('#products-hint');
   if (hint) {
     hint.textContent = catAdminTab === 'panaderia'
-      ? 'Productos de Panadería (independientes del Asador). Crear, editar nombre/precio o quitar. El precio solo se cambia desde «Editar».'
+      ? 'Productos de Panadería (independientes del Asador). Crear, editar nombre/precio base o quitar. El precio de venta de los panes con tarifa se calcula por la fecha de recogida (D-429); aquí se edita el precio base del catálogo.'
       : 'Productos del Asador. Añadir o quitar, y editar nombre/precio desde «Editar» (el precio no se cambia desde la lista). Un producto con pedidos no se puede quitar.';
   }
   // Estado visual de las pestañas.
@@ -2355,7 +2464,9 @@ async function editProduct(id) {
   if (!p) return;
   const name = prompt('Nombre del producto:', p.name);
   if (name === null) return;
-  const priceRaw = prompt('Precio (€):', String(p.price));
+  // Se edita el precio BASE (el de products.price). En los panes con tarifa, el
+  // precio de venta que se cobra es el de la tarifa de la fecha de recogida.
+  const priceRaw = prompt('Precio (€):', String(precioBase(p)));
   if (priceRaw === null) return;
   const price = Number(priceRaw);
   if (!name.trim()) return toast('El nombre es obligatorio.', true);
@@ -2662,11 +2773,15 @@ async function renderCobro() {
 // ---------- EDITAR PEDIDO (no pagado) desde Cobro ----------
 let editingOrder = null;   // pedido completo que se está editando
 let editingAvail = {};     // product_id -> unidades disponibles al editar
+let editingProducts = [];  // catálogo con la tarifa de la fecha de recogida del pedido (D-429)
+let editingUnit = {};      // product_id -> precio que ya tiene la línea (el servidor lo conserva)
 
 function closeEditModal() {
   $('#edit-modal').classList.add('hidden');
   editingOrder = null;
   editingAvail = {};
+  editingProducts = [];
+  editingUnit = {};
 }
 
 async function openEditOrder(orderId) {
@@ -2687,10 +2802,26 @@ async function openEditOrder(orderId) {
   // Stock restante del día (para poner límites al Asador). El pedido actual ya
   // descontó su stock, así que lo que se puede pedir = lo que queda + lo suyo.
   let stock = [];
+  // Catálogo y stock de la FECHA DE RECOGIDA del pedido: los panes se muestran
+  // con la tarifa de esa fecha (D-429), no con la de hoy.
+  const fechaPedido = o.pickup_date || todayISO();
   try {
-    const cur = await api('/api/day/current?date=' + o.pickup_date);
+    const [cur, catalogo] = await Promise.all([
+      api('/api/day/current?date=' + encodeURIComponent(fechaPedido)),
+      api('/api/products?date=' + encodeURIComponent(fechaPedido)),
+    ]);
     stock = cur.stock || [];
-  } catch (e) { stock = []; }
+    editingProducts = catalogo.products || products.slice();
+  } catch (e) {
+    stock = [];
+    editingProducts = products.slice();
+  }
+  // Las líneas que ya estaban en el pedido conservan su precio original; las
+  // nuevas usan el de la fecha de recogida. Se refleja igual que el servidor.
+  editingUnit = {};
+  (o.items || []).forEach((i) => {
+    if (!(i.product_id in editingUnit)) editingUnit[i.product_id] = Number(i.unit_price);
+  });
   const qtyInOrder = {};
   (o.items || []).forEach((i) => { qtyInOrder[i.product_id] = (qtyInOrder[i.product_id] || 0) + i.qty; });
   stock.forEach((s) => {
@@ -2703,16 +2834,17 @@ async function openEditOrder(orderId) {
   const hours = [11, 12, 13, 14].map((h) => `<option value="${h}" ${String(h) === hh ? 'selected' : ''}>${h}</option>`).join('');
   const mins = ['00', '15', '30', '45'].map((m) => `<option value="${m}" ${m === mm ? 'selected' : ''}>${m}</option>`).join('');
 
-  const asador = products.filter((p) => p.category === 'asador');
-  const panaderia = products.filter((p) => p.category === 'panaderia');
+  const asador = editingProducts.filter((p) => p.category === 'asador');
+  const panaderia = editingProducts.filter((p) => p.category === 'panaderia');
   const row = (p) => {
     const cur = qtyInOrder[p.id] || 0;
+    const precio = (p.id in editingUnit) ? editingUnit[p.id] : p.price;
     const avail = p.category === 'asador' ? (editingAvail[p.id] || 0) : '';
     const maxAttr = p.category === 'asador' ? `max="${editingAvail[p.id] || 0}"` : '';
     const disp = p.category === 'asador' ? (editingAvail[p.id] ?? 0) : '—';
     return `<tr>
       <td>${escapeHtml(p.name)}</td>
-      <td class="num">${fmtEuro(p.price)}</td>
+      <td class="num">${fmtEuro(precio)}</td>
       <td class="num">${p.category === 'asador' ? disp : '—'}</td>
       <td class="num"><input type="number" min="0" step="1" inputmode="numeric" value="${cur}" data-eqty="${p.id}" ${maxAttr} ${p.category === 'asador' && (editingAvail[p.id] || 0) <= 0 ? 'disabled' : ''}></td>
     </tr>`;
@@ -2765,13 +2897,15 @@ function recalcEdit() {
   if (!editingOrder) return;
   let total = 0;
   const byId = {};
-  products.forEach((p) => (byId[p.id] = p));
+  editingProducts.forEach((p) => (byId[p.id] = p));
+  products.forEach((p) => { if (!byId[p.id]) byId[p.id] = p; });
   const detail = [];
   document.querySelectorAll('#edit-body input[data-eqty]').forEach((inp) => {
     const qty = Math.max(0, parseInt(inp.value || '0', 10) || 0);
     const p = byId[Number(inp.dataset.eqty)];
     if (!p || qty <= 0) return;
-    total += qty * p.price;
+    const unit = (p.id in editingUnit) ? editingUnit[p.id] : p.price;
+    total += qty * unit;
     detail.push(`${qty} ${escapeHtml(p.name)}`);
   });
   const el = $('#edit-total');
@@ -2801,7 +2935,8 @@ function recalcEdit() {
 function previewEditConfirm() {
   if (!editingOrder) return;
   const byId = {};
-  products.forEach((p) => (byId[p.id] = p));
+  editingProducts.forEach((p) => (byId[p.id] = p));
+  products.forEach((p) => { if (!byId[p.id]) byId[p.id] = p; });
   const items = [];
   let total = 0;
   const detail = [];
@@ -2811,7 +2946,8 @@ function previewEditConfirm() {
     const p = byId[Number(inp.dataset.eqty)];
     if (!p) return;
     items.push({ product_id: p.id, qty });
-    total += qty * p.price;
+    const unit = (p.id in editingUnit) ? editingUnit[p.id] : p.price;
+    total += qty * unit;
     detail.push(`${qty} x ${p.name}`);
   });
   if (items.length === 0) return toast('El pedido debe tener al menos un producto.', true);
@@ -2909,8 +3045,9 @@ window.addEventListener('error', (e) => {
 // Comparativas: solo unidades del stock (pollos, costilla, codillo). La facturación se
 // descartó porque los precios han cambiado mucho en 19 años y no es comparable.
 // El renderizador en euros de abajo queda reservado por si algún día se recupera.
-const COMPARATIVA_NOTA = 'Unidades de pollos, costilla y codillo en la semana elegida, comparadas '
-  + 'con la misma semana de todos los años con datos (hasta 2025 del histórico del Excel; 2026 de la app). '
+const COMPARATIVA_NOTA = 'Unidades de pollos, costilla y codillo de la semana elegida, comparadas '
+  + 'con la misma semana (de jueves a miércoles) de todos los años con datos '
+  + '(hasta 2025 del histórico del Excel; 2026 de la app). '
   + 'Debajo, la gráfica por año y la tabla de ventas por mes y año.';
 /** Pinta la comparativa: stock con el histórico de 20 años. */
 // ---------- COMPRA (propuesta semanal) ----------
