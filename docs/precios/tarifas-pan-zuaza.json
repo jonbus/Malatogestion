@@ -1,0 +1,99 @@
+{
+  "titulo": "Tarifas del pan de Zuaza",
+  "moneda": "EUR",
+  "regla": "La tarifa vigente es el tramo con 'desde' más reciente que sea menor o igual que el día de hoy. Si no hay ningún tramo anterior, se usa el más antiguo.",
+  "nota": "compra = coste con IVA y recargo de equivalencia ya incluidos (no se suma nada más). venta = PVP (precio de venta al público, con IVA incluido).",
+  "actualizado": "2026-12-28",
+  "panes": {
+    "casero": {
+      "nombre": "Casero",
+      "compra": [
+        { "desde": "2026-01-01", "precio": 2.80, "iva": 4, "re": 0.5 },
+        { "desde": "2027-01-01", "precio": 3.06, "iva": 4, "re": 0.5 }
+      ],
+      "venta": [
+        { "desde": "2026-01-01", "precio": 3.65 },
+        { "desde": "2027-01-01", "precio": 3.85 }
+      ]
+    },
+    "barra_casera": {
+      "nombre": "Barra Casera",
+      "compra": [
+        { "desde": "2026-01-01", "precio": 1.56, "iva": 4, "re": 0.5 },
+        { "desde": "2027-01-01", "precio": 1.63, "iva": 4, "re": 0.5 }
+      ],
+      "venta": [
+        { "desde": "2026-01-01", "precio": 2.15 },
+        { "desde": "2027-01-01", "precio": 2.25 }
+      ]
+    },
+    "molde": {
+      "nombre": "Molde",
+      "compra": [
+        { "desde": "2026-01-01", "precio": 2.80, "iva": 4, "re": 0.5 },
+        { "desde": "2027-01-01", "precio": 3.06, "iva": 4, "re": 0.5 }
+      ],
+      "venta": [
+        { "desde": "2026-01-01", "precio": 3.65 },
+        { "desde": "2027-01-01", "precio": 3.85 }
+      ]
+    },
+    "integral": {
+      "nombre": "Integral",
+      "compra": [
+        { "desde": "2026-01-01", "precio": 2.40, "iva": 4, "re": 0.5 },
+        { "desde": "2027-01-01", "precio": 2.68, "iva": 4, "re": 0.5 }
+      ],
+      "venta": [
+        { "desde": "2026-01-01", "precio": 3.15 },
+        { "desde": "2027-01-01", "precio": 3.45 }
+      ]
+    },
+    "cereales": {
+      "nombre": "Cereales",
+      "compra": [
+        { "desde": "2026-01-01", "precio": 2.80, "iva": 4, "re": 0.5 },
+        { "desde": "2027-01-01", "precio": 3.09, "iva": 4, "re": 0.5 }
+      ],
+      "venta": [
+        { "desde": "2026-01-01", "precio": 3.85 },
+        { "desde": "2027-01-01", "precio": 3.99 }
+      ]
+    },
+    "maiz": {
+      "nombre": "Maíz",
+      "compra": [
+        { "desde": "2026-01-01", "precio": 2.80, "iva": 4, "re": 0.5 },
+        { "desde": "2027-01-01", "precio": 3.09, "iva": 4, "re": 0.5 }
+      ],
+      "venta": [
+        { "desde": "2026-01-01", "precio": 3.85 },
+        { "desde": "2027-01-01", "precio": 3.99 }
+      ]
+    },
+    "pasas_nueces": {
+      "nombre": "Pasas/Nueces",
+      "compra": [
+        { "desde": "2026-01-01", "precio": 3.41, "iva": 4, "re": 0.5 },
+        { "desde": "2027-01-01", "precio": 3.62, "iva": 4, "re": 0.5 }
+      ],
+      "venta": [
+        { "desde": "2026-01-01", "precio": 4.65 },
+        { "desde": "2027-01-01", "precio": 4.85 }
+      ]
+    },
+    "txoripan": {
+      "nombre": "Txoripan",
+      "alias": ["txoripan_zuaza"],
+      "nota": "IVA 10 % + recargo de equivalencia 1,4 % (no 4 % + 0,5 %).",
+      "compra": [
+        { "desde": "2026-01-01", "precio": 1.25, "iva": 10, "re": 1.4 },
+        { "desde": "2027-01-01", "precio": 1.50, "iva": 10, "re": 1.4 }
+      ],
+      "venta": [
+        { "desde": "2026-01-01", "precio": 1.85 },
+        { "desde": "2027-01-01", "precio": 1.95 }
+      ]
+    }
+  }
+}

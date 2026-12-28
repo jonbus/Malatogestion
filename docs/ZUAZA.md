@@ -6,6 +6,8 @@
 
 ## 1 · El pan
 
+**Precio de venta (hasta el 31/12/2026)**
+
 | Pan | Precio |
 |---|---|
 | **Casero** | 3,65 € |
@@ -16,6 +18,13 @@
 | **Maíz** | 3,85 € |
 | **Pasas/Nueces** | 4,65 € |
 | **Txoripan** | 1,85 € |
+
+> **Desde el 1/1/2027** los precios de venta pasan a: **Casero 3,85 € · Barra
+> Casera 2,25 € · Molde 3,85 € · Integral 3,45 € · Cereales 3,99 € · Maíz
+> 3,99 € · Pasas/Nueces 4,85 € · Txoripan 1,95 €**. Se aplican solos por fecha
+> (D-425; ver `docs/precios/README.md`). El coste de compra con IVA y recargo
+> también cambia el 1/1/2027 (3,06 · 1,63 · 3,06 · 2,68 · 3,09 · 3,09 · 3,62 ·
+> 1,50 €); hasta entonces se usan los de 2026.
 
 **Proveedor**: **Zuaza** — **Patxi** — **635 73 99 26**
 

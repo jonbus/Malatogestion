@@ -129,7 +129,7 @@
       <div class="cp-resumen" id="cp-resumen"></div>
       <div class="cp-box">
         <table>
-          <thead><tr><th>Pan</th><th class="num">Coste<br><small style="font-weight:400">sin IVA</small></th><th class="num">PVP<br><small style="font-weight:400">con IVA</small></th><th class="num">Margen</th><th class="num">Activo</th><th class="num">Quitar</th></tr></thead>
+          <thead><tr><th>Pan</th><th class="num">Coste<br><small style="font-weight:400">con IVA y recargo</small></th><th class="num">PVP<br><small style="font-weight:400">con IVA</small></th><th class="num">Margen</th><th class="num">Activo</th><th class="num">Quitar</th></tr></thead>
           <tbody id="cp-filas"></tbody>
         </table>
       </div>
@@ -142,7 +142,7 @@
         <button class="cp-x" type="button" id="cp-nuevo-cancelar">Cancelar</button>
       </div>
       <div class="cp-nota" id="cp-nota"></div>
-      <div class="cp-nota" id="cp-nota-margen">IVA 4 % + recargo de equivalencia 0,5 %: PVP sin IVA = PVP / 1,045. Margen principal sobre PVP sin IVA; entre paréntesis, sobre coste.</div>
+      <div class="cp-nota" id="cp-nota-margen">IVA 4 % + recargo de equivalencia 0,5 % (Txoripan: IVA 10 % + recargo 1,4 %): PVP sin IVA = PVP / (1 + IVA + recargo). Margen principal sobre PVP sin IVA; entre paréntesis, sobre coste.</div>
       <div class="cp-aviso" id="cp-aviso"></div>
       <div class="cp-pie">
         <div>
@@ -163,8 +163,80 @@
     .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_')
     .replace(/^_+|_+$/g, '').slice(0, 25);
   const FACTOR_IMPUESTOS = 1.045;  // IVA 4 % + recargo de equivalencia 0,5 %
+
+  /* ── Tarifas del pan de Zuaza (D-425) ────────────────────────────────
+     El fichero único docs/precios/tarifas-pan-zuaza.json va incrustado en
+     la página (<script id="tarifas-pan-zuaza" type="application/json">).
+     Los precios de Zuaza NO se editan aquí: se calculan por fecha, igual
+     que en el asador. Así, el 1/1/2027 el catálogo enseña y guarda los
+     precios nuevos, y «Guardar catálogo» no puede devolver los viejos. */
+  function fechaTarifaZuaza() {
+    try {
+      if (typeof DIA === "string" && /^\d{4}-\d{2}-\d{2}$/.test(DIA)) return DIA;
+    } catch (e) { /* todavía no hay sesión */ }
+    const d = new Date();
+    const p2 = (n) => String(n).padStart(2, "0");
+    return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate());
+  }
+  function datosTarifasZuaza() {
+    try {
+      const el = document.getElementById("tarifas-pan-zuaza");
+      if (!el) return null;
+      return JSON.parse(el.textContent || "{}");
+    } catch (e) { return null; }
+  }
+  function claveTarifaDePan(p) {
+    const datos = datosTarifasZuaza();
+    if (!datos || !datos.panes || !p) return "";
+    if (datos.panes[p.clave]) return p.clave;
+    for (const k of Object.keys(datos.panes)) {
+      const alias = datos.panes[k].alias || [];
+      if (alias.indexOf(p.clave) >= 0) return k;
+    }
+    return "";
+  }
+  function tramoVigenteTarifa(tramos, fecha) {
+    const lista = (tramos || []).slice().sort((a, b) => String(a.desde).localeCompare(String(b.desde)));
+    let elegido = null;
+    for (const t of lista) if (String(t.desde) <= fecha) elegido = t;
+    return elegido || lista[0] || null;
+  }
+  function tarifaPanDeZuaza(p, fecha) {
+    const datos = datosTarifasZuaza();
+    const k = claveTarifaDePan(p);
+    if (!datos || !k) return null;
+    const f = fecha || fechaTarifaZuaza();
+    return {
+      clave: k,
+      compra: tramoVigenteTarifa(datos.panes[k].compra, f),
+      venta: tramoVigenteTarifa(datos.panes[k].venta, f)
+    };
+  }
+  function aplicarTarifasZuaza(lista, fecha) {
+    if (!Array.isArray(lista)) return lista;
+    for (const p of lista) {
+      if (!p || p.grupo !== "zuaza") continue;
+      const t = tarifaPanDeZuaza(p, fecha);
+      if (!t) continue;
+      if (t.compra) p.coste = Number(t.compra.precio);
+      if (t.venta) p.pvp = Number(t.venta.precio);
+      p.tarifa = true;
+    }
+    return lista;
+  }
+  /* Para las pruebas: aplicar la tarifa de un día a una lista de panes */
+  window.__catalogoTarifas = { fecha: fechaTarifaZuaza, aplicar: aplicarTarifasZuaza, factor: factorPan };
+
+  function factorPan(p) {
+    const t = tarifaPanDeZuaza(p);
+    const c = t && t.compra;
+    if (c && c.iva !== undefined && c.iva !== null) {
+      return 1 + (Number(c.iva) + Number(c.re || 0)) / 100;
+    }
+    return FACTOR_IMPUESTOS;
+  }
   function margenPan(p) {
-    const pvpNeto = Number(p.pvp) / FACTOR_IMPUESTOS;
+    const pvpNeto = Number(p.pvp) / factorPan(p);
     const abs = pvpNeto - Number(p.coste);
     const pctPvp = pvpNeto > 0 ? (abs / pvpNeto) * 100 : 0;
     const pctCoste = Number(p.coste) > 0 ? (abs / Number(p.coste)) * 100 : 0;
@@ -218,15 +290,18 @@
   }
 
   function pintar() {
+    aplicarTarifasZuaza(panes);
     tabs();
     const lista = panes.filter((p) => p.grupo === grupo);
+    /* Solo los Zuaza que están en el fichero de tarifas llevan los precios fijos */
+    const fijoDe = (p) => grupo === "zuaza" && !!claveTarifaDePan(p);
     $('#cp-filas').innerHTML = lista.map((p) => `
       <tr>
         <td><input class="cp-nombre" value="${esc(p.nombre)}" maxlength="80"
           data-clave="${p.clave}" data-campo="nombre" aria-label="Nombre de ${esc(p.nombre)}"></td>
-        <td class="num"><input class="cp-campo" inputmode="decimal" value="${fmt(p.coste)}"
+        <td class="num"><input class="cp-campo" inputmode="decimal" value="${fmt(p.coste)}"${fijoDe(p) ? ' readonly tabindex="-1" style="background:#f4f7f5;color:#5E6E63;cursor:not-allowed" title="Precio de tarifa: se cambia solo por fecha"' : ''}
           data-clave="${p.clave}" data-campo="coste" aria-label="Coste de ${esc(p.nombre)}"></td>
-        <td class="num"><input class="cp-campo" inputmode="decimal" value="${fmt(p.pvp)}"
+        <td class="num"><input class="cp-campo" inputmode="decimal" value="${fmt(p.pvp)}"${fijoDe(p) ? ' readonly tabindex="-1" style="background:#f4f7f5;color:#5E6E63;cursor:not-allowed" title="Precio de tarifa: se cambia solo por fecha"' : ''}
           data-clave="${p.clave}" data-campo="pvp" aria-label="PVP de ${esc(p.nombre)}"></td>
         <td class="num">${celdaMargen(p)}</td>
         <td class="num"><input class="cp-activo" type="checkbox" ${p.activo !== false ? 'checked' : ''}
@@ -237,10 +312,13 @@
     resumenMargen();
     $('#cp-nota').textContent = grupo === 'panmalato'
       ? 'Panadería hecha en la tienda. Coste inicial = PVP - 20 %; editable a mano.'
-      : 'Coste inicial tomado de la etiqueta de MalatoGestión. El PVP es el que tiene ahora el asador.';
+      : grupo === 'zuaza'
+        ? 'Precios de tarifa (D-425): los fija docs/precios/tarifas-pan-zuaza.json y cambian solos por fecha. Coste = compra con IVA y recargo; PVP = venta. No se editan a mano.'
+        : 'Coste inicial tomado de la etiqueta de MalatoGestión. El PVP es el que tiene ahora el asador.';
     $('#cp-aviso').textContent = '';
     panel.querySelectorAll('input').forEach((inp) => {
       inp.addEventListener('input', () => {
+        if (inp.readOnly) return;
         const p = panes.find((x) => x.clave === inp.dataset.clave);
         if (!p) return;
         if (inp.dataset.campo === 'nombre') p.nombre = inp.value;
@@ -248,6 +326,7 @@
         else { p[inp.dataset.campo] = num(inp.value); actualizarMargen(p); }
       });
       inp.addEventListener('change', () => {
+        if (inp.readOnly) return;
         const p = panes.find((x) => x.clave === inp.dataset.clave);
         if (!p) return;
         if (inp.dataset.campo === 'nombre') p.nombre = inp.value;
@@ -274,7 +353,7 @@
       if (!r.ok) return false;
       const d = await r.json();
       if (!d.ok || !Array.isArray(d.panes)) return false;
-      panes = d.panes;
+      panes = aplicarTarifasZuaza(d.panes);
       return true;
     } catch (e) { return false; }
   }
@@ -348,6 +427,7 @@
   }
 
   async function guardar() {
+    aplicarTarifasZuaza(panes);
     const btn = $('#cp-guardar');
     btn.disabled = true;
     btn.textContent = 'Guardando…';
@@ -360,7 +440,7 @@
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok || !d.ok) throw new Error(d.error || ('HTTP ' + r.status));
-      if (Array.isArray(d.panes)) panes = d.panes;
+      if (Array.isArray(d.panes)) panes = aplicarTarifasZuaza(d.panes);
       if (window.recargarPreciosPanes) await window.recargarPreciosPanes();
       if (d.sync && d.sync.ok) {
         $('#cp-estado').textContent = 'Guardado y sincronizado con el asador';

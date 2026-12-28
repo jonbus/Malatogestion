@@ -1,0 +1,26 @@
+# MALATO · tarifas del pan de Zuaza (D-425)
+# Todos los días a las 00:05 (hora local de la Pi: Europe/Madrid). El script
+# es idempotente: hasta el 31/12/2026 no cambia nada; el 1/1/2027, en la
+# primera pasada, pone los 8 precios nuevos. Si la Pi está apagada a esa hora,
+# Persistent=true lo lanza al encenderla.
+#
+# Instalar:
+#   sudo install -m 644 tarifas-pan-zuaza.timer /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now tarifas-pan-zuaza.timer
+#
+# Comprobar:  systemctl list-timers tarifas-pan-zuaza.timer --all
+# Registro:   journalctl -u tarifas-pan-zuaza.service -n 30 --no-pager
+#
+# Alternativa con cron: docs/precios/cron/tarifas-pan-zuaza (usar UNA de las dos).
+[Unit]
+Description=MALATO - tarifas del pan de Zuaza, cada día a las 00:05
+
+[Timer]
+OnCalendar=*-*-* 00:05:00
+Persistent=true
+AccuracySec=1min
+Unit=tarifas-pan-zuaza.service
+
+[Install]
+WantedBy=timers.target

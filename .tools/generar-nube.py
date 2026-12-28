@@ -1353,6 +1353,9 @@ HTML = """<!DOCTYPE html>
   <p id="clave-mal" style="display:none;color:#B03030;font-size:15px;margin:16px 0 0">
     Esa no es.</p>
 </div>
+<!-- D-425 · TARIFAS DEL PAN DE ZUAZA. Fichero único: docs/precios/tarifas-pan-zuaza.json.
+     El generador lo mete aquí tal cual; la app elige el tramo vigente según el día. -->
+<script type="application/json" id="tarifas-pan-zuaza">__TARIFAS_ZUAZA__</script>
 <script>
 function abrirPuerta(){
   var c = document.getElementById("clave");
@@ -1951,6 +1954,8 @@ async function cargar(){
     if(!r.ok) throw new Error("HTTP " + r.status);
     const d = await r.json();
     if(d.dia) DIA = d.dia;
+    /* D-425: el día de la app manda para la tarifa del pan de Zuaza */
+    actualizarPreciosPanZuaza();
     if(!fechaSel) fechaSel = DIA;   /* si nadie ha elegido día, hoy (si no, la cabecera sale vacía) */
     if(d.version >= versionVista){
       marcas = d.marcas || {};
@@ -5668,24 +5673,69 @@ async function guardarPlantilla(){
    y después la entrada —lo que llega—. Las dos en la misma pantalla. */
 let zuaza = {};
 
-/* precios de COMPRA de Zuaza (coste, con IVA y recargo ya dentro).
-   OJO: la TARIFA 2027 entra en vigor el 1 de enero de 2027 (D-421). Hasta
-   entonces se sigue con los de 2026. El 1/1/2027 hay que cambiarlos a:
-   casero 3,06 · pasas_nueces 3,62 · integral 2,68 · txoripan 1,50 ·
-   molde 3,06 · barra_casera 1,63 · cereales 3,09 · maiz 3,09
-   (tarifa 2027: Casero 2,93 · Barra 1,56 · Molde 2,93 · Integral 2,56 ·
-   Cereales 2,96 · Maíz 2,96 · Pasas/Nueces 3,46 con IVA 4 % + RE 0,5 %;
-   Txoripan 1,35 con IVA 10 % + RE 1,4 %. Tipos AEAT: 4 %→0,5 % · 10 %→1,4 % · 21 %→5,2 %.) */
-const PANES_ZUAZA = [
-  ["casero", "Casero", "2,80"],
-  ["pasas_nueces", "Pasas/Nueces", "3,41"],
-  ["integral", "Integral", "2,40"],
-  ["txoripan", "Txoripan", "1,25"],
-  ["molde", "Molde", "2,80"],
-  ["barra_casera", "Barra Casera", "1,56"],
-  ["cereales", "Cereales", "2,80"],
-  ["maiz", "Maíz", "2,80"]
-];
+/* ------------------------------- TARIFAS DEL PAN DE ZUAZA (D-425)
+   El fichero único es docs/precios/tarifas-pan-zuaza.json. El generador lo
+   incrusta arriba, en <script id="tarifas-pan-zuaza" type="application/json">.
+   Tarifa vigente = tramo con «desde» más reciente que sea <= el día de hoy
+   (DIA, la fecha de la app; si aún no ha llegado, new Date()). Así el
+   1/1/2027 los precios nuevos entran solos, sin regenerar ni desplegar.
+   PANES_ZUAZA guarda los precios de COMPRA (coste con IVA y recargo ya
+   dentro), que es lo que usan la pantalla de Zuaza y el cotejo de facturas.
+   Los de VENTA (PVP) son los que aplica el asador; aquí quedan disponibles
+   por si el catálogo de panes los necesita. */
+const TARIFAS_PAN_ZUAZA = JSON.parse(
+  document.getElementById("tarifas-pan-zuaza").textContent);
+const ORDEN_PANES_ZUAZA = ["casero", "pasas_nueces", "integral", "txoripan",
+                           "molde", "barra_casera", "cereales", "maiz"];
+function fechaParaTarifaZuaza(fecha){
+  if(/^\d{4}-\d{2}-\d{2}$/.test(String(fecha || ""))) return String(fecha);
+  if(/^\d{4}-\d{2}-\d{2}$/.test(String(DIA || ""))) return String(DIA);
+  return new Date().toLocaleDateString("en-CA");
+}
+function tramoPanZuaza(clave, cual, fecha){
+  const pan = (TARIFAS_PAN_ZUAZA.panes || {})[clave];
+  if(!pan) return null;
+  const tramos = (pan[cual || "compra"] || []).slice()
+    .sort((a, b) => String(a.desde).localeCompare(String(b.desde)));
+  let elegido = null;
+  for(const t of tramos) if(String(t.desde) <= fecha) elegido = t;
+  return elegido || tramos[0] || null;
+}
+/* precio de COMPRA vigente (el que usa la pantalla de Zuaza y el cotejo).
+   Con cual = "venta" devuelve el PVP vigente. */
+function precioPanZuaza(clave, fecha, cual){
+  const t = tramoPanZuaza(clave, cual || "compra", fechaParaTarifaZuaza(fecha));
+  return t ? Number(t.precio) : 0;
+}
+function precioConComa(n){ return Number(n).toFixed(2).replace(".", ","); }
+/* la MISMA forma de siempre: [[clave, nombre, "precio,con,coma"], ...] */
+function construirPanesZuaza(fecha){
+  const f = fechaParaTarifaZuaza(fecha);
+  return ORDEN_PANES_ZUAZA.map(k => {
+    const pan = (TARIFAS_PAN_ZUAZA.panes || {})[k] || {};
+    return [k, pan.nombre || k, precioConComa(precioPanZuaza(k, f, "compra"))];
+  });
+}
+let PANES_ZUAZA = construirPanesZuaza();
+/* se reconstruye cada vez que cambia el día de la app */
+function actualizarPreciosPanZuaza(fecha){
+  PANES_ZUAZA = construirPanesZuaza(fecha);
+  return PANES_ZUAZA;
+}
+/* tarifa vigente de todos los panes para un día (pruebas y catálogo) */
+function tarifasZuazaDelDia(fecha){
+  const f = fechaParaTarifaZuaza(fecha);
+  const out = {};
+  for(const k of Object.keys(TARIFAS_PAN_ZUAZA.panes || {})){
+    out[k] = {
+      compra: precioPanZuaza(k, f, "compra"),
+      venta: precioPanZuaza(k, f, "venta"),
+      tramoCompra: tramoPanZuaza(k, "compra", f),
+      tramoVenta: tramoPanZuaza(k, "venta", f)
+    };
+  }
+  return out;
+}
 
 /* COTEJAR LA FACTURA DE ZUAZA (D-395)
    Se elige una entrega (las facturas vienen por semanas), se teclean las
@@ -9145,6 +9195,8 @@ function pintaExtra(){
 /* pinta() es la de siempre, pero ENVUELTA (D-335): haga lo que haga,
    después se salta al campo que toca rellenar. */
 function pinta(){
+  /* D-425: si ha cambiado el día (o alguien lo ha forzado), la tarifa al día */
+  actualizarPreciosPanZuaza();
   pintaPantalla();
   aplicarIrACampo();
 }
@@ -10397,9 +10449,32 @@ _NOVEDAD_ICONO = "data:image/png;base64," + __import__("base64").b64encode(
 _CUAD = json.loads(open("docs/turnos/datos-cuadrante-2026-2027.json", encoding="utf-8").read())
 DATOS["turnos"]["cuadrante"] = _CUAD
 
+# D-425 · TARIFAS DEL PAN DE ZUAZA. Fichero único, compartido con el asador:
+#   docs/precios/tarifas-pan-zuaza.json
+# Se incrusta tal cual en la página y el JavaScript elige el tramo vigente según
+# el día (DIA). No hay que regenerar ni desplegar el 1/1/2027.
+_RUTA_TARIFAS = "docs/precios/tarifas-pan-zuaza.json"
+try:
+    with open(_RUTA_TARIFAS, encoding="utf-8") as _ft:
+        TARIFAS_ZUAZA = json.load(_ft)
+except FileNotFoundError:
+    sys.exit("Falta %s (D-425)" % _RUTA_TARIFAS)
+_PANES_ZUAZA = TARIFAS_ZUAZA.get("panes") or {}
+_ORDEN_PANES_ZUAZA = ["casero", "pasas_nueces", "integral", "txoripan",
+                      "molde", "barra_casera", "cereales", "maiz"]
+for _clave in _ORDEN_PANES_ZUAZA:
+    _pan = _PANES_ZUAZA.get(_clave)
+    if not _pan:
+        sys.exit("A %s le falta el pan %s" % (_RUTA_TARIFAS, _clave))
+    for _cual in ("compra", "venta"):
+        if not _pan.get(_cual):
+            sys.exit("A %s le falta la tarifa de %s de %s" % (_RUTA_TARIFAS, _cual, _clave))
+_TARIFAS_ZUAZA_JSON = json.dumps(TARIFAS_ZUAZA, ensure_ascii=False).replace("</", "<\\/")
+
 html = (HTML.replace("__LOGO_VERDE__", _LOGO_VERDE)
             .replace("__LOGO__", LOGO)
             .replace("__NOVEDAD_ICONO__", _NOVEDAD_ICONO)
+            .replace("__TARIFAS_ZUAZA__", _TARIFAS_ZUAZA_JSON)
             .replace("__DATOS__", json.dumps(DATOS, ensure_ascii=False)))
 # D-418: la tabla de turnos de la Jefa (Propuesta A, autónoma) va incrustada en el HTML
 with open("docs/turnos/propuesta-dias-A.html", "rb") as _ft:

@@ -1,0 +1,7 @@
+# MALATO · tarifas del pan de Zuaza (D-425) · alternativa a systemd timer.
+# Instalar en /etc/cron.d/tarifas-pan-zuaza (root:root, permisos 644).
+# OJO: en /etc/cron.d la línea lleva el usuario (malato) antes del comando.
+# Usar UNA de las dos programaciones: este cron o el timer, no las dos.
+SHELL=/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+5 0 * * * malato /usr/bin/python3 /opt/malato-precios/aplicar-asador.py --db /home/malato/app-pedidos/data/app.db --tarifas /opt/malato-precios/tarifas-pan-zuaza.json >> /home/malato/app-pedidos/data/logs/tarifas-zuaza.log 2>&1
