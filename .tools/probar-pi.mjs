@@ -1334,6 +1334,449 @@ try {
   salida.versionEstado = antes.version;
   salida.notasServidor = antes.notas.length;
   salida.encargosServidor = antes.encargosFecha.length;
+
+  /* 6b · Retirados/Caducados (D-424): dos pestañas, alta con foto comprimida,
+     listado activo, permisos, filtros, editar y archivar (que borra la foto).
+     TODO lo que se crea se borra al final (con /api/retirado-borrar) para
+     dejar el estado como estaba. */
+  const retAntes = await fetch(PAGINA + 'api/estado').then(r => r.json());
+  salida.retiradosAntes = (retAntes.retirados || []).length;
+  const retirados = await evaluar(`(async () => {
+    const r = {};
+    const espera = ms => new Promise(ok => setTimeout(ok, ms));
+    const cuerpo = () => document.getElementById('cuerpo');
+    const boton = (re, raiz) => [...(raiz || document.querySelectorAll('#cuerpo button'))]
+        .find(b => re.test((b.textContent || '').replace(/\\s+/g, ' ').trim()));
+    const esperarA = async (fn, ms) => {
+      const tope = Date.now() + (ms || 6000);
+      while(Date.now() < tope){
+        try{ const v = fn(); if(v) return v; }catch(e){}
+        await espera(120);
+      }
+      return null;
+    };
+    const creados = [];
+    r.creados = creados;
+    try{
+      document.getElementById('login').hidden = true;
+      document.getElementById('app').hidden = false;
+      await cargar();
+      r.dia = DIA;
+      r.enApi = (retirados || []).length;
+
+      /* el botón en el menú de las tres: en la fila de arriba, en 3 columnas
+         (Agenda · Registro de panes + Retirados/Caducados · Tareas/Notas/Novedades) */
+      r.menu = {};
+      for(const q of [{puesto:'tienda',numero:1,id:'op1'},
+                      {puesto:'coordinacion',numero:1,id:'co1'},
+                      {puesto:'gerencia',numero:1,id:'ge1'}]){
+        quien = q; prestado = ''; tab = 'menu'; fechaSel = DIA;
+        retEmpezarAlta(); pintaTabs(); pinta(); await espera(250);
+        const b = boton(/^Retirados\\/?Caducados$/);
+        const fila = document.querySelector('#cuerpo .mn-fila');
+        const cols = fila ? [...fila.children] : [];
+        const texto = i => (cols[i] ? (cols[i].textContent || '') : '');
+        r.menu[q.puesto] = {
+          hayBoton: !!b,
+          onclick: b ? (b.getAttribute('onclick') || '') : '',
+          esBoton: !!(b && b.tagName === 'BUTTON'),
+          tresColumnas: cols.length === 3,
+          col1Agenda: /Agenda/.test(texto(0)),
+          col2Panes: /Registro de panes/.test(texto(1)),
+          col2Retirados: /Retirados\\/?Caducados/.test(texto(1)),
+          col3Extra: /Tareas/.test(texto(2)),
+          col3Notas: /Notas/.test(texto(2)),
+          col3Novedades: /Novedades/.test(texto(2)),
+          /* la Agenda, arriba a la izquierda y con su fecha (no el Calendario laboral de abajo) */
+          agendaConFecha: !!(cols[0] && cols[0].querySelector('.mn-fecha')) &&
+            /(^|\\s)mn-agenda(\\s|$)/.test((cols[0] && cols[0].className) || ''),
+          laboralAbajo: (() => {
+            const abajo = document.querySelector('#cuerpo .mn-abajo');
+            return !!(abajo && /Calendario laboral/.test(abajo.textContent || ''));
+          })(),
+          restoJefa: q.puesto === 'gerencia'
+            ? ['Actividades','Informes','Historial'].every(t => cuerpo().innerHTML.includes(t))
+            : true,
+          hacerDe: cuerpo().innerHTML.includes('Hacer de ')
+        };
+      }
+
+      /* como tienda: se pulsa el botón y se abre la pantalla, con «Nueva alta» activa */
+      quien = {puesto:'tienda',numero:1,id:'op1'}; prestado = ''; tab = 'menu'; fechaSel = DIA;
+      retEmpezarAlta(); pintaTabs(); pinta(); await espera(250);
+      const bRet = boton(/^Retirados\\/?Caducados$/);
+      if(bRet) bRet.click();
+      await espera(400);
+      r.abre = tab === 'retirados';
+      r.sub = (document.getElementById('sub').textContent || '');
+      r.subBien = /Retirados\\/Caducados · /.test(r.sub);
+      r.volverMenu = [...document.querySelectorAll('#tabs .tab')]
+        .some(x => /◀ Menú/.test(x.textContent || ''));
+      r.tabs = !!document.getElementById('ret-tab-alta') && !!document.getElementById('ret-tab-listado');
+      r.tabAltaActiva = (() => {
+        const a = document.getElementById('ret-tab-alta'), l = document.getElementById('ret-tab-listado');
+        return !!(a && l && /activo/.test(a.className) && a.getAttribute('aria-selected') === 'true' &&
+                  !/activo/.test(l.className) && l.getAttribute('aria-selected') === 'false');
+      })();
+      r.tabTextos = [document.getElementById('ret-tab-alta'), document.getElementById('ret-tab-listado')]
+        .map(x => x ? (x.textContent || '').replace(/\\s+/g, ' ').trim() : '');
+      r.formVisible = !!document.getElementById('ret-form') && !!document.getElementById('ret-producto') &&
+        !!document.getElementById('ret-ci') && !!document.getElementById('ret-cantidad') &&
+        !!document.getElementById('ret-motivo') && !!document.getElementById('ret-obs') &&
+        !!document.getElementById('ret-foto');
+      r.fotoInput = (() => {
+        const i = document.getElementById('ret-foto');
+        return i ? { accept: i.getAttribute('accept') || '', capture: i.getAttribute('capture') || '',
+                     type: i.getAttribute('type') || '' } : null;
+      })();
+      r.opcionesMotivo = [...document.querySelectorAll('#ret-motivo option')]
+        .map(x => x.value + ':' + (x.textContent || '').trim());
+      r.destinos = [...document.querySelectorAll('#ret-form .ret-dest')]
+        .map(x => (x.getAttribute('data-dest') || '') + ':' + (x.textContent || '').trim());
+      r.filtrosTienda = !document.getElementById('ret-filtros');
+      r.listaEnAlta = !document.querySelector('#cuerpo .ret-reg');
+
+      /* rellenar el formulario por DOM, como lo haría una persona */
+      const poner = (id, v) => {
+        const el = document.getElementById(id);
+        if(!el) return false;
+        el.value = v;
+        el.dispatchEvent(new Event('input', {bubbles:true}));
+        el.dispatchEvent(new Event('change', {bubbles:true}));
+        return true;
+      };
+      const producto = 'PRUEBA retirado ' + Date.now() + '-' + Math.floor(Math.random() * 1000);
+      r.productoPrueba = producto;
+      r.relleno = poner('ret-producto', producto) && poner('ret-ci', 'PRUEBA-CI-01933') &&
+        poner('ret-cantidad', '2,5') && poner('ret-obs', 'Prueba automática: se borra al terminar');
+      const selMotivo = document.getElementById('ret-motivo');
+      if(selMotivo){ selMotivo.value = 'roto'; selMotivo.dispatchEvent(new Event('change', {bubbles:true})); }
+      const bDest = document.querySelector('#ret-form [data-dest="fregadera"]');
+      if(bDest) bDest.click();
+      await espera(300);
+      r.destinoMarcado = !!document.querySelector('#ret-form .ret-dest.on[data-dest="fregadera"]');
+      r.valoresTrasRepintar = {
+        producto: (document.getElementById('ret-producto') || {}).value || '',
+        ci: (document.getElementById('ret-ci') || {}).value || '',
+        cantidad: (document.getElementById('ret-cantidad') || {}).value || '',
+        motivo: (document.getElementById('ret-motivo') || {}).value || '',
+        obs: (document.getElementById('ret-obs') || {}).value || ''
+      };
+      /* la foto: se inyecta una imagen pequeña en el input de fichero, como si
+         se hubiera hecho con la cámara. La app la comprime con canvas a JPEG. */
+      const fotoOk = await (async () => {
+        /* una foto GRANDE (1600x1200): así se comprueba que la app la baja a
+           ~1000 px de lado mayor y la convierte en JPEG antes de guardarla */
+        const cv = document.createElement('canvas');
+        cv.width = 1600; cv.height = 1200;
+        const ctx = cv.getContext('2d');
+        ctx.fillStyle = '#2E9E4B'; ctx.fillRect(0, 0, 1600, 1200);
+        ctx.fillStyle = '#fff'; ctx.fillRect(200, 200, 1200, 800);
+        ctx.fillStyle = '#C62828'; ctx.font = 'bold 160px sans-serif';
+        ctx.fillText('PRUEBA', 470, 700);
+        const blob = await new Promise(ok => cv.toBlob(ok, 'image/png'));
+        if(!blob) return false;
+        const file = new File([blob], 'prueba.png', {type: 'image/png'});
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        const inp = document.getElementById('ret-foto');
+        if(!inp) return false;
+        inp.files = dt.files;
+        inp.dispatchEvent(new Event('change', {bubbles:true}));
+        return await esperarA(() => {
+          const img = document.getElementById('ret-foto-prev');
+          return (typeof retFoto === 'string' && retFoto.indexOf('data:image/jpeg;base64,') === 0 &&
+            img && img.complete && img.naturalWidth > 0) ? retFoto : null;
+        }, 8000);
+      })();
+      r.fotoComprimida = typeof fotoOk === 'string' && fotoOk.indexOf('data:image/jpeg;base64,') === 0;
+      r.fotoPequena = r.fotoComprimida && fotoOk.length < 400 * 1024;
+      r.fotoPreview = !!document.getElementById('ret-foto-prev');
+      r.fotoLado = (() => {
+        const img = document.getElementById('ret-foto-prev');
+        return img ? [img.naturalWidth || 0, img.naturalHeight || 0] : [0, 0];
+      })();
+      r.botonQuitarFoto = !!document.getElementById('ret-quitar-foto');
+      const guardar = document.getElementById('ret-guardar');
+      r.botonGuardar = guardar ? (guardar.textContent || '').trim() : '';
+      if(guardar) guardar.click();
+      /* esperar a que el alta llegue al servidor y la app se repinte con el listado */
+      const nuevo = await esperarA(() => (retirados || []).find(x => x.producto === producto), 8000);
+      if(nuevo){ creados.push(nuevo.id); r.idPrueba = nuevo.id; }
+      r.creado = !!nuevo;
+      r.servidor = nuevo ? { id: nuevo.id, producto: nuevo.producto, ci: nuevo.ci,
+        cantidad: nuevo.cantidad, motivo: nuevo.motivo, destino: nuevo.destino, obs: nuevo.obs,
+        quien: nuevo.quien, fecha: nuevo.fecha, hora: nuevo.hora, archivado: nuevo.archivado,
+        fotoTipo: typeof nuevo.foto === 'string' ? nuevo.foto.slice(0, 23) : null,
+        fotoLen: typeof nuevo.foto === 'string' ? nuevo.foto.length : 0 } : null;
+      const idP = nuevo ? nuevo.id : '';
+      await esperarA(() => document.querySelector('#cuerpo .ret-reg[data-id="' + idP + '"]'), 5000);
+      await espera(300);
+      const filaMia = () => document.querySelector('#cuerpo .ret-reg[data-id="' + idP + '"]');
+      const textoFila = () => { const f = filaMia(); return f ? (f.textContent || '').replace(/\\s+/g, ' ').trim() : ''; };
+      /* tras guardar: «Listado activo», con el nuevo arriba y su motivo/destino */
+      r.trasGuardar = {
+        pestanaListado: !!document.getElementById('ret-tab-listado') &&
+          /activo/.test(document.getElementById('ret-tab-listado').className),
+        pestanaAltaInactiva: !!document.getElementById('ret-tab-alta') &&
+          !/activo/.test(document.getElementById('ret-tab-alta').className),
+        formCerrado: !document.getElementById('ret-form'),
+        fila: !!filaMia(),
+        primeraFila: (() => { const f = document.querySelector('#cuerpo .ret-reg'); return f ? f.getAttribute('data-id') : ''; })(),
+        textoFila: textoFila(),
+        chipMotivo: (() => { const f = filaMia(); const c = f ? f.querySelector('.ret-chip.roto') : null; return c ? (c.textContent || '').trim() : ''; })(),
+        chipDestino: (() => { const f = filaMia(); const c = f ? f.querySelector('.ret-chip.dest') : null; return c ? (c.textContent || '').trim() : ''; })(),
+        meta: (() => { const f = filaMia(); const m = f ? f.querySelector('.ret-meta') : null; return m ? (m.textContent || '').trim() : ''; })(),
+        cantidad: (() => { const f = filaMia(); const c = f ? f.querySelector('.ret-cant') : null; return c ? (c.textContent || '').trim() : ''; })(),
+        fotoMini: !!document.querySelector('#cuerpo .ret-reg[data-id="' + idP + '"] .ret-foto-thumb'),
+        fotoSrc: (() => { const im = document.querySelector('#cuerpo .ret-reg[data-id="' + idP + '"] .ret-foto-thumb'); return im ? String(im.getAttribute('src') || '').slice(0, 23) : ''; })(),
+        botonTabs: !!document.getElementById('ret-tab-listado')
+      };
+      /* la foto se ve al pulsar la miniatura */
+      const mini = document.querySelector('#cuerpo .ret-reg[data-id="' + idP + '"] .ret-foto-btn');
+      if(mini){ mini.click(); await espera(350); }
+      r.fotoSeVe = (() => {
+        const v = document.querySelector('#cuerpo .ret-foto-ver img');
+        return !!(v && String(v.getAttribute('src') || '').indexOf('data:image/jpeg;base64,') === 0);
+      })();
+      /* tienda: ni Editar ni Archivar ni Borrar, y sin filtros de gestión */
+      r.op1SinBotones = !boton(/Editar/) && !boton(/Archivar/) && !boton(/Borrar/) &&
+        !document.querySelector('#cuerpo .ret-acc');
+      r.op1SinFiltros = !document.getElementById('ret-filtros');
+      r.op1SinEditarEnFila = !/Editar|Archivar|Borrar/.test(textoFila());
+      /* el formulario de alta vuelve vacío */
+      const bAlta2 = document.getElementById('ret-tab-alta');
+      if(bAlta2) bAlta2.click();
+      await espera(350);
+      r.formVacioTrasGuardar = !((document.getElementById('ret-producto') || {}).value || '') &&
+        !((document.getElementById('ret-ci') || {}).value || '') &&
+        !((document.getElementById('ret-cantidad') || {}).value || '');
+      const bList2 = document.getElementById('ret-tab-listado');
+      if(bList2) bList2.click();
+      await espera(350);
+
+      /* como Jefa y como coordinación: salen Editar y Archivar (no Borrar) */
+      const botonesGestion = () => {
+        const f = filaMia();
+        const ed = f ? f.querySelector('.ret-editar') : null;
+        const ar = f ? f.querySelector('.ret-archivar') : null;
+        return {
+          editar: !!(ed && /Editar/.test(ed.textContent || '')),
+          archivar: !!(ar && /Archivar/.test(ar.textContent || '')),
+          sinBorrar: !(f && [...f.querySelectorAll('button')].some(x => /Borrar/.test(x.textContent || '')))
+        };
+      };
+      quien = {puesto:'gerencia',numero:1,id:'ge1'}; pinta(); await espera(350);
+      r.jefaBotones = botonesGestion();
+      r.jefaFiltros = !!document.getElementById('ret-filtros');
+      quien = {puesto:'coordinacion',numero:1,id:'co1'}; pinta(); await espera(350);
+      r.co1Botones = botonesGestion();
+      r.co1Filtros = {
+        hay: !!document.getElementById('ret-filtros'),
+        dia: !!document.getElementById('ret-filtro-dia'),
+        motivo: !!document.getElementById('ret-filtro-motivo'),
+        destino: !!document.getElementById('ret-filtro-destino')
+      };
+      /* totales = lo que se ve, sacado del estado */
+      const esperados = () => {
+        const rs = (retirados || []).filter(x => !x.archivado && x.fecha === DIA &&
+          (!retFiltroMotivo || x.motivo === retFiltroMotivo) &&
+          (!retFiltroDestino || x.destino === retFiltroDestino));
+        const uds = Math.round(rs.reduce((s, x) => s + (Number(x.cantidad) || 0), 0) * 100) / 100;
+        return { n: rs.length, uds: uds };
+      };
+      const fmt = n => String(Math.round(Number(n) * 100) / 100).replace('.', ',');
+      const textoTotal = () => {
+        const t = (document.getElementById('ret-totales') || {}).textContent || '';
+        return t.replace(/\\s+/g, ' ').trim();
+      };
+      const totalesOk = () => {
+        const e = esperados();
+        return textoTotal() === ('Total: ' + e.n + (e.n === 1 ? ' apunte' : ' apuntes') + ' · ' +
+          fmt(e.uds) + (e.uds === 1 ? ' unidad' : ' unidades'));
+      };
+      r.totales = { texto: textoTotal(), ok: totalesOk(), esperado: esperados() };
+
+      /* filtro de motivo: solo los «roto» (el de prueba lo es) */
+      const selM = document.getElementById('ret-filtro-motivo');
+      r.filtroMotivoOk = false;
+      if(selM){
+        selM.value = 'roto'; selM.dispatchEvent(new Event('change', {bubbles:true})); await espera(350);
+        const filas = [...document.querySelectorAll('#cuerpo .ret-reg')];
+        r.filtroMotivoOk = filas.length > 0 &&
+          filas.every(f => (f.textContent || '').includes('Roto')) && !!filaMia() && totalesOk();
+      }
+      /* filtro de dónde se deja: basura (el de prueba se dejó en Fregadera) */
+      const selD = document.getElementById('ret-filtro-destino');
+      r.filtroDestinoOk = false;
+      if(selD){
+        selD.value = 'basura'; selD.dispatchEvent(new Event('change', {bubbles:true})); await espera(350);
+        const filas = [...document.querySelectorAll('#cuerpo .ret-reg')];
+        r.filtroDestinoOk = !filaMia() &&
+          filas.every(f => (f.textContent || '').includes('Basura')) && totalesOk();
+        selD.value = ''; selD.dispatchEvent(new Event('change', {bubbles:true})); await espera(300);
+        const sm = document.getElementById('ret-filtro-motivo');
+        if(sm){ sm.value = ''; sm.dispatchEvent(new Event('change', {bubbles:true})); await espera(300); }
+        r.sinFiltrosVuelve = !!filaMia() && totalesOk();
+      }
+      /* filtro de día: ayer -> el de hoy no sale; hoy -> vuelve */
+      const bAyer = document.getElementById('ret-dia-ayer');
+      r.filtroDiaOk = false;
+      if(bAyer){
+        bAyer.click(); await espera(350);
+        const ayerSin = !filaMia();
+        const bHoy = document.getElementById('ret-dia-hoy');
+        if(bHoy){ bHoy.click(); await espera(350); }
+        r.filtroDiaOk = ayerSin && !!filaMia() && totalesOk();
+      }
+
+      /* editar: se carga en el formulario, se cambia la cantidad y se guarda */
+      r.edicion = {};
+      {
+        const f = filaMia();
+        const bEditar = f ? f.querySelector('.ret-editar') : null;
+        if(bEditar) bEditar.click();
+        await espera(450);
+        const ed = {
+          enFormulario: !!document.getElementById('ret-form') &&
+            (document.getElementById('ret-producto') || {}).value === producto,
+          cantidadCargada: (document.getElementById('ret-cantidad') || {}).value || '',
+          motivoCargado: (document.getElementById('ret-motivo') || {}).value || '',
+          destinoCargado: (() => { const d = document.querySelector('#ret-form .ret-dest.on'); return d ? (d.getAttribute('data-dest') || '') : ''; })(),
+          fotoCargada: !!document.getElementById('ret-foto-prev'),
+          botonGuardar: (() => { const b = document.getElementById('ret-guardar'); return b ? (b.textContent || '').trim() : ''; })(),
+          avisoEdicion: !!document.querySelector('.ret-editando-aviso'),
+          pestanaAlta: !!document.getElementById('ret-tab-alta') && /activo/.test(document.getElementById('ret-tab-alta').className)
+        };
+        const inpCant = document.getElementById('ret-cantidad');
+        if(inpCant){ inpCant.value = '3'; inpCant.dispatchEvent(new Event('input', {bubbles:true})); }
+        const inpObs = document.getElementById('ret-obs');
+        if(inpObs){ inpObs.value = 'Prueba automática: editado'; inpObs.dispatchEvent(new Event('input', {bubbles:true})); }
+        const bGuardar = document.getElementById('ret-guardar');
+        if(bGuardar) bGuardar.click();
+        const editado = await esperarA(() => (retirados || []).find(x => x.id === idP && Number(x.cantidad) === 3), 8000);
+        await espera(350);
+        ed.guardado = !!editado;
+        ed.cantidad = editado ? editado.cantidad : null;
+        ed.obs = editado ? editado.obs : '';
+        ed.quienSigueSiendo = editado ? editado.quien : '';
+        ed.qEdit = editado ? editado.qEdit : '';
+        ed.fotoSigue = !!(editado && editado.foto);
+        ed.volvioAlListado = !document.getElementById('ret-form') &&
+          !!document.getElementById('ret-tab-listado') && /activo/.test(document.getElementById('ret-tab-listado').className);
+        ed.filaCantidad = (() => { const ff = filaMia(); const c = ff ? ff.querySelector('.ret-cant') : null; return c ? (c.textContent || '').trim() : ''; })();
+        ed.metaEditado = (() => { const ff = filaMia(); const m = ff ? ff.querySelector('.ret-meta') : null; return m ? (m.textContent || '').trim() : ''; })();
+        r.edicion = ed;
+      }
+
+      /* archivar: pregunta, decir que no no archiva; decir que sí lo saca del
+         listado activo, lo marca archivado y el servidor le borra la foto */
+      r.archivo = {};
+      {
+        const f = filaMia();
+        const bArch = f ? f.querySelector('.ret-archivar') : null;
+        if(bArch) bArch.click();
+        await espera(400);
+        const modal = document.getElementById('ret-confirmar');
+        r.archivo.pregunta = !!modal && /¿Archivar este retirado\\?/.test(modal.textContent || '');
+        r.archivo.diceFoto = !!modal && /se borrará su foto/.test(modal.textContent || '');
+        r.archivo.sigueTrasPreguntar = (() => {
+          const x = (retirados || []).find(y => y.id === idP);
+          return !!(x && x.archivado !== true) && !!filaMia();
+        })();
+        const no = modal ? [...modal.querySelectorAll('button')].find(b => /No, dejarlo/.test(b.textContent || '')) : null;
+        if(no){ no.click(); await espera(400); }
+        r.archivo.seCierra = !document.getElementById('ret-confirmar');
+        r.archivo.sigueTrasNo = (() => {
+          const x = (retirados || []).find(y => y.id === idP);
+          return !!(x && x.archivado !== true) && !!filaMia();
+        })();
+        /* ahora sí: Archivar -> Sí, archivarlo */
+        const f2 = filaMia();
+        const b2 = f2 ? f2.querySelector('.ret-archivar') : null;
+        if(b2) b2.click();
+        await espera(400);
+        const modal2 = document.getElementById('ret-confirmar');
+        const si = modal2 ? [...modal2.querySelectorAll('button')].find(b => /Sí, archivarlo/.test(b.textContent || '')) : null;
+        if(si) si.click();
+        const arch = await esperarA(() => (retirados || []).find(x => x.id === idP && x.archivado === true), 8000);
+        await espera(450);
+        r.archivo.ok = !!arch;
+        r.archivo.archivado = !!(arch && arch.archivado === true);
+        r.archivo.qArchivo = arch ? (arch.qArchivo || '') : '';
+        r.archivo.hArchivo = arch ? (arch.hArchivo || '') : '';
+        r.archivo.fArchivo = arch ? (arch.fArchivo || '') : '';
+        r.archivo.archivadoEl = arch ? (arch.archivadoEl || '') : '';
+        r.archivo.sinFotoEnApp = !!(arch && !('foto' in arch));
+        r.archivo.fotoEnApp = arch && arch.foto ? String(arch.foto).slice(0, 30) : null;
+        r.archivo.noSaleEnListado = !filaMia();
+        r.archivo.modalCerrado = !document.getElementById('ret-confirmar');
+        r.archivo.aviso = (document.getElementById('txt-sync') || {}).textContent || '';
+        /* comprobado en el ESTADO del servidor, con el registro todavía guardado */
+        try{
+          const est = await fetch('/api/estado', {cache: 'no-store'}).then(x => x.json());
+          const enEstado = (est.retirados || []).find(x => x.id === idP) || null;
+          r.archivo.enEstado = enEstado ? {
+            archivado: enEstado.archivado === true,
+            sinFoto: !('foto' in enEstado),
+            qArchivo: enEstado.qArchivo || '',
+            hArchivo: enEstado.hArchivo || '',
+            fArchivo: enEstado.fArchivo || '',
+            archivadoEl: enEstado.archivadoEl || '',
+            quien: enEstado.quien || ''
+          } : null;
+        }catch(e){ r.archivo.enEstado = { error: String(e && e.message || e) }; }
+      }
+    }catch(e){
+      r.excepcion = String(e && e.message || e);
+    }finally{
+      /* limpiar SIEMPRE: el registro de prueba se borra de verdad con
+         /api/retirado-borrar (la UI ya no borra: archiva). */
+      r.limpiados = [];
+      const ids = [];
+      if(r.idPrueba) ids.push(r.idPrueba);
+      for(const id of creados) if(ids.indexOf(id) < 0) ids.push(id);
+      for(const id of ids){
+        try{
+          const rr = await fetch('/api/retirado-borrar', { method:'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({id: id, quien: 'co1'}) });
+          const dd = await rr.json().catch(() => ({}));
+          if(rr.ok && dd.ok){
+            retirados = Array.isArray(dd.retirados) ? dd.retirados : retirados;
+            r.limpiados.push(id);
+          }
+        }catch(e){}
+      }
+      try{ retEmpezarAlta(); }catch(e){}
+    }
+    r.errores = window.__errores || [];
+    return r;
+  })()`);
+  salida.retirados = retirados;
+
+  /* por si la página se cayó antes de su limpieza: borrar desde aquí los
+     retirados de prueba y comprobar que el estado queda como estaba */
+  try{
+    const idsRet = (salida.retirados && salida.retirados.creados) || [];
+    for(const id of idsRet){
+      const est = await fetch(PAGINA + 'api/estado').then(r => r.json());
+      if((est.retirados || []).some(x => x.id === id)){
+        await fetch(PAGINA + 'api/retirado-borrar', { method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ id: id, quien: 'co1' }) });
+      }
+    }
+    const despues = await fetch(PAGINA + 'api/estado').then(r => r.json());
+    salida.retiradosDespues = {
+      total: (despues.retirados || []).length,
+      iguales: JSON.stringify(despues.retirados || []) === JSON.stringify(retAntes.retirados || []),
+      marcasIguales: JSON.stringify(despues.marcas || {}) === JSON.stringify(retAntes.marcas || {}),
+      notasIguales: JSON.stringify(despues.notas || []) === JSON.stringify(retAntes.notas || []),
+      encargosIguales: JSON.stringify(despues.encargosFecha || []) === JSON.stringify(retAntes.encargosFecha || []),
+      versionSubio: despues.version !== retAntes.version
+    };
+  }catch(e){ salida.retiradosDespues = { error: String(e && e.message || e) }; }
 } catch (e) {
   salida.excepcion = String(e && e.message || e);
 } finally {
@@ -1474,6 +1917,139 @@ if (!salida.actividades) {
   if (A.hayPartesPorDia && !(A.pasadasPartes > 0)) fallos.push('no se ha comprobado una tarea pasada con partes');
 }
 if (salida.errores && salida.errores.length) fallos.push('errores JS: ' + salida.errores.join(' | '));
+
+/* 6b · Retirados/Caducados (D-424) */
+const RT = salida.retirados || {};
+if (!salida.retirados) {
+  fallos.push('no se pudo ejecutar la prueba de Retirados/Caducados');
+} else {
+  if (RT.excepcion) fallos.push('retirados: ' + RT.excepcion);
+  /* el botón en el menú de las tres y la fila de arriba en 3 columnas */
+  for (const p of ['tienda', 'coordinacion', 'gerencia']) {
+    const m = (RT.menu || {})[p] || {};
+    if (m.hayBoton !== true) fallos.push('el botón Retirados/Caducados no está en el menú de ' + p);
+    if (m.tresColumnas !== true) fallos.push('la fila de arriba del menú de ' + p + ' no tiene 3 columnas');
+    if (m.col1Agenda !== true || m.agendaConFecha !== true) fallos.push('el menú de ' + p + ' no lleva la Agenda con su fecha en la primera columna');
+    if (m.col2Panes !== true || m.col2Retirados !== true) fallos.push('el menú de ' + p + ' no lleva Registro de panes y Retirados/Caducados en la segunda columna');
+    if (m.col3Extra !== true || m.col3Notas !== true || m.col3Novedades !== true) fallos.push('el menú de ' + p + ' no lleva Tareas extra, Notas y Novedades en la tercera columna');
+    if (m.restoJefa !== true) fallos.push('el menú de la Jefa ha perdido Actividades, Informes o Historial');
+    if (m.hacerDe !== true) fallos.push('el menú de ' + p + ' ha perdido «Hacer de…»');
+    if (m.laboralAbajo !== true) fallos.push('el menú de ' + p + ' ha perdido el Calendario laboral de abajo');
+    if (m.onclick !== "abrirSeccion('retirados')") fallos.push('el botón de ' + p + ' no llama a abrirSeccion(retirados)');
+  }
+  if (RT.abre !== true) fallos.push('pulsar Retirados/Caducados no abre la pantalla');
+  if (RT.subBien !== true) fallos.push('la cabecera no dice «Retirados/Caducados · fecha» (' + RT.sub + ')');
+  if (RT.volverMenu !== true) fallos.push('la pantalla de Retirados no tiene el botón «◀ Menú»');
+  if (RT.tabs !== true) fallos.push('no salen las dos pestañas (Nueva alta / Listado activo)');
+  if ((RT.tabTextos || [])[0] !== 'Nueva alta' || !/^Listado activo/.test((RT.tabTextos || [])[1] || '')) {
+    fallos.push('las pestañas no se llaman «Nueva alta» y «Listado activo» (' + JSON.stringify(RT.tabTextos) + ')');
+  }
+  if (RT.tabAltaActiva !== true) fallos.push('«Nueva alta» no es la pestaña activa al entrar');
+  if (RT.formVisible !== true) fallos.push('al entrar no sale el formulario de alta completo');
+  if (!RT.fotoInput || RT.fotoInput.type !== 'file' || RT.fotoInput.accept !== 'image/*' || RT.fotoInput.capture !== 'environment') {
+    fallos.push('el campo de la foto no es un input de imagen con capture="environment" (' + JSON.stringify(RT.fotoInput) + ')');
+  }
+  if ((RT.opcionesMotivo || []).join('|') !== 'caducado:Caducado|roto:Roto|proveedor:Retirado por proveedor|otro:Otro') {
+    fallos.push('el desplegable de motivo no trae Caducado / Roto / Retirado por proveedor / Otro (' + (RT.opcionesMotivo || []).join(' | ') + ')');
+  }
+  if ((RT.destinos || []).join('|') !== 'camara:Cámara|fregadera:Fregadera|basura:Basura') {
+    fallos.push('los botones de «¿dónde se deja?» no son Cámara / Fregadera / Basura (' + (RT.destinos || []).join(' | ') + ')');
+  }
+  if (RT.filtrosTienda !== true) fallos.push('tienda ve los filtros de gestión');
+  if (RT.listaEnAlta !== true) fallos.push('en «Nueva alta» sale también el listado');
+  if (RT.relleno !== true) fallos.push('no se pudo rellenar el formulario de alta por DOM');
+  if (RT.destinoMarcado !== true) fallos.push('el botón del destino no se queda marcado');
+  const VR = RT.valoresTrasRepintar || {};
+  if (VR.producto !== RT.productoPrueba || VR.ci !== 'PRUEBA-CI-01933' || VR.cantidad !== '2,5' ||
+      VR.motivo !== 'roto' || VR.obs !== 'Prueba automática: se borra al terminar') {
+    fallos.push('al repintar el formulario se pierde lo escrito (' + JSON.stringify(VR) + ')');
+  }
+  if (RT.fotoComprimida !== true) fallos.push('la foto elegida no se comprime a JPEG en el cliente');
+  if (RT.fotoPequena !== true) fallos.push('la foto comprimida es demasiado grande');
+  if (Math.max((RT.fotoLado || [0, 0])[0], (RT.fotoLado || [0, 0])[1]) !== 1000 ||
+      (RT.fotoLado || [0, 0])[1] !== 750) {
+    fallos.push('la foto grande (1600x1200) no se baja a 1000x750 (' + JSON.stringify(RT.fotoLado) + ')');
+  }
+  if (RT.fotoPreview !== true || RT.botonQuitarFoto !== true) fallos.push('la foto elegida no enseña miniatura y botón para quitarla');
+  if (RT.botonGuardar !== 'Guardar el retirado') fallos.push('el botón de guardar no dice «Guardar el retirado» (' + RT.botonGuardar + ')');
+  if (RT.creado !== true) fallos.push('el alta de prueba no llegó a guardarse');
+  const SRV = RT.servidor || {};
+  if (SRV.producto !== RT.productoPrueba || SRV.ci !== 'PRUEBA-CI-01933') fallos.push('el retirado guardado no lleva el producto / C.I. de la prueba');
+  if (SRV.cantidad !== 2.5) fallos.push('la cantidad «2,5» no se guarda como 2.5 (' + SRV.cantidad + ')');
+  if (SRV.motivo !== 'roto' || SRV.destino !== 'fregadera') fallos.push('el motivo/destino guardados no son roto/fregadera (' + SRV.motivo + '/' + SRV.destino + ')');
+  if (SRV.quien !== 'op1' || SRV.archivado !== false) fallos.push('el alta no queda a nombre de op1 y activa (' + SRV.quien + ' / ' + SRV.archivado + ')');
+  if (SRV.fecha !== RT.dia) fallos.push('el alta no queda con la fecha de hoy (' + SRV.fecha + ' / ' + RT.dia + ')');
+  if (!/^\d{2}:\d{2}$/.test(SRV.hora || '')) fallos.push('el alta no queda con su hora (' + SRV.hora + ')');
+  if (SRV.fotoTipo !== 'data:image/jpeg;base64,') fallos.push('la foto guardada no es un JPEG en dataURL (' + SRV.fotoTipo + ')');
+  const TG = RT.trasGuardar || {};
+  if (TG.pestanaListado !== true || TG.pestanaAltaInactiva !== true) fallos.push('tras guardar el alta no queda activa «Listado activo»');
+  if (TG.formCerrado !== true) fallos.push('tras guardar el alta el formulario sigue abierto');
+  if (TG.fila !== true) fallos.push('el retirado de prueba no aparece en el Listado activo');
+  if (TG.primeraFila !== RT.idPrueba) fallos.push('el retirado recién apuntado no sale el primero (lo más nuevo arriba)');
+  if ((TG.textoFila || '').indexOf(RT.productoPrueba || '@@') < 0) fallos.push('la fila del Listado activo no enseña el producto');
+  if (!/C\.I\. PRUEBA-CI-01933/.test(TG.textoFila || '')) fallos.push('la fila no enseña la C.I.');
+  if (TG.chipMotivo !== 'Roto') fallos.push('la fila no enseña el chip del motivo «Roto» (' + TG.chipMotivo + ')');
+  if (TG.chipDestino !== '→ Fregadera') fallos.push('la fila no enseña el chip del destino «→ Fregadera» (' + TG.chipDestino + ')');
+  if (TG.cantidad !== '2,5') fallos.push('la fila no enseña la cantidad con coma (2,5): ' + TG.cantidad);
+  if (!/^\d{2}:\d{2} · Tienda 1$/.test(TG.meta || '')) fallos.push('la fila no enseña hora y quién lo apuntó (Tienda 1): ' + TG.meta);
+  if (TG.fotoMini !== true || TG.fotoSrc !== 'data:image/jpeg;base64,') fallos.push('la fila no enseña la miniatura de la foto guardada');
+  if (RT.fotoSeVe !== true) fallos.push('al pulsar la miniatura no se ve la foto');
+  if (RT.op1SinBotones !== true || RT.op1SinEditarEnFila !== true) fallos.push('tienda ve botones de Editar / Archivar / Borrar');
+  if (RT.op1SinFiltros !== true) fallos.push('tienda ve filtros de gestión en el listado');
+  if (RT.formVacioTrasGuardar !== true) fallos.push('el formulario de alta no queda vacío tras guardar');
+  /* permisos de gestión */
+  const JB = RT.jefaBotones || {}, CB = RT.co1Botones || {};
+  if (JB.editar !== true || JB.archivar !== true || JB.sinBorrar !== true) fallos.push('la Jefa no ve Editar y Archivar (y sí Borrar) en la fila: ' + JSON.stringify(JB));
+  if (RT.jefaFiltros !== true) fallos.push('la Jefa no ve los filtros del listado');
+  if (CB.editar !== true || CB.archivar !== true || CB.sinBorrar !== true) fallos.push('coordinación no ve Editar y Archivar (y sí Borrar) en la fila: ' + JSON.stringify(CB));
+  const CF = RT.co1Filtros || {};
+  if (CF.hay !== true || CF.dia !== true || CF.motivo !== true || CF.destino !== true) fallos.push('coordinación no ve los filtros de día / motivo / destino');
+  if (!RT.totales || RT.totales.ok !== true) fallos.push('el total de apuntes y unidades no cuadra con lo que se ve (' + ((RT.totales || {}).texto || '') + '; esperaba ' + JSON.stringify((RT.totales || {}).esperado) + ')');
+  if (RT.filtroMotivoOk !== true) fallos.push('el filtro de motivo no deja solo los del motivo elegido');
+  if (RT.filtroDestinoOk !== true) fallos.push('el filtro de dónde se deja no deja solo los del destino elegido');
+  if (RT.sinFiltrosVuelve !== true) fallos.push('al quitar los filtros no vuelve el retirado de prueba');
+  if (RT.filtroDiaOk !== true) fallos.push('el filtro de día (ayer / hoy) no filtra por fecha');
+  /* editar */
+  const ED = RT.edicion || {};
+  if (ED.enFormulario !== true) fallos.push('Editar no carga el registro en el formulario');
+  if (ED.cantidadCargada !== '2,5' || ED.motivoCargado !== 'roto' || ED.destinoCargado !== 'fregadera') fallos.push('Editar no carga cantidad / motivo / destino (' + ED.cantidadCargada + ' · ' + ED.motivoCargado + ' · ' + ED.destinoCargado + ')');
+  if (ED.fotoCargada !== true) fallos.push('Editar no carga la foto que tenía');
+  if (ED.botonGuardar !== 'Guardar cambios') fallos.push('al editar, el botón no dice «Guardar cambios» (' + ED.botonGuardar + ')');
+  if (ED.avisoEdicion !== true) fallos.push('al editar no avisa de que se está editando');
+  if (ED.pestanaAlta !== true) fallos.push('al editar no se abre el formulario en «Nueva alta»');
+  if (ED.guardado !== true || ED.cantidad !== 3) fallos.push('los cambios de la edición no se guardan (cantidad ' + ED.cantidad + ')');
+  if (ED.obs !== 'Prueba automática: editado') fallos.push('la edición no guarda las observaciones (' + ED.obs + ')');
+  if (ED.quienSigueSiendo !== 'op1' || ED.qEdit !== 'co1') fallos.push('editar cambia quién lo apuntó o no anota quién editó (' + ED.quienSigueSiendo + ' / ' + ED.qEdit + ')');
+  if (ED.fotoSigue !== true) fallos.push('una edición que no toca la foto la pierde');
+  if (ED.volvioAlListado !== true) fallos.push('tras guardar la edición no se vuelve al Listado activo');
+  if (ED.filaCantidad !== '3') fallos.push('la fila no enseña la cantidad editada (3): ' + ED.filaCantidad);
+  if (!/editado por Coordinadora 1/.test(ED.metaEditado || '')) fallos.push('la fila no anota quién lo editó: ' + ED.metaEditado);
+  /* archivar: confirmación, borrado de la foto y desaparición del listado activo */
+  const AR = RT.archivo || {};
+  if (AR.pregunta !== true) fallos.push('al archivar no pregunta antes');
+  if (AR.diceFoto !== true) fallos.push('el aviso de archivar no dice que se borrará la foto');
+  if (AR.sigueTrasPreguntar !== true || AR.sigueTrasNo !== true || AR.seCierra !== true) fallos.push('decir que no al archivar lo archiva igualmente o no cierra el bocadillo');
+  if (AR.ok !== true || AR.archivado !== true) fallos.push('Archivar no deja el registro con archivado:true');
+  if (AR.qArchivo !== 'co1' || !/^\d{2}:\d{2}$/.test(AR.hArchivo || '') || AR.fArchivo !== RT.dia ||
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(AR.archivadoEl || '')) {
+    fallos.push('Archivar no apunta quién / hora / día / momento (' + [AR.qArchivo, AR.hArchivo, AR.fArchivo, AR.archivadoEl].join(' · ') + ')');
+  }
+  if (AR.sinFotoEnApp !== true || AR.fotoEnApp !== null) fallos.push('al archivar no se borra la foto del registro en la app (' + AR.fotoEnApp + ')');
+  if (AR.noSaleEnListado !== true) fallos.push('el archivado sigue saliendo en el Listado activo');
+  if (AR.modalCerrado !== true) fallos.push('el bocadillo de archivar no se cierra');
+  const EA = AR.enEstado || {};
+  if (EA.archivado !== true || EA.sinFoto !== true || EA.qArchivo !== 'co1' ||
+      !/^\d{2}:\d{2}$/.test(EA.hArchivo || '') || EA.fArchivo !== RT.dia || EA.quien !== 'op1') {
+    fallos.push('en /api/estado el archivado no queda con archivado:true, sin foto y con quién/cuándo (' + JSON.stringify(EA) + ')');
+  }
+  /* limpieza: el estado local queda como estaba */
+  if (!(RT.limpiados || []).includes(RT.idPrueba)) fallos.push('no se pudo limpiar el retirado de prueba');
+  const RD = salida.retiradosDespues || {};
+  if (RD.error) fallos.push('retirados: comprobación final: ' + RD.error);
+  if (RD.iguales !== true) fallos.push('la prueba de Retirados deja basura: la lista de retirados no queda como estaba (' + salida.retiradosAntes + ' -> ' + RD.total + ')');
+  if (RD.marcasIguales !== true || RD.notasIguales !== true || RD.encargosIguales !== true) fallos.push('la prueba de Retirados toca marcas, notas o encargos');
+  if ((RT.errores || []).length) fallos.push('errores JS en Retirados: ' + RT.errores.join(' | '));
+}
 
 /* 5d · la pestaña «Turno» de la Jefa es la tabla semanal (D-418).
    Abre en la semana de HOY: el número y el total esperados se sacan del

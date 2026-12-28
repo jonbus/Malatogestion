@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Malato · Retirados/Caducados (prueba)</title>
+<style>
+  :root { --verde:#2E9E4B; --verde-osc:#1E7A3C; --crema:#FBF3DC; --crema-b:#F1D9A6;
+          --lila:#F3E8FF; --lila-b:#D8B4FE; --gris:#5E6E63; --borde:#DDE3DF; --tinta:#13251A; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#EAF4EC; font-family: system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; color:var(--tinta); }
+  .movil { width:395px; margin:18px auto; background:#F2F7F0; border-radius:26px; overflow:hidden;
+           box-shadow:0 10px 30px rgba(0,0,0,.16); border:6px solid #17261c; }
+  .cab { background:var(--verde); color:#fff; padding:12px 14px; display:flex; align-items:center; gap:10px; }
+  .logo { width:38px; height:38px; border-radius:10px; background:#fff; color:var(--verde); font:900 26px/38px Georgia,serif; text-align:center; }
+  .cab h1 { margin:0; font-size:19px; line-height:1.1; }
+  .cab small { display:block; font-size:12px; opacity:.92; font-weight:400; }
+  .cab .salir { margin-left:auto; border:0; background:rgba(255,255,255,.22); color:#fff; font:700 12px system-ui; padding:7px 12px; border-radius:12px; }
+  .estado { background:#fff; border-bottom:1px solid var(--borde); padding:7px 14px; font-size:12px; color:var(--gris); }
+  .estado b { color:var(--verde-osc); }
+  .cuerpo { padding:12px 12px 18px; }
+  .bloque { font-size:15px; font-weight:900; color:var(--verde-osc); border-bottom:2px solid var(--verde);
+            padding-bottom:4px; margin:10px 0 8px; display:flex; align-items:baseline; }
+  .bloque small { margin-left:auto; font-weight:400; font-size:11.5px; color:var(--gris); }
+  /* ---- menú ---- */
+  .mn-fila { display:grid; grid-template-columns:repeat(3, 1fr); gap:9px; margin:6px 0 10px; }
+  .mn-card { background:#fff; border:1px solid var(--borde); border-radius:16px; padding:10px 6px;
+             display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+             font:800 12px system-ui; color:var(--tinta); text-align:center; box-shadow:0 2px 6px rgba(0,0,0,.05); }
+  .mn-card .dib { font-size:20px; }
+  .mn-rejilla { display:grid; grid-template-columns:1.05fr .9fr .95fr; gap:9px; margin:8px 0; }
+  .mn-rutinas { background:var(--crema); border:1px solid var(--crema-b); border-radius:16px; display:flex;
+                align-items:center; justify-content:center; font:900 21px/1.1 system-ui; color:#7A4A12; padding:18px 6px; }
+  .mn-col { display:flex; flex-direction:column; gap:9px; }
+  .mn-bloque { background:var(--crema); border:1px solid var(--crema-b); border-radius:14px; padding:9px 8px;
+               font:800 13px system-ui; color:#7A4A12; }
+  .mn-bloque.ahora { background:#F57C00; border-color:#F57C00; color:#fff; }
+  .mn-bloque.ahora small { display:block; font-weight:600; font-size:10.5px; opacity:.95; }
+  .mn-retirados { background:#FDE8E6; border:1.5px solid #F3B6B0; border-radius:14px; padding:8px 6px; text-align:center;
+                  font:800 12.5px system-ui; color:#8E2222; display:flex; flex-direction:column; gap:2px;
+                  box-shadow:0 2px 6px rgba(0,0,0,.06); }
+  .mn-retirados small { font-weight:600; font-size:10.5px; color:#B03030; }
+  .mn-cump { background:#fff; border:1px solid var(--borde); border-radius:16px; padding:8px 6px; text-align:center; }
+  .mn-cump .cab2 { font:900 9.5px system-ui; letter-spacing:.04em; color:#7A837D; }
+  .mn-cump b { display:block; font:900 30px system-ui; color:var(--verde-osc); margin:2px 0; }
+  .mn-cump .barras { display:flex; align-items:flex-end; justify-content:center; gap:3px; height:22px; }
+  .mn-cump .barras i { width:8px; background:#DCEFE1; border-radius:3px; display:block; }
+  .mn-cump .barras i.hoy { background:var(--verde-osc); }
+  .mn-cump small { display:block; font-size:9.5px; color:#7A837D; margin-top:2px; }
+  /* ---- pantalla retirados ---- */
+  .volver { display:block; width:100%; border:2px solid var(--verde); background:#fff; color:var(--verde-osc);
+            font:900 14px system-ui; border-radius:14px; padding:10px; margin-bottom:10px; }
+  .form { background:#fff; border:1px solid var(--borde); border-radius:16px; padding:12px; box-shadow:0 2px 6px rgba(0,0,0,.05); }
+  .campo { margin:0 0 9px; }
+  .campo label { display:block; font:800 11px system-ui; color:var(--gris); text-transform:uppercase; letter-spacing:.03em; margin-bottom:3px; }
+  .campo input, .campo select, .campo textarea { width:100%; border:1px solid var(--borde); border-radius:10px;
+      padding:9px 10px; font:600 14px system-ui; color:var(--tinta); background:#fff; }
+  .dos { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+  .destino { display:grid; grid-template-columns:repeat(3, 1fr); gap:7px; }
+  .destino button { border:1.5px solid var(--borde); background:#fff; border-radius:10px; padding:8px 4px;
+      font:800 12px system-ui; color:var(--gris); }
+  .destino button.on { border-color:#B03030; background:#FDE8E6; color:#8E2222; }
+  .foto { display:flex; align-items:center; gap:9px; }
+  .foto .cam { border:1.5px dashed #9AB3A2; background:#F4FAF6; border-radius:12px; padding:10px 12px;
+       font:800 12.5px system-ui; color:var(--verde-osc); }
+  .foto small { font-size:11px; color:var(--gris); }
+  .guardar { width:100%; border:0; background:var(--verde); color:#fff; font:900 15px system-ui; border-radius:12px; padding:12px; margin-top:4px; }
+  .lista { display:flex; flex-direction:column; gap:8px; }
+  .reg { background:#fff; border:1px solid var(--borde); border-left:4px solid #B03030; border-radius:12px; padding:10px 11px; }
+  .reg .top { display:flex; align-items:baseline; gap:7px; }
+  .reg .top b { font-size:14px; }
+  .reg .ci { font-size:11px; color:var(--gris); }
+  .reg .cant { margin-left:auto; font:900 14px system-ui; color:#8E2222; white-space:nowrap; }
+  .chips { display:flex; gap:5px; flex-wrap:wrap; margin:5px 0 3px; }
+  .chip { font:800 10.5px system-ui; border-radius:999px; padding:2px 8px; }
+  .chip.cad { background:#FFF4DC; color:#8A4B00; }
+  .chip.roto { background:#FDE8E6; color:#8E2222; }
+  .chip.prov { background:#EDE7FF; color:#4B2DA8; }
+  .chip.dest { background:#EAF4EC; color:#1E6B3A; }
+  .reg .meta { font-size:11px; color:var(--gris); }
+  .reg .acc { display:flex; gap:6px; margin-top:6px; }
+  .reg .acc button { border:1px solid var(--borde); background:#fff; border-radius:8px; padding:4px 9px; font:800 11px system-ui; color:#4B5A50; }
+  .reg .acc .borrar { color:#B03030; border-color:#F3B6B0; }
+  .prueba { text-align:center; font:800 11px system-ui; color:#8A4B00; background:#FFF4DC; border:1px dashed #EBCB91; border-radius:10px; padding:5px; margin-bottom:10px; }
+  .nota { font-size:11px; color:var(--gris); margin:8px 2px 0; }
+</style>
+</head>
+<body>
+
+<!-- ============ 1 · EL MENÚ, con el botón nuevo en su sitio ============ -->
+<div class="movil">
+  <div class="cab">
+    <span class="logo">M</span>
+    <div><h1>Tienda Malato</h1><small>Tienda · lunes 28 de diciembre</small></div>
+    <button class="salir">Salir</button>
+  </div>
+  <div class="estado"><b>●</b> Al día · se guarda en la nube</div>
+  <div class="cuerpo">
+    <div class="prueba">PRUEBA · así quedaría el botón en el menú</div>
+    <div class="mn-fila">
+      <div class="mn-card"><span class="dib">🗓</span><b>Agenda</b></div>
+      <div class="mn-card"><span class="dib">🍞</span><b>Registro de panes</b></div>
+      <div class="mn-col">
+        <div class="mn-card" style="padding:6px"><span class="dib" style="font-size:15px">📌</span><b>Tareas extra</b></div>
+        <div class="mn-card" style="padding:6px"><span class="dib" style="font-size:15px">📝</span><b>Notas</b></div>
+      </div>
+    </div>
+    <div class="mn-rejilla">
+      <div class="mn-rutinas">Rutinas<br>del día</div>
+      <div class="mn-col">
+        <div class="mn-bloque ahora">Mañana<small>Ahora</small></div>
+        <div class="mn-bloque">Tarde</div>
+        <div class="mn-bloque">Cierre</div>
+        <!-- EL BOTÓN NUEVO: en la columna del medio, debajo de los bloques -->
+        <div class="mn-retirados">🚫 Retirados/<br>Caducados</div>
+      </div>
+      <div class="mn-cump">
+        <span class="cab2">CUMPLIMIENTO HOY</span><b>29%</b>
+        <div class="barras"><i style="height:14px"></i><i style="height:16px"></i><i style="height:10px"></i><i style="height:13px"></i><i class="hoy" style="height:20px"></i></div>
+        <small>Últimos 5 días</small>
+      </div>
+    </div>
+
+    <div class="mn-card" style="padding:10px"><span class="dib">📅</span><b>Calendario laboral</b></div>
+  </div>
+</div>
+
+<!-- ============ 2 · LA PANTALLA: apuntar un retirado ============ -->
+<div class="movil">
+  <div class="cab">
+    <span class="logo">M</span>
+    <div><h1>Tienda Malato</h1><small>Retirados/Caducados · 28 de diciembre</small></div>
+    <button class="salir">Salir</button>
+  </div>
+  <div class="estado"><b>●</b> Al día · se guarda en la nube</div>
+  <div class="cuerpo">
+    <button class="volver">◀ Menú</button>
+    <div class="prueba">PRUEBA · pantalla para apuntar un retirado</div>
+
+    <div class="form">
+      <div class="dos">
+        <div class="campo"><label>Producto</label><input value="Pechuga de pollo"></div>
+        <div class="campo"><label>C.I.</label><input value="01933"></div>
+      </div>
+      <div class="dos">
+        <div class="campo"><label>Cantidad</label><input value="2" inputmode="decimal"></div>
+        <div class="campo"><label>Motivo</label>
+          <select><option>Caducado</option><option>Roto</option><option>Retirado por proveedor</option><option>Otro</option></select>
+        </div>
+      </div>
+      <div class="campo"><label>¿Dónde se deja?</label>
+        <div class="destino">
+          <button>Cámara</button><button class="on">Fregadera</button><button>Basura</button>
+        </div>
+      </div>
+      <div class="campo"><label>Observaciones</label><textarea rows="2">Estaba abierta y olía mal</textarea></div>
+      <div class="campo"><label>Foto (opcional)</label>
+        <div class="foto"><span class="cam">📷 Hacer foto</span><small>desde la cámara del móvil</small></div>
+      </div>
+      <button class="guardar">Guardar el retirado</button>
+    </div>
+
+    <h2 class="bloque">Retirados de hoy<small>3 apuntes</small></h2>
+    <div class="lista">
+      <div class="reg">
+        <div class="top"><b>Pechuga de pollo</b><span class="ci">C.I. 01933</span><span class="cant">2 ud</span></div>
+        <div class="chips"><span class="chip cad">Caducado</span><span class="chip dest">→ Fregadera</span></div>
+        <div class="meta">14:12 · Tienda 1 · 📷 foto</div>
+        <div class="acc"><button>✎ Editar</button><button class="borrar">🗑 Borrar</button></div>
+      </div>
+      <div class="reg">
+        <div class="top"><b>Queso de cabra</b><span class="ci">C.I. 02210</span><span class="cant">1 ud</span></div>
+        <div class="chips"><span class="chip roto">Roto</span><span class="chip dest">→ Basura</span></div>
+        <div class="meta">11:47 · Coordinación 2</div>
+        <div class="acc"><button>✎ Editar</button><button class="borrar">🗑 Borrar</button></div>
+      </div>
+      <div class="reg">
+        <div class="top"><b>Lomo adobado</b><span class="ci">C.I. 04502</span><span class="cant">1,2 kg</span></div>
+        <div class="chips"><span class="chip prov">Retirado por proveedor</span><span class="chip dest">→ Cámara</span></div>
+        <div class="meta">09:30 · Jefa</div>
+        <div class="acc"><button>✎ Editar</button><button class="borrar">🗑 Borrar</button></div>
+      </div>
+    </div>
+    <p class="nota">Los botones <b>Editar</b> y <b>Borrar</b> solo los ven la Jefa y las coordinadoras. Todo el mundo puede apuntar.</p>
+  </div>
+</div>
+
+</body>
+</html>

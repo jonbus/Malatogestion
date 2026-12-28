@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Malato · menú con Retirados/Caducados</title>
+<style>
+  :root { --verde:#2E9E4B; --verde-osc:#1E7A3C; --crema:#FBF3DC; --crema-b:#F1D9A6; --gris:#5E6E63; --borde:#DDE3DF; --tinta:#13251A; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#EAF4EC; font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; color:var(--tinta); }
+  .movil { width:395px; margin:18px auto; background:#F2F7F0; border-radius:26px; overflow:hidden;
+           box-shadow:0 10px 30px rgba(0,0,0,.16); border:6px solid #17261c; }
+  .cab { background:var(--verde); color:#fff; padding:12px 14px; display:flex; align-items:center; gap:10px; }
+  .logo { width:38px; height:38px; border-radius:10px; background:#fff; color:var(--verde); font:900 26px/38px Georgia,serif; text-align:center; }
+  .cab h1 { margin:0; font-size:19px; line-height:1.1; }
+  .cab small { display:block; font-size:12px; opacity:.92; font-weight:400; }
+  .cab .salir { margin-left:auto; border:0; background:rgba(255,255,255,.22); color:#fff; font:700 12px system-ui; padding:7px 12px; border-radius:12px; }
+  .estado { background:#fff; border-bottom:1px solid var(--borde); padding:7px 14px; font-size:12px; color:var(--gris); }
+  .estado b { color:var(--verde-osc); }
+  .cuerpo { padding:12px 12px 18px; }
+  .prueba { text-align:center; font:800 11px system-ui; color:#8A4B00; background:#FFF4DC; border:1px dashed #EBCB91; border-radius:10px; padding:5px; margin-bottom:10px; }
+
+  .fila { display:grid; grid-template-columns:1fr 1fr 1.05fr; gap:9px; align-items:stretch; }
+  .col { display:flex; flex-direction:column; gap:9px; }
+  .card { background:#fff; border:1px solid var(--borde); border-radius:16px; padding:10px 6px;
+          display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+          font:800 12.5px system-ui; color:var(--tinta); text-align:center; box-shadow:0 2px 6px rgba(0,0,0,.05); }
+  .card .dib { font-size:22px; }
+  .card.agenda { padding:12px 6px 14px; }
+  .fecha { background:#fff; border:3px solid #D6362B; border-radius:10px; width:44px; overflow:hidden; }
+  .fecha .mes { background:#D6362B; color:#fff; font:900 10px system-ui; padding:1px 0; }
+  .fecha b { display:block; font:900 24px/1.15 system-ui; color:#D6362B; padding:2px 0 4px; }
+  .hoy { background:var(--verde-osc); color:#fff; font:900 9px system-ui; border-radius:999px; padding:2px 9px; letter-spacing:.04em; }
+  .panes { padding:16px 6px; font-size:15px; line-height:1.15; flex:1; }
+  .retirados { background:#EFEFEF; border:1.5px solid #9AA7B5; border-radius:12px; padding:9px 6px;
+               font:800 13.5px system-ui; color:#1F4E9C; text-align:center; line-height:1.12; }
+  .fila-card { flex-direction:row; justify-content:flex-start; gap:6px; padding:9px 10px; font-size:12px; border-radius:14px; }
+  .fila-card .dib { font-size:16px; }
+  .num { margin-left:auto; background:#6B21A8; color:#fff; font:900 11px system-ui; border-radius:999px; padding:2px 7px; }
+</style>
+</head>
+<body>
+<div class="movil">
+  <div class="cab"><span class="logo">M</span>
+    <div><h1>Tienda Malato</h1><small>Tienda · lunes 28 de diciembre</small></div>
+    <button class="salir">Salir</button></div>
+  <div class="estado"><b>●</b> Al día · se guarda en la nube</div>
+  <div class="cuerpo">
+    <div class="prueba">PRUEBA · menú con «Retirados/Caducados» debajo de Registro de panes</div>
+    <div class="fila">
+      <!-- columna 1: Agenda -->
+      <div class="card agenda">
+        <span class="hoy">HOY</span>
+        <span class="fecha"><span class="mes">DIC</span><b>28</b></span>
+        <b>Agenda</b>
+      </div>
+      <!-- columna 2: Registro de panes + Retirados/Caducados -->
+      <div class="col">
+        <div class="card panes"><span class="dib">🍞</span><b>Registro de<br>panes</b></div>
+        <div class="retirados">Retirados/<br>Caducados</div>
+      </div>
+      <!-- columna 3: Tareas extra, Notas, Novedades -->
+      <div class="col">
+        <div class="card fila-card"><span class="dib">📌</span><b>Tareas extra</b><span class="num">5</span></div>
+        <div class="card fila-card"><span class="dib">📝</span><b>Notas</b></div>
+        <div class="card fila-card"><span class="dib">📰</span><b>Novedades</b></div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

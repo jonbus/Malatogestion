@@ -593,7 +593,9 @@
   /* móvil: mismo esquema de columnas que en escritorio, pero todo más
      pequeño y proporcionado al ancho; no se apila la tarjeta de cumplimiento */
   @media (max-width:620px){
-    .mn-fila:not(.mn-abajo){grid-template-columns:1.4fr 1.4fr 1fr; gap:6px}
+    /* D-424: la fila de arriba, en tres columnas como la captura: Agenda ·
+       Registro de panes (+ Retirados/Caducados) · Tareas extra, Notas y Novedades */
+    .mn-fila:not(.mn-abajo){grid-template-columns:1fr 1fr 1.02fr; gap:6px}
     .mn-rejilla{grid-template-columns:minmax(0,2.4fr) minmax(0,1fr); gap:6px;
                 width:calc(73.6842% - 2.842px)}
     .mn-card{padding:8px 5px; min-height:78px; font-size:11px; gap:4px}
@@ -1017,6 +1019,114 @@
     /* deja sitio para los botones flotantes de la Jefa */
     .nov-form{padding-bottom:80px}
   }
+
+  /* ============================================ RETIRADOS/CADUCADOS (D-424)
+     Registro aparte de lo que se saca de la venta. Arriba, dos pestañas:
+     «Nueva alta» (el formulario) y «Listado activo» (los no archivados). */
+  /* la columna del medio del menú: Registro de panes y, debajo, el botón nuevo */
+  .mn-col-pan{display:flex; flex-direction:column; gap:10px}
+  .mn-col-pan .mn-card{flex:1 1 0}
+  .mn-retirados{display:flex; align-items:center; justify-content:center; width:100%;
+                min-height:44px; padding:8px 6px; border-radius:12px;
+                border:1.5px solid #9AA7B5; background:#EFEFEF; color:#1F4E9C;
+                font-family:inherit; font-size:13.5px; font-weight:800; line-height:1.12;
+                text-align:center; cursor:pointer; box-shadow:0 2px 6px rgba(0,0,0,.05)}
+  .mn-retirados b{font-weight:800}
+  .mn-retirados:active{background:#E2E6EA}
+  /* las dos pestañas de la pantalla */
+  .ret-tabs{display:flex; gap:8px; margin:2px 0 12px}
+  .ret-tab{flex:1 1 0; border:2px solid var(--verde); background:#fff; color:var(--verde-oscuro);
+           border-radius:12px; padding:11px 8px; font-family:inherit; font-size:14px; font-weight:800;
+           cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px}
+  .ret-tab.activo{background:var(--verde); color:#fff}
+  .ret-tab-num{background:rgba(0,0,0,.10); border-radius:999px; padding:1px 7px; font-size:11px;
+               font-weight:800; line-height:1.4}
+  .ret-tab.activo .ret-tab-num{background:rgba(255,255,255,.24)}
+  .ret-editando-aviso{background:#FFF4DC; border:1px solid #EBCB91; border-radius:11px;
+                      padding:8px 11px; margin:0 0 9px; font-size:12.5px; font-weight:700; color:#8A4B00}
+  .ret-form{background:#fff; border:1px solid var(--borde); border-radius:16px; padding:12px;
+            box-shadow:0 2px 6px rgba(0,0,0,.05); margin:2px 0 4px}
+  .ret-dos{display:grid; grid-template-columns:1fr 1fr; gap:9px}
+  .ret-campo{margin:0 0 9px}
+  .ret-campo > label{display:block; font-size:11px; font-weight:800; color:var(--gris);
+                     text-transform:uppercase; letter-spacing:.03em; margin-bottom:3px}
+  .ret-campo input[type=text], .ret-campo select, .ret-campo textarea{
+      width:100%; border:1px solid var(--borde); border-radius:10px; padding:9px 10px;
+      font-family:inherit; font-size:14px; font-weight:600; color:var(--tinta);
+      background:#fff; box-sizing:border-box}
+  .ret-campo textarea{resize:vertical; min-height:48px}
+  .ret-destinos{display:grid; grid-template-columns:repeat(3, 1fr); gap:7px}
+  .ret-dest{border:1.5px solid var(--borde); background:#fff; border-radius:10px; padding:8px 4px;
+            font-family:inherit; font-size:12px; font-weight:800; color:var(--gris); cursor:pointer}
+  .ret-dest.on{border-color:#B03030; background:#FDE8E6; color:#8E2222}
+  .ret-foto-campo{display:flex; align-items:center; gap:9px; flex-wrap:wrap}
+  .ret-cam{position:relative; display:inline-flex; align-items:center; gap:6px; overflow:hidden;
+           border:1.5px dashed #9AB3A2; background:#F4FAF6; border-radius:12px; padding:10px 12px;
+           font-size:12.5px; font-weight:800; color:var(--verde-oscuro); cursor:pointer}
+  .ret-cam input[type=file]{position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer}
+  .ret-foto-campo small{font-size:11px; color:var(--gris)}
+  .ret-foto-prev{width:56px; height:56px; object-fit:cover; border-radius:10px;
+                 border:1px solid var(--borde); background:#F4FAF6; display:block}
+  .ret-quitar-foto{border:1px solid #F3B6B0; background:#fff; color:#B03030; border-radius:8px;
+                   padding:6px 10px; font-family:inherit; font-size:11.5px; font-weight:800; cursor:pointer}
+  .ret-guardar{width:100%; border:0; background:var(--verde); color:#fff; font-family:inherit;
+               font-size:15px; font-weight:900; border-radius:12px; padding:12px; margin-top:2px;
+               cursor:pointer}
+  .ret-guardar:disabled{opacity:.6}
+  .ret-cancelar{width:100%; border:1px solid var(--borde); background:#fff; color:var(--gris);
+                font-family:inherit; font-size:12.5px; font-weight:800; border-radius:10px;
+                padding:9px; margin-top:7px; cursor:pointer}
+  .ret-aviso{margin:0 0 8px; font-size:12.5px; font-weight:700; color:#8E2222; background:#FDE8E6;
+             border:1px solid #F3B6B0; border-radius:10px; padding:8px 10px; line-height:1.35}
+  .ret-filtros{background:#fff; border:1px solid var(--borde); border-radius:14px; padding:10px;
+               margin:10px 0 2px; display:flex; flex-direction:column; gap:8px}
+  .ret-filtro-fila{display:flex; align-items:center; gap:6px; flex-wrap:wrap}
+  .ret-filtro-fila .btn-add-2{padding:6px 11px; font-size:12px}
+  .ret-filtro-fila select, .ret-filtro-fila input[type=date]{
+      border:1px solid var(--borde); border-radius:9px; padding:7px 8px; font-family:inherit;
+      font-size:12.5px; background:#fff; color:var(--tinta); flex:1 1 130px; min-width:0}
+  .ret-totales{margin-top:8px; font-size:12.5px; font-weight:700; color:var(--verde-oscuro);
+               background:#EAF4EC; border:1px solid #C9E4D1; border-radius:10px; padding:8px 10px}
+  .ret-totales b{font-weight:900}
+  .ret-lista{display:flex; flex-direction:column; gap:8px}
+  .ret-reg{background:#fff; border:1px solid var(--borde); border-left:4px solid #B03030;
+           border-radius:12px; padding:10px 11px}
+  .ret-reg.ret-editando{border-left-color:#D97706; background:#FFFDF8}
+  .ret-top{display:flex; align-items:baseline; gap:7px; flex-wrap:wrap}
+  .ret-prod{font-size:14px; font-weight:800; overflow-wrap:anywhere}
+  .ret-ci{font-size:11px; color:var(--gris)}
+  .ret-cant{margin-left:auto; font-size:14px; font-weight:900; color:#8E2222; white-space:nowrap}
+  .ret-chips{display:flex; gap:5px; flex-wrap:wrap; margin:5px 0 3px}
+  .ret-chip{font-size:10.5px; font-weight:800; border-radius:999px; padding:2px 8px}
+  .ret-chip.cad{background:#FFF4DC; color:#8A4B00}
+  .ret-chip.roto{background:#FDE8E6; color:#8E2222}
+  .ret-chip.prov{background:#EDE7FF; color:#4B2DA8}
+  .ret-chip.otro{background:#EEF1F4; color:#4B5A50}
+  .ret-chip.dest{background:#EAF4EC; color:#1E6B3A}
+  .ret-obs{font-size:12px; color:#4B5A50; margin:3px 0 2px; white-space:pre-wrap; overflow-wrap:anywhere}
+  .ret-meta{font-size:11px; color:var(--gris); margin-top:2px}
+  .ret-foto-btn{border:0; background:none; padding:0; margin-top:6px; cursor:pointer; font-family:inherit;
+                display:flex; align-items:center; gap:6px; color:var(--verde-oscuro);
+                font-size:11px; font-weight:700}
+  .ret-foto-thumb{width:40px; height:40px; object-fit:cover; border-radius:8px;
+                  border:1px solid var(--borde); display:block}
+  .ret-foto-ver{margin-top:7px; border:1px solid var(--borde); border-radius:12px; overflow:hidden;
+                background:#F4FAF6}
+  .ret-foto-ver img{display:block; width:100%; height:auto; max-height:70vh; object-fit:contain}
+  .ret-acc{display:flex; gap:6px; margin-top:7px; flex-wrap:wrap}
+  .ret-acc button{border:1px solid var(--borde); background:#fff; border-radius:8px; padding:5px 10px;
+                  font-family:inherit; font-size:11px; font-weight:800; color:#4B5A50; cursor:pointer}
+  .ret-acc .ret-archivar{color:#B03030; border-color:#F3B6B0}
+  .ret-nota{font-size:11px; color:var(--gris); margin:9px 2px 0; line-height:1.4}
+  @media (max-width:620px){
+    .mn-col-pan{gap:6px}
+    .mn-retirados{min-height:34px; padding:5px 3px; font-size:clamp(9.5px, 3.3vw, 13px); border-radius:10px}
+    .ret-dos{gap:7px}
+    .ret-campo input[type=text], .ret-campo select, .ret-campo textarea{font-size:13px; padding:8px 9px}
+    .ret-reg{padding:9px 10px}
+    .ret-prod{font-size:13.5px}
+    .ret-tab{font-size:13px; padding:10px 6px}
+  }
 </style>
 </head>
 <body>
@@ -1235,6 +1345,24 @@ let avisosSonados = {};    // control local para no vibrar sin parar
 let MODO_PRUEBA = false;  // sesión aislada de pruebas, sin registro
 let traslados = {};        // claves con «para cuándo»
 let notas = [];            // las notas: lista de {id,texto,fecha,tipo,quien,para,hecha}
+/* Retirados/Caducados (D-424): lista del más viejo al más nuevo, como la
+   guarda el servidor (se pinta al revés). Se carga en cargar() desde
+   /api/estado. Los archivados siguen en la lista, con archivado:true. */
+let retirados = [];
+let retPestana = "alta";        // "alta" (formulario, por defecto) · "listado" (activos)
+let retEditando = "";           // id del retirado que se está editando ("" = alta nueva)
+let retProducto = "", retCi = "", retCantidad = "", retMotivo = "caducado", retObs = "";
+let retDestino = "";            // destino elegido en el formulario ("" = ninguno)
+let retFoto = "";               // foto elegida o actual (dataURL) o ""
+let retFotoOriginal = "";       // la que ya tenía al entrar a editar
+let retFotoQuitar = false;      // en edición: quitar la foto que ya tenía
+let retVerFoto = "";            // id cuya foto se está mirando en el listado
+let retAArchivar = "";          // id pendiente de confirmar el archivado
+let retAviso = "";              // aviso claro del formulario (errores del servidor incluidos)
+let retDia = "";                // filtro de día: "" = hoy · "ayer" · "AAAA-MM-DD"
+let retFiltroMotivo = "";       // "" = todos
+let retFiltroDestino = "";      // "" = todos
+let retGuardando = false;
 let formNota = false;      // ¿está abierto el formulario de escribir una nota?
 let encargos = [];         // tareas que alguien manda a otro puesto
 const OPCIONES = {};       // lo elegido en cada desplegable
@@ -1627,6 +1755,7 @@ async function cargar(){
       avisos = d.avisos || {};
       traslados = d.traslados || {};
       notas = Array.isArray(d.notas) ? d.notas : [];
+      retirados = Array.isArray(d.retirados) ? d.retirados : [];
       encargos = d.encargos || [];
       recuentos = d.recuentos || {};
       tahona = d.tahona || {};
@@ -8376,6 +8505,9 @@ function abrirSeccion(k){
     NOV_VISTA = "listado"; NOV_FORM = null; NOV_BORRAR = "";
     cargarNovedades().then(() => pinta());
   }
+  /* Retirados/Caducados (D-424): al entrar, siempre «Nueva alta» y el
+     formulario limpio (los filtros del listado vuelven a hoy / todos). */
+  if(k === "retirados") retEmpezarAlta();
   pintaTabs();      /* sin esto no aparece el boton de volver */
   pinta();
   guardaVista();
@@ -8466,21 +8598,30 @@ function pintaMenu(){
     (notasPend ? `<span class="mn-num">${notasPend}</span>` : "") + `</button>`;
   const tarjetaNovedades = `<button class="mn-card" type="button" onclick="abrirSeccion('novedades')">` +
     `<img class="mn-novedad-ico" src="data:image/png;base64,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" alt=""><b>Novedades</b></button>`;
-  html += `<div class="mn-fila">`;
-  generales.forEach(x => {
-    if(x[0] === "extra"){
-      /* tareas extra y notas: misma anchura de columna, y entre las dos la altura
-         de antes, EN EL SITIO donde estaba tareas extra (D-408) */
-      html += `<div class="mn-col2">` +
-        tarjeta(x, extrasPendientes()) +
-        tarjetaNotas +
-        tarjetaNovedades +
-        `</div>`;
-    } else {
-      html += tarjeta(x, 0);
-    }
-  });
-  html += `</div>`;
+  /* EL BOTÓN NUEVO (D-424): debajo de Registro de panes, en la columna del medio */
+  const tarjetaRetirados = `<button class="mn-retirados" type="button" ` +
+    `onclick="abrirSeccion('retirados')"><b>Retirados/<br>Caducados</b></button>`;
+  const tarjetaDe = (k, cuantas) => {
+    const x = generales.find(y => y[0] === k);
+    return x ? tarjeta(x, cuantas || 0) : "";
+  };
+  /* La fila de arriba, en TRES columnas como la captura (D-424):
+       1 · Agenda (la tarjeta de siempre, con HOY y la fecha)
+       2 · Registro de panes (grande) y, debajo, Retirados/Caducados (más bajito)
+       3 · Tareas extra (con su número) · Notas · Novedades, una debajo de otra */
+  html += `<div class="mn-fila mn-fila-arriba">` +
+    tarjetaDe("calendario") +
+    `<div class="mn-col mn-col-pan">` + tarjetaDe("panes") + tarjetaRetirados + `</div>` +
+    `<div class="mn-col mn-col2">` + tarjetaDe("extra", extrasPendientes()) +
+      tarjetaNotas + tarjetaNovedades + `</div>` +
+    `</div>`;
+  /* Lo demás del menú de la Jefa (Actividades · Informes · Historial) sigue
+     saliendo, en su propia fila debajo, para no romper nada. */
+  const otrosMenu = generales.filter(x => ["calendario", "panes", "extra"].indexOf(x[0]) < 0);
+  if(otrosMenu.length){
+    html += `<div class="mn-fila mn-otros">` +
+      otrosMenu.map(x => tarjeta(x, 0)).join("") + `</div>`;
+  }
 
   /* ------------------------------- 2 · cumplimiento de la jornada + bloques */
   const BOTONES_OTRO = {
@@ -8898,6 +9039,7 @@ function pintaPantalla(){
   if(tab === "historial"){ pintaHistorial(); return; }
   if(tab === "notas"){ pintaNotas(); return; }
   if(tab === "novedades"){ pintaNovedades(); return; }
+  if(tab === "retirados"){ pintaRetirados(); return; }   /* D-424: nueva alta / listado activo */
   /* la pestaña «General» es de tienda y coordinación; la Jefa tiene la suya */
   if(tab === "general" && quien.puesto !== "gerencia"){ pintaTurnos(); return; }
   if(tab === "calendario"){ pintaCalendario(); return; }
@@ -9327,6 +9469,540 @@ async function novGuardar(){
   }catch(e){
     novAviso("No se pudo guardar: " + e.message, true);
   }
+}
+
+/* ------------------------------------------------------- RETIRADOS/CADUCADOS (D-424)
+   Registro aparte de los productos que se sacan de la venta (caducados,
+   rotos, retirados por el proveedor...). No descuenta stock ni toca marcas,
+   recuentos ni el resto de la app.
+
+   · La pantalla tiene DOS pestañas, para todo el mundo: «Nueva alta» (el
+     formulario; la activa por defecto) y «Listado activo» (los no archivados).
+   · Cualquier trabajadora apunta un retirado. Editar y archivar solo la Jefa
+     y las coordinadoras, por su PUESTO REAL (quien.puesto), no por el
+     «prestado» de «hacer de» otro puesto.
+   · «Archivar» sustituye a «borrar»: el registro sigue guardado pero deja de
+     salir en el «Listado activo» (archivado: true, con quién y cuándo), y el
+     servidor le BORRA LA FOTO en el mismo acto.
+   · La foto se elige con la cámara del móvil y se comprime en el cliente con
+     canvas (lado mayor ~1000 px, JPEG ~0,6) antes de mandarla.
+   · La lista llega del servidor del más viejo al más nuevo: se pinta al revés.
+   · La Jefa y las coordinadoras tienen filtros: día (hoy / ayer / fecha),
+     motivo y dónde se deja, con el total de apuntes y de unidades que se ven. */
+const RET_MOTIVOS = [["caducado", "Caducado"], ["roto", "Roto"],
+                     ["proveedor", "Retirado por proveedor"], ["otro", "Otro"]];
+const RET_DESTINOS = [["camara", "Cámara"], ["fregadera", "Fregadera"], ["basura", "Basura"]];
+const RET_MOTIVO_CLASE = { caducado: "cad", roto: "roto", proveedor: "prov", otro: "otro" };
+const RET_LADO_FOTO = 1000;       /* lado mayor de la foto comprimida, en px */
+const RET_CALIDAD_FOTO = 0.6;     /* calidad JPEG de la foto comprimida */
+
+function retiradosGestion(){
+  /* por el puesto de quien está en la app, NO por el «prestado» */
+  return !!(quien && (quien.puesto === "gerencia" || quien.puesto === "coordinacion"));
+}
+function retMotivoTxt(c){
+  const x = RET_MOTIVOS.find(m => m[0] === c);
+  return x ? x[1] : String(c || "");
+}
+function retDestinoTxt(c){
+  const x = RET_DESTINOS.find(m => m[0] === c);
+  return x ? x[1] : String(c || "");
+}
+function retCantTxt(n){
+  const v = Math.round((Number(n) || 0) * 100) / 100;
+  return String(v).replace(".", ",");
+}
+function retFotoBuena(f){
+  return (typeof f === "string" && /^data:image\/(jpeg|jpg|png);base64,/i.test(f)) ? f : "";
+}
+/* «2» o «2,5» o «2.5» -> 2 / 2.5. Cualquier otra cosa (0, negativa, texto) -> null */
+function retNumero(v){
+  const s = String(v == null ? "" : v).trim().replace(",", ".");
+  if(!/^\d+(\.\d+)?$/.test(s)) return null;
+  const n = Number(s);
+  return (Number.isFinite(n) && n > 0) ? n : null;
+}
+
+/* ------------------------------------------------ el formulario (estado) */
+function retLimpiarCampos(){
+  retEditando = "";
+  retProducto = ""; retCi = ""; retCantidad = "";
+  retMotivo = "caducado"; retDestino = ""; retObs = "";
+  retFoto = ""; retFotoOriginal = ""; retFotoQuitar = false;
+  retAviso = ""; retGuardando = false;
+}
+/* al entrar en la pantalla: siempre «Nueva alta», limpia, filtros por defecto */
+function retEmpezarAlta(){
+  retLimpiarCampos();
+  retPestana = "alta";
+  retVerFoto = ""; retAArchivar = "";
+  retDia = ""; retFiltroMotivo = ""; retFiltroDestino = "";
+}
+function retCampo(campo, valor){
+  if(campo === "producto") retProducto = valor;
+  else if(campo === "ci") retCi = valor;
+  else if(campo === "cantidad") retCantidad = valor;
+  else if(campo === "motivo") retMotivo = valor;
+  else if(campo === "obs") retObs = valor;
+  retAviso = "";
+  /* que el aviso de error desaparezca en cuanto se empieza a corregir */
+  const a = document.getElementById("ret-aviso");
+  if(a){ a.hidden = true; a.textContent = ""; }
+}
+
+/* ------------------------------------------------ las dos pestañas */
+function retVerPestana(p){
+  if(p === "listado"){
+    /* al salir de una edición sin guardar, el formulario vuelve a estar limpio */
+    if(retEditando) retLimpiarCampos();
+    retPestana = "listado";
+    retVerFoto = ""; retAArchivar = "";
+  } else {
+    /* «Nueva alta» es un alta nueva: si se estaba editando, se deja de editar */
+    if(retEditando) retLimpiarCampos();
+    retPestana = "alta";
+    retAArchivar = "";
+  }
+  retAviso = "";
+  pinta();
+  try{ window.scrollTo(0, 0); }catch(e){}
+}
+
+/* ------------------------------------------------ destinos y foto */
+function retElegirDestino(c){
+  if(!RET_DESTINOS.some(d => d[0] === c)) return;
+  retDestino = c;
+  retAviso = "";
+  pinta();
+}
+/* La foto se comprime EN EL CLIENTE: lado mayor ~1000 px y JPEG ~0,6.
+   Así una foto de cámara de varios MB cabe de sobra en el registro. */
+function retLeerFoto(input){
+  const file = input && input.files && input.files[0];
+  if(!file) return;
+  if(!/^image\//.test(String(file.type || ""))){
+    retAviso = "El archivo no es una imagen.";
+    pinta();
+    return;
+  }
+  const lector = new FileReader();
+  lector.onload = function(){
+    const img = new Image();
+    img.onload = function(){
+      let w = img.naturalWidth || img.width || 0;
+      let h = img.naturalHeight || img.height || 0;
+      if(!w || !h){ retAviso = "No se pudo leer la imagen."; pinta(); return; }
+      const lado = Math.max(w, h);
+      if(lado > RET_LADO_FOTO){
+        const k = RET_LADO_FOTO / lado;
+        w = Math.max(1, Math.round(w * k));
+        h = Math.max(1, Math.round(h * k));
+      }
+      try{
+        const cv = document.createElement("canvas");
+        cv.width = w; cv.height = h;
+        const ctx = cv.getContext("2d");
+        ctx.fillStyle = "#fff";             /* fondo blanco: los PNG con transparencia no salen negros */
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        retFoto = cv.toDataURL("image/jpeg", RET_CALIDAD_FOTO);
+        retFotoQuitar = false;               /* si se había quitado la vieja, ahora hay una nueva */
+        retAviso = "";
+      }catch(e){
+        retAviso = "No se pudo preparar la foto: " + (e.message || "error");
+      }
+      pinta();
+    };
+    img.onerror = function(){ retAviso = "No se pudo leer la imagen."; pinta(); };
+    img.src = String(lector.result || "");
+  };
+  lector.onerror = function(){ retAviso = "No se pudo leer la imagen."; pinta(); };
+  lector.readAsDataURL(file);
+}
+function retQuitarFoto(){
+  retFoto = "";
+  retFotoQuitar = true;     /* al guardar la edición se manda foto: null */
+  retAviso = "";
+  pinta();
+}
+
+/* ------------------------------------------------ editar (Jefa y coordinación) */
+function retEditar(id){
+  if(!retiradosGestion()) return;
+  const r = (retirados || []).find(x => String(x.id) === String(id));
+  if(!r || r.archivado){
+    toast("Ese retirado ya no está en el listado activo", true);
+    return;
+  }
+  retEditando = String(r.id);
+  retProducto = r.producto || "";
+  retCi = r.ci || "";
+  retCantidad = retCantTxt(r.cantidad);
+  retMotivo = RET_MOTIVOS.some(m => m[0] === r.motivo) ? r.motivo : "otro";
+  retDestino = RET_DESTINOS.some(d => d[0] === r.destino) ? r.destino : "";
+  retObs = r.obs || "";
+  retFotoOriginal = retFotoBuena(r.foto);
+  retFoto = retFotoOriginal;
+  retFotoQuitar = false;
+  retVerFoto = ""; retAArchivar = ""; retAviso = "";
+  retPestana = "alta";
+  pinta();
+  llevarA("#ret-form");
+  setTimeout(function(){ try{ const el = document.getElementById("ret-producto"); if(el) el.focus(); }catch(e){} }, 140);
+}
+function retCancelarEdicion(){
+  retLimpiarCampos();
+  retPestana = "listado";
+  pinta();
+}
+
+/* ------------------------------------------------ archivar (Jefa y coordinación)
+   «Archivar» sustituye a «borrar»: el registro deja de salir en el listado
+   activo y el servidor le borra la foto. Antes de hacerlo se pregunta. */
+function retPedirArchivar(id){
+  if(!retiradosGestion()) return;
+  retAArchivar = String(id || "");
+  retAviso = "";
+  pinta();
+}
+function retCancelarArchivar(){
+  retAArchivar = "";
+  pinta();
+}
+function retConfirmarArchivarHtml(){
+  const r = (retirados || []).find(x => String(x.id) === String(retAArchivar));
+  if(!r) return "";
+  return `<div class="conf-fondo" id="ret-confirmar" onclick="retCancelarArchivar()">` +
+    `<div class="conf-caja" onclick="event.stopPropagation()">` +
+      `<b class="conf-tit">¿Archivar este retirado?</b>` +
+      `<p class="conf-texto">Vas a archivar <b>${escapaTexto(r.producto)}</b>` +
+        `${r.cantidad !== undefined ? " (" + retCantTxt(r.cantidad) + ")" : ""}.</p>` +
+      `<p class="conf-aviso">Dejará de salir en el Listado activo` +
+        `${r.foto ? " y se borrará su foto" : ""}. No se puede deshacer.</p>` +
+      `<div class="conf-botones">` +
+        `<button class="conf-si" type="button" onclick="retConfirmarArchivar()">Sí, archivarlo</button>` +
+        `<button class="conf-no" type="button" onclick="retCancelarArchivar()">No, dejarlo</button>` +
+      `</div>` +
+    `</div></div>`;
+}
+async function retConfirmarArchivar(){
+  if(!retiradosGestion()) return;
+  const id = retAArchivar;
+  if(!id) return;
+  retAArchivar = "";
+  retAviso = "";
+  ponerSync("trabajando", "Archivando el retirado…");
+  try{
+    const r = await fetch("/api/retirado-archivar", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: id, quien: quien.id })
+    });
+    const d = await r.json().catch(() => ({}));
+    if(!r.ok || !d.ok) throw new Error((d && d.error) || ("HTTP " + r.status));
+    if(Array.isArray(d.retirados)) retirados = d.retirados;
+    else if(d.retirado){
+      retirados = (retirados || []).map(x => String(x.id) === String(id) ? d.retirado : x);
+    }
+    if(retEditando === id) retLimpiarCampos();
+    if(retVerFoto === id) retVerFoto = "";
+    ponerSync("ok", "Retirado archivado");
+  }catch(e){
+    retAviso = "No se pudo archivar: " + (e.message || "error");
+    ponerSync("error", "No se pudo archivar: " + (e.message || "error"));
+  }
+  pinta();
+}
+
+/* ------------------------------------------------ listado: filtros y filas */
+function retDiaElegido(){
+  if(retDia === "ayer") return sumarDias(DIA, -1);
+  if(/^\d{4}-\d{2}-\d{2}$/.test(retDia || "")) return retDia;
+  return DIA;
+}
+function retTituloDia(){
+  const d = retDiaElegido();
+  if(d === DIA) return "Retirados de hoy";
+  if(d === sumarDias(DIA, -1)) return "Retirados de ayer";
+  return "Retirados del " + d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(0, 4);
+}
+/* los del filtro de día (hoy por defecto) que NO están archivados, lo más
+   nuevo arriba. Las de tienda ven el día de hoy; la Jefa y coordinación, el
+   día, motivo y destino que elijan en los filtros. */
+function retiradosVisibles(){
+  const gestion = retiradosGestion();
+  const dia = retDiaElegido();
+  return (retirados || []).filter(r => {
+    if(!r || r.archivado === true) return false;
+    if(String(r.fecha || "") !== dia) return false;
+    if(gestion){
+      if(retFiltroMotivo && r.motivo !== retFiltroMotivo) return false;
+      if(retFiltroDestino && r.destino !== retFiltroDestino) return false;
+    }
+    return true;
+  }).reverse();
+}
+function retFiltroDia(v){
+  const s = String(v || "");
+  if(s === "ayer" || /^\d{4}-\d{2}-\d{2}$/.test(s)) retDia = (s === DIA) ? "" : s;
+  else retDia = "";
+  retVerFoto = ""; retAArchivar = "";
+  pinta();
+}
+function retFiltroCampo(cual, v){
+  if(cual === "motivo") retFiltroMotivo = RET_MOTIVOS.some(m => m[0] === v) ? v : "";
+  else retFiltroDestino = RET_DESTINOS.some(d => d[0] === v) ? v : "";
+  retVerFoto = ""; retAArchivar = "";
+  pinta();
+}
+function retVerLaFoto(id){
+  retVerFoto = (String(retVerFoto) === String(id)) ? "" : String(id);
+  pinta();
+}
+function retFiltrosHtml(){
+  const dia = retDiaElegido();
+  const ayer = sumarDias(DIA, -1);
+  const motivos = `<option value="">Todos los motivos</option>` +
+    RET_MOTIVOS.map(m => `<option value="${m[0]}"${retFiltroMotivo === m[0] ? " selected" : ""}>${m[1]}</option>`).join("");
+  const destinos = `<option value="">Dónde sea</option>` +
+    RET_DESTINOS.map(d => `<option value="${d[0]}"${retFiltroDestino === d[0] ? " selected" : ""}>${d[1]}</option>`).join("");
+  return `<div class="ret-filtros" id="ret-filtros">` +
+    `<div class="ret-filtro-fila">` +
+      `<button class="btn-add-2${dia === DIA ? " activo" : ""}" id="ret-dia-hoy" type="button" ` +
+        `onclick="retFiltroDia('')">Hoy</button>` +
+      `<button class="btn-add-2${dia === ayer ? " activo" : ""}" id="ret-dia-ayer" type="button" ` +
+        `onclick="retFiltroDia('ayer')">Ayer</button>` +
+      `<input type="date" id="ret-filtro-dia" value="${escapaTexto(dia)}" aria-label="Elegir día" ` +
+        `onchange="retFiltroDia(this.value)">` +
+    `</div>` +
+    `<div class="ret-filtro-fila">` +
+      `<select id="ret-filtro-motivo" aria-label="Filtrar por motivo" onchange="retFiltroCampo('motivo', this.value)">${motivos}</select>` +
+      `<select id="ret-filtro-destino" aria-label="Filtrar por dónde se deja" onchange="retFiltroCampo('destino', this.value)">${destinos}</select>` +
+    `</div>` +
+    `</div>`;
+}
+function retFila(r){
+  const gestion = retiradosGestion();
+  const idAttr = escapaTexto(r.id);
+  const motivoCl = RET_MOTIVO_CLASE[r.motivo] || "otro";
+  const foto = retFotoBuena(r.foto);
+  const quien = nombreDe(r.quien) || escapaTexto(r.quien || "");
+  const editado = r.qEdit
+    ? ` · editado por ${escapaTexto(nombreDe(r.qEdit) || r.qEdit)}` +
+      (r.hEdit ? " " + escapaTexto(r.hEdit) : "")
+    : "";
+  const fotoHtml = foto
+    ? `<button class="ret-foto-btn" type="button" data-id="${idAttr}" ` +
+        `onclick="retVerLaFoto(this.dataset.id)" title="Ver la foto" aria-label="Ver la foto">` +
+        `<img class="ret-foto-thumb" src="${escapaTexto(foto)}" alt="Foto de ${escapaTexto(r.producto)}">` +
+        `<span>📷 foto</span></button>` +
+      (String(retVerFoto) === String(r.id)
+        ? `<div class="ret-foto-ver"><img src="${escapaTexto(foto)}" ` +
+          `alt="Foto de ${escapaTexto(r.producto)}"></div>`
+        : "")
+    : "";
+  const acciones = gestion
+    ? `<div class="ret-acc">` +
+        `<button class="ret-editar" type="button" data-id="${idAttr}" ` +
+          `onclick="retEditar(this.dataset.id)">✎ Editar</button>` +
+        `<button class="ret-archivar" type="button" data-id="${idAttr}" ` +
+          `onclick="retPedirArchivar(this.dataset.id)">🗄 Archivar</button>` +
+      `</div>`
+    : "";
+  return `<article class="ret-reg${String(retEditando) === String(r.id) ? " ret-editando" : ""}" ` +
+      `data-id="${idAttr}">` +
+    `<div class="ret-top"><b class="ret-prod">${escapaTexto(r.producto)}</b>` +
+      (r.ci ? `<span class="ret-ci">C.I. ${escapaTexto(r.ci)}</span>` : "") +
+      `<span class="ret-cant">${retCantTxt(r.cantidad)}</span></div>` +
+    `<div class="ret-chips">` +
+      `<span class="ret-chip ${motivoCl}">${escapaTexto(retMotivoTxt(r.motivo))}</span>` +
+      `<span class="ret-chip dest">→ ${escapaTexto(retDestinoTxt(r.destino))}</span></div>` +
+    (r.obs ? `<div class="ret-obs">${escapaTexto(r.obs)}</div>` : "") +
+    `<div class="ret-meta">${escapaTexto(r.hora || "")} · ${quien}${editado}</div>` +
+    fotoHtml + acciones +
+    `</article>`;
+}
+
+/* ------------------------------------------------ el formulario (pintado) */
+function retFormHtml(){
+  const editando = !!retEditando;
+  const rEdit = editando ? (retirados || []).find(x => String(x.id) === String(retEditando)) : null;
+  const foto = retFotoBuena(retFoto);
+  const destinos = RET_DESTINOS.map(d =>
+    `<button class="ret-dest${retDestino === d[0] ? " on" : ""}" type="button" data-dest="${d[0]}" ` +
+      `aria-pressed="${retDestino === d[0] ? "true" : "false"}" ` +
+      `onclick="retElegirDestino('${d[0]}')">${d[1]}</button>`).join("");
+  const motivos = RET_MOTIVOS.map(m =>
+    `<option value="${m[0]}"${retMotivo === m[0] ? " selected" : ""}>${m[1]}</option>`).join("");
+  /* el input de la foto: en el móvil abre la cámara (capture="environment") */
+  const inputFoto = `<input type="file" id="ret-foto" accept="image/*" capture="environment" ` +
+    `aria-label="Foto (opcional)" onchange="retLeerFoto(this)">`;
+  const fotoCampo = foto
+    ? `<img class="ret-foto-prev" id="ret-foto-prev" src="${escapaTexto(foto)}" alt="Foto elegida">` +
+      `<label class="ret-cam">📷 Cambiar foto${inputFoto}</label>` +
+      `<button class="ret-quitar-foto" id="ret-quitar-foto" type="button" ` +
+        `onclick="retQuitarFoto()">Quitar foto</button>`
+    : `<label class="ret-cam">📷 Hacer foto${inputFoto}</label>` +
+      `<small>desde la cámara del móvil · se comprime sola</small>`;
+  const aviso = `<div id="ret-aviso" class="ret-aviso"${retAviso ? "" : " hidden"}>${escapaTexto(retAviso)}</div>`;
+  return `<div class="ret-form" id="ret-form">` +
+    (editando
+      ? `<div class="ret-editando-aviso">✎ Editando el retirado de ` +
+        `${escapaTexto((rEdit && rEdit.producto) || retProducto || "")} · ` +
+        `lo apuntó ${escapaTexto(nombreDe((rEdit && rEdit.quien) || "") || "—")}. ` +
+        `El registro seguirá siendo suyo.</div>`
+      : "") +
+    `<div class="ret-dos">` +
+      `<div class="ret-campo"><label for="ret-producto">Producto</label>` +
+        `<input type="text" id="ret-producto" maxlength="120" autocomplete="off" ` +
+          `placeholder="Ej.: Pechuga de pollo" value="${escapaTexto(retProducto)}" ` +
+          `oninput="retCampo('producto', this.value)"></div>` +
+      `<div class="ret-campo"><label for="ret-ci">C.I.</label>` +
+        `<input type="text" id="ret-ci" maxlength="40" autocomplete="off" ` +
+          `placeholder="01933" value="${escapaTexto(retCi)}" ` +
+          `oninput="retCampo('ci', this.value)"></div>` +
+    `</div>` +
+    `<div class="ret-dos">` +
+      `<div class="ret-campo"><label for="ret-cantidad">Cantidad</label>` +
+        `<input type="text" id="ret-cantidad" inputmode="decimal" autocomplete="off" ` +
+          `placeholder="2 o 1,5" value="${escapaTexto(retCantidad)}" ` +
+          `oninput="retCampo('cantidad', this.value)"></div>` +
+      `<div class="ret-campo"><label for="ret-motivo">Motivo</label>` +
+        `<select id="ret-motivo" onchange="retCampo('motivo', this.value)">${motivos}</select></div>` +
+    `</div>` +
+    `<div class="ret-campo"><label>¿Dónde se deja?</label>` +
+      `<div class="ret-destinos">${destinos}</div></div>` +
+    `<div class="ret-campo"><label for="ret-obs">Observaciones</label>` +
+      `<textarea id="ret-obs" rows="2" maxlength="500" placeholder="Lo que haga falta saber" ` +
+        `oninput="retCampo('obs', this.value)">${escapaTexto(retObs)}</textarea></div>` +
+    `<div class="ret-campo"><label>Foto (opcional)</label>` +
+      `<div class="ret-foto-campo">${fotoCampo}</div></div>` +
+    aviso +
+    `<button class="ret-guardar" id="ret-guardar" type="button" onclick="retGuardar()"` +
+      (retGuardando ? " disabled" : "") + `>` +
+      `${editando ? "Guardar cambios" : "Guardar el retirado"}</button>` +
+    (editando
+      ? `<button class="ret-cancelar" id="ret-cancelar" type="button" ` +
+        `onclick="retCancelarEdicion()">Cancelar la edición</button>`
+      : "") +
+    `</div>`;
+}
+
+/* ------------------------------------------------ guardar (alta o cambios) */
+async function retGuardar(){
+  if(retGuardando || !quien) return;
+  const editando = !!retEditando;
+  const producto = String(retProducto || "").trim();
+  const ci = String(retCi || "").trim();
+  const obs = String(retObs || "").trim();
+  const cantidad = retNumero(retCantidad);
+  const avisa = (msg) => {
+    retAviso = msg;
+    toast(msg, true);
+    pinta();
+    const a = document.getElementById("ret-aviso");
+    if(a) llevarA(a);
+  };
+  if(!producto) return avisa("Escribe el producto.");
+  if(cantidad === null) return avisa("La cantidad tiene que ser un número mayor que 0 (con coma o con punto).");
+  if(!RET_MOTIVOS.some(m => m[0] === retMotivo)) return avisa("Elige un motivo de la lista.");
+  if(!RET_DESTINOS.some(d => d[0] === retDestino)) return avisa("Elige dónde se deja: Cámara, Fregadera o Basura.");
+  if(editando && !retiradosGestion()) return avisa("Solo la Jefa y las coordinadoras pueden editar retirados.");
+
+  const cuerpo = { quien: quien.id, producto, ci, cantidad, motivo: retMotivo,
+                   destino: retDestino, obs };
+  if(editando){
+    cuerpo.id = retEditando;
+    /* foto: null la quita; si no viene, el servidor conserva la que hubiera */
+    if(retFotoQuitar) cuerpo.foto = null;
+    else if(retFoto && retFoto !== retFotoOriginal) cuerpo.foto = retFoto;
+  } else if(retFoto){
+    cuerpo.foto = retFoto;
+  }
+
+  retGuardando = true;
+  retAviso = "";
+  pinta();
+  ponerSync("trabajando", editando ? "Guardando los cambios…" : "Guardando el retirado…");
+  try{
+    const r = await fetch(editando ? "/api/retirado-editar" : "/api/retirado", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(cuerpo)
+    });
+    const d = await r.json().catch(() => ({}));
+    if(!r.ok || !d.ok) throw new Error((d && d.error) || ("HTTP " + r.status));
+    if(Array.isArray(d.retirados)) retirados = d.retirados;
+    else if(d.retirado){
+      const i = (retirados || []).findIndex(x => String(x.id) === String(d.retirado.id));
+      if(i >= 0) retirados[i] = d.retirado;
+      else retirados = (retirados || []).concat([d.retirado]);
+    }
+    retGuardando = false;
+    retLimpiarCampos();
+    /* al guardar se va al listado, en hoy y sin filtros, para ver el resultado */
+    retPestana = "listado";
+    retVerFoto = ""; retAArchivar = "";
+    retDia = ""; retFiltroMotivo = ""; retFiltroDestino = "";
+    ponerSync("ok", editando ? "Cambios guardados" : "Retirado apuntado");
+  }catch(e){
+    retGuardando = false;
+    retAviso = "No se pudo guardar: " + (e.message || "error");
+    ponerSync("error", "No se pudo guardar: " + (e.message || "error"));
+  }
+  pinta();
+  if(!retAviso){ try{ window.scrollTo(0, 0); }catch(e){} }
+}
+
+/* ------------------------------------------------ la pantalla */
+function pintaRetirados(){
+  const c = document.getElementById("cuerpo");
+  const gestion = retiradosGestion();
+  const lista = retiradosVisibles();
+  const cuantos = lista.length;
+  const unidades = lista.reduce((s, r) => s + (Number(r.cantidad) || 0), 0);
+  const pestana = (retPestana === "listado") ? "listado" : "alta";
+
+  let html = `<div class="ret-tabs" role="tablist" aria-label="Retirados/Caducados">` +
+    `<button class="ret-tab${pestana === "alta" ? " activo" : ""}" id="ret-tab-alta" type="button" ` +
+      `role="tab" aria-selected="${pestana === "alta" ? "true" : "false"}" ` +
+      `onclick="retVerPestana('alta')">Nueva alta</button>` +
+    `<button class="ret-tab${pestana === "listado" ? " activo" : ""}" id="ret-tab-listado" type="button" ` +
+      `role="tab" aria-selected="${pestana === "listado" ? "true" : "false"}" ` +
+      `onclick="retVerPestana('listado')">Listado activo` +
+      (cuantos ? `<span class="ret-tab-num">${cuantos}</span>` : "") + `</button>` +
+    `</div>`;
+
+  if(pestana === "alta"){
+    html += retFormHtml() +
+      `<p class="ret-nota">El retirado queda apuntado con tu nombre y la hora. ` +
+      `La foto es opcional: se comprime en el móvil antes de guardarse.</p>`;
+  } else {
+    /* si falló el archivar (permiso, red…), el motivo se queda a la vista */
+    if(retAviso) html += `<div id="ret-aviso" class="ret-aviso">${escapaTexto(retAviso)}</div>`;
+    if(gestion) html += retFiltrosHtml();
+    html += `<h2 class="bloque">${retTituloDia()}<small>${cuantos} ` +
+      `${cuantos === 1 ? "apunte" : "apuntes"}</small></h2>`;
+    html += cuantos
+      ? `<div class="ret-lista">` + lista.map(retFila).join("") + `</div>`
+      : `<div class="lista"><div class="aviso-item">` +
+        (retDiaElegido() === DIA
+          ? "Todavía no hay retirados activos apuntados hoy."
+          : "No hay retirados activos apuntados ese día.") + `</div></div>`;
+    if(gestion){
+      html += `<div class="ret-totales" id="ret-totales">Total: <b>${cuantos}</b> ` +
+        `${cuantos === 1 ? "apunte" : "apuntes"} · <b>${retCantTxt(unidades)}</b> ` +
+        `${unidades === 1 ? "unidad" : "unidades"}</div>`;
+    }
+    html += `<p class="ret-nota">` +
+      (gestion
+        ? `Los botones <b>Editar</b> y <b>Archivar</b> son de la Jefa y las coordinadoras. ` +
+          `Al archivar, el retirado sale de este listado y se borra su foto. `
+        : "") +
+      `Todo el mundo puede apuntar. Aquí solo salen los retirados activos (los archivados ya no).</p>`;
+  }
+  if(retAArchivar) html += retConfirmarArchivarHtml();
+  c.innerHTML = html;
+  const s = document.getElementById("sub");
+  if(s) s.textContent = "Retirados/Caducados · " + bonito(fechaSel);
 }
 
 /* ------------------------------------------------------------------ arrancar */

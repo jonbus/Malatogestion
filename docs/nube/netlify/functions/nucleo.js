@@ -40,7 +40,7 @@ function horaLocal(zona) {
 
 function estadoVacio() {
   return { version: 0, marcas: {}, estados: {}, avisos: {}, fichajes: [], traslados: {}, notas: [],
-             encargos: [], recuentos: {}, tahona: {}, zuaza: {}, encargosFecha: [], cascadas: {}, nombres: [], proveedores: [], plantilla: {}, borrados: [], ventanas: {} };
+             encargos: [], recuentos: {}, tahona: {}, zuaza: {}, encargosFecha: [], cascadas: {}, nombres: [], proveedores: [], plantilla: {}, borrados: [], ventanas: {}, retirados: [] };
 }
 
 
@@ -225,6 +225,178 @@ function normalizaNotas(x) {
   return salida;
 }
 
+/* ------------------------------------------------------------- retirados
+   Un RETIRADO es un producto que se saca de la venta (caducado, roto,
+   retirado por el proveedor...). Es SOLO un registro aparte: no descuenta
+   stock y no toca marcas ni recuentos.
+
+   Se guarda en estado.retirados, una LISTA ordenada del MÁS VIEJO al MÁS
+   NUEVO (el alta hace push: el más reciente queda al final). Cada registro:
+     {
+       id:       'ret-...'            (texto, único)
+       producto: 'Yogur natural'      (texto, hasta 120)
+       ci:       '12345'              (C.I. / código interno, texto, hasta 40; puede ir vacío)
+       cantidad: 3                    (número > 0, redondeado a 2 decimales)
+       motivo:   'caducado'           ('caducado' | 'roto' | 'proveedor' | 'otro')
+       destino:  'camara'             ('camara' | 'fregadera' | 'basura'; es un CÓDIGO)
+       obs:      '...'                (observaciones, texto, hasta 500; puede ir vacío)
+       quien:    'op1'                (id del trabajador que lo APUNTÓ; no cambia al editar)
+       fecha:    '2026-12-28'         (día de la tienda al apuntar, automático)
+       hora:     '21:30'              (hora de la tienda al apuntar, automática)
+       creadoEl: '2026-12-28T20:30:00.000Z' (momento exacto, automático)
+       foto:     'data:image/jpeg;base64,...' (opcional; viaja dentro del registro)
+       qEdit, hEdit, fEdit, editadoEl (solo si se ha editado: quién, hora, día y momento)
+     }
+
+   · CUALQUIER trabajador puede apuntar un retirado (alta).
+   · SOLO la Jefa (ge*) y las coordinadoras (co*) pueden editarlo o borrarlo.
+     Se decide por `marca`, que es el `quien` del cuerpo de la petición (o el
+     `quien` con el que se creó el manejador), igual que en /nota-borrar,
+     /nota-hecha o /recuento: `puestoDeId(marca)` tiene que ser gerencia o
+     coordinación. A los demás se les responde 403.
+   · ARCHIVAR (D-424): `/api/retirado-archivar` marca `archivado: true`,
+     apunta qArchivo/hArchivo/fArchivo/archivadoEl y BORRA la foto. El registro
+     sigue en `retirados` (GET /api/estado los devuelve todos); el «Listado
+     activo» de la app filtra los que no están archivados. Mismos permisos
+     que editar/borrar.
+   · El `quien` del registro es quien lo apuntó y NO se toca al editar; las
+     ediciones se anotan aparte en qEdit/hEdit/fEdit.
+   · Se guardan 400 días y como mucho 500 registros (ver podar).
+   · Para añadir motivos o sitios nuevos basta con añadirlos a las listas de
+     abajo: el registro guarda el CÓDIGO, no la etiqueta que se ve en pantalla.
+*/
+const MOTIVOS_RETIRADO = ['caducado', 'roto', 'proveedor', 'otro'];
+const DESTINOS_RETIRADO = ['camara', 'fregadera', 'basura'];
+const RETIRADOS_MAX = 500;
+const RETIRADO_PRODUCTO_MAX = 120;
+const RETIRADO_CI_MAX = 40;
+const RETIRADO_OBS_MAX = 500;
+/* Una foto se acepta si la imagen YA DECODIFICADA ocupa 1,5 MB o menos; en
+   el dataURL en base64 eso son ~2 MB de texto. Por encima se rechaza (413). */
+const RETIRADO_FOTO_MAX_BYTES = Math.floor(1.5 * 1024 * 1024);
+const RETIRADO_FOTO_MAX_CADENA = Math.ceil(RETIRADO_FOTO_MAX_BYTES * 4 / 3) + 64;
+/* Tope del estado completo: si apuntar o editar un retirado lo hiciera pasar
+   de 25 MB, se responde 413 «demasiado grande» y NO se guarda nada. (Cloudflare
+   KV admite 25 MiB por valor y el estado incluye marcas, notas, fotos...) */
+const RETIRADO_ESTADO_MAX = 25 * 1024 * 1024;
+
+/* Una cantidad válida: número (o texto numérico) mayor que 0, con dos
+   decimales como mucho. Devuelve el número o null. */
+function numeroRetirado(x) {
+  if (typeof x !== 'number' && typeof x !== 'string') return null;
+  if (typeof x === 'string' && !x.trim()) return null;
+  const n = Number(x);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  const r = Math.round(n * 100) / 100;
+  return r > 0 ? r : null;
+}
+
+/* La foto que llega en el cuerpo: dataURL JPEG o PNG en base64. Devuelve
+   { foto } o { error, status }. */
+function fotoRetirado(valor) {
+  if (typeof valor !== 'string') return { error: 'la foto no es válida', status: 400 };
+  const foto = valor.trim();
+  /* el tope de texto se mira antes que nada, para no procesar algo enorme */
+  if (foto.length > RETIRADO_FOTO_MAX_CADENA) {
+    return { error: 'la foto es demasiado grande (máximo 1,5 MB)', status: 413 };
+  }
+  const m = /^data:image\/(jpeg|jpg|png);base64,([A-Za-z0-9+/]+={0,2})$/i.exec(foto);
+  if (!m) {
+    return { error: 'la foto tiene que ser JPEG o PNG en base64 (dataURL)', status: 400 };
+  }
+  const b64 = m[2];
+  if (b64.length % 4 === 1) return { error: 'la foto no es válida', status: 400 };
+  const relleno = (b64.match(/=+$/) || [''])[0].length;
+  const bytes = Math.floor(b64.length * 3 / 4) - relleno;
+  if (bytes <= 0) return { error: 'la foto está vacía', status: 400 };
+  if (bytes > RETIRADO_FOTO_MAX_BYTES) {
+    return { error: 'la foto es demasiado grande (máximo 1,5 MB)', status: 413 };
+  }
+  return { foto: foto };
+}
+
+/* Los campos de un retirado, limpios. Con `parcial = false` (alta) producto,
+   cantidad, motivo y destino son obligatorios; con `parcial = true` (edición)
+   solo se miran los que vengan en el cuerpo. Devuelve { campos } o { error }. */
+function camposRetirado(c, parcial) {
+  const campos = {};
+  if (!parcial || c.producto !== undefined) {
+    const producto = String(c.producto === undefined || c.producto === null ? '' : c.producto)
+      .trim().slice(0, RETIRADO_PRODUCTO_MAX);
+    if (!producto) return { error: 'falta el producto' };
+    campos.producto = producto;
+  }
+  if (!parcial || c.ci !== undefined) {
+    campos.ci = String(c.ci === undefined || c.ci === null ? '' : c.ci)
+      .trim().slice(0, RETIRADO_CI_MAX);
+  }
+  if (!parcial || c.cantidad !== undefined) {
+    const cantidad = numeroRetirado(c.cantidad);
+    if (cantidad === null) {
+      return { error: 'la cantidad tiene que ser un número mayor que 0' };
+    }
+    campos.cantidad = cantidad;
+  }
+  if (!parcial || c.motivo !== undefined) {
+    if (!MOTIVOS_RETIRADO.includes(c.motivo)) {
+      return { error: 'motivo no válido (caducado, roto, proveedor u otro)' };
+    }
+    campos.motivo = c.motivo;
+  }
+  if (!parcial || c.destino !== undefined) {
+    if (!DESTINOS_RETIRADO.includes(c.destino)) {
+      return { error: 'destino no válido (camara, fregadera o basura)' };
+    }
+    campos.destino = c.destino;
+  }
+  if (!parcial || c.obs !== undefined) {
+    campos.obs = String(c.obs === undefined || c.obs === null ? '' : c.obs)
+      .trim().slice(0, RETIRADO_OBS_MAX);
+  }
+  return { campos: campos };
+}
+
+/* Lee los retirados guardados y les da la forma de arriba. Tolerante: lo que
+   no tenga id, producto o cantidad válida se ignora. */
+function normalizaRetirados(x) {
+  if (!Array.isArray(x)) return [];
+  const salida = [];
+  for (const r of x) {
+    if (!r || typeof r !== 'object' || Array.isArray(r)) continue;
+    const id = String(r.id || '').trim().slice(0, 40);
+    const producto = String(r.producto || '').trim().slice(0, RETIRADO_PRODUCTO_MAX);
+    if (!id || !producto) continue;
+    const cantidad = numeroRetirado(r.cantidad);
+    if (cantidad === null) continue;
+    const limpio = {
+      id: id,
+      producto: producto,
+      ci: String(r.ci || '').trim().slice(0, RETIRADO_CI_MAX),
+      cantidad: cantidad,
+      motivo: String(r.motivo || '').trim().slice(0, 20),
+      destino: String(r.destino || '').trim().slice(0, 20),
+      obs: String(r.obs || '').trim().slice(0, RETIRADO_OBS_MAX),
+      quien: String(r.quien || '').trim().slice(0, 20),
+      fecha: String(r.fecha || '').slice(0, 10),
+      hora: String(r.hora || '').slice(0, 5),
+      creadoEl: String(r.creadoEl || ''),
+      /* archivado (D-424): deja de salir en el «Listado activo». Ausente = activo;
+         siempre se devuelve el booleano, para que la app no tenga que adivinarlo.
+         Al archivar se quita la foto, así que un archivado no la trae. */
+      archivado: r.archivado === true
+    };
+    if (typeof r.foto === 'string' && r.foto) limpio.foto = r.foto;
+    for (const k of ['qEdit', 'hEdit', 'fEdit', 'editadoEl',
+                     'qArchivo', 'hArchivo', 'fArchivo', 'archivadoEl']) {
+      if (r[k] !== undefined && r[k] !== null && r[k] !== '') {
+        limpio[k] = String(r[k]).slice(0, 40);
+      }
+    }
+    salida.push(limpio);
+  }
+  return salida;
+}
+
 /* Se queda con los últimos N días y con los fichajes de esos días. */
 function podar(estado, zona) {
   const limite = new Date();
@@ -276,6 +448,12 @@ function podar(estado, zona) {
   for (const f of Object.keys(estado.zuaza || {})) {
     if (f >= desdeRec) zuaza[f] = estado.zuaza[f];
   }
+  /* Los retirados (caducados, rotos...) se guardan 400 días, como los
+     recuentos, y como mucho los últimos 500. La lista va del más viejo al
+     más nuevo, así que slice(-500) se queda con los más recientes. */
+  const retirados = normalizaRetirados(estado.retirados)
+    .filter(r => r.fecha >= desdeRec)
+    .slice(-RETIRADOS_MAX);
   /* estados y avisos de tareas: mismo límite de 30 días que las marcas */
   const estados = {};
   for (const k of Object.keys(estado.estados || {})) {
@@ -293,6 +471,7 @@ function podar(estado, zona) {
     recuentos: recuentos,
     tahona: tahona,
     zuaza: zuaza,
+    retirados: retirados,
     /* los encargos no caducan: se quedan hasta que se reciben */
     cascadas: estado.cascadas || {},
     /* los proveedores no caducan: son una agenda */
@@ -382,6 +561,31 @@ function crearManejador(opciones) {
   const zona = opciones.zona || 'Europe/Madrid';
   const quien = opciones.quien || '';        /* qué número ha entrado, si se sabe */
 
+  /* Los ids de trabajador tienen la forma op1, co2, ge1 (ver esPersona). Si
+     el adaptador nos pasa la plantilla real en `opciones.trabajadores`
+     (lista o diccionario por id), además se exige estar en ella; sin ese
+     dato, «existe» significa que tiene forma de id de trabajador, que es lo
+     que puede comprobar el núcleo (la tabla de claves solo vive en el
+     servidor local y los adaptadores de Netlify/Cloudflare no la pasan). */
+  const TRABAJADORES = opciones.trabajadores
+    ? new Set(Array.isArray(opciones.trabajadores)
+      ? opciones.trabajadores.map(String)
+      : Object.keys(opciones.trabajadores))
+    : null;
+  const esQuienValido = (x) => esPersona(x) && (!TRABAJADORES || TRABAJADORES.has(String(x)));
+  /* editar/borrar/archivar retirados: Jefa (ge*) o coordinación (co*), por `quien` */
+  const puedeGestionarRetirados = (x) => esQuienValido(x) &&
+    ['gerencia', 'coordinacion'].includes(puestoDeId(x));
+
+  /* tamaño en bytes del estado tal y como se guardaría (para el tope de los
+     retirados; se mide en UTF-8, no en caracteres) */
+  function bytesEstado(estado) {
+    const texto = JSON.stringify(estado);
+    return typeof TextEncoder !== 'undefined'
+      ? new TextEncoder().encode(texto).length
+      : texto.length;
+  }
+
   async function leer() {
     const guardado = await store.get(CLAVE, { type: 'json' });
     if (!guardado || typeof guardado !== 'object') return estadoVacio();
@@ -393,6 +597,7 @@ function crearManejador(opciones) {
       traslados: guardado.traslados && typeof guardado.traslados === 'object'
         ? guardado.traslados : {},
       notas: normalizaNotas(guardado.notas),
+      retirados: normalizaRetirados(guardado.retirados),
       encargos: Array.isArray(guardado.encargos) ? guardado.encargos : [],
       fichajes: Array.isArray(guardado.fichajes) ? guardado.fichajes : [],
       /* se guardaba, pero aquí se olvidaba: se escribía y no se leía nunca */
@@ -620,10 +825,178 @@ function crearManejador(opciones) {
         encargos: estado.encargos, recuentos: estado.recuentos,
         tahona: estado.tahona, zuaza: estado.zuaza,
         encargosFecha: estado.encargosFecha,
+        retirados: estado.retirados,
         borrados: estado.borrados, ventanas: estado.ventanas,
         cascadas: estado.cascadas, nombres: estado.nombres,
         proveedores: estado.proveedores, plantilla: estado.plantilla
       }};
+    }
+
+    /* -------- retirados: productos que se sacan de la venta (caducados,
+       rotos, retirados por el proveedor...). Es un registro APARTE: no
+       descuenta stock ni toca marcas, recuentos ni nada más.
+       Lo apunta CUALQUIER trabajador; solo la Jefa y las coordinadoras
+       pueden editarlo o borrarlo (ver la cabecera de la sección). */
+    if (ruta.endsWith('/retirado') && metodo === 'POST') {
+      if (!cuerpo || typeof cuerpo !== 'object' || Array.isArray(cuerpo)) {
+        return { status: 400, body: { ok: false, error: 'faltan los datos' } };
+      }
+      if (!marca) return { status: 400, body: { ok: false, error: 'falta quién lo apunta' } };
+      if (!esQuienValido(marca)) {
+        return { status: 400, body: { ok: false, error: 'quién no válido' } };
+      }
+      const campos = camposRetirado(cuerpo, false);
+      if (campos.error) return { status: 400, body: { ok: false, error: campos.error } };
+      let foto = null;
+      if (cuerpo.foto !== undefined && cuerpo.foto !== null && cuerpo.foto !== '') {
+        const f = fotoRetirado(cuerpo.foto);
+        if (f.error) return { status: f.status || 400, body: { ok: false, error: f.error } };
+        foto = f.foto;
+      }
+      const estado = await leer();
+      const retirado = {
+        id: 'ret-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
+        producto: campos.campos.producto,
+        ci: campos.campos.ci,
+        cantidad: campos.campos.cantidad,
+        motivo: campos.campos.motivo,
+        destino: campos.campos.destino,
+        obs: campos.campos.obs,
+        quien: marca,
+        fecha: dia,
+        hora: hora,
+        creadoEl: new Date().toISOString(),
+        archivado: false
+      };
+      if (foto) retirado.foto = foto;
+      /* el más nuevo, al final */
+      estado.retirados = normalizaRetirados(estado.retirados).concat([retirado]);
+      const podado = podar(estado, zona);
+      if (bytesEstado(podado) > RETIRADO_ESTADO_MAX) {
+        return { status: 413, body: { ok: false,
+          error: 'demasiado grande: el estado pasaría de 25 MB; quita alguna foto o registro' } };
+      }
+      await escribir(podado);
+      /* el alta devuelve 201 (creado); el resto de endpoints, 200 */
+      return { status: 201, body: { ok: true, version: podado.version,
+                                    retirado: retirado, retirados: podado.retirados } };
+    }
+
+    /* -------- editar un retirado: solo Jefa y coordinación.
+       Se puede mandar el formulario entero o solo los campos que cambian.
+       `foto: null` quita la foto; si `foto` no viene, se deja la que hubiera.
+       El `quien` del registro (quien lo apuntó) NO se toca: el `quien` del
+       cuerpo es quien edita, y queda anotado en qEdit/hEdit/fEdit. */
+    if (ruta.endsWith('/retirado-editar') && metodo === 'POST') {
+      if (!cuerpo || typeof cuerpo !== 'object' || Array.isArray(cuerpo)) {
+        return { status: 400, body: { ok: false, error: 'faltan los datos' } };
+      }
+      const id = String(cuerpo.id || '').trim().slice(0, 40);
+      if (!id) return { status: 400, body: { ok: false, error: 'falta el id' } };
+      if (!marca) return { status: 400, body: { ok: false, error: 'falta quién' } };
+      if (!puedeGestionarRetirados(marca)) {
+        return { status: 403, body: { ok: false,
+          error: 'solo la Jefa y las coordinadoras pueden modificar retirados' } };
+      }
+      const campos = camposRetirado(cuerpo, true);
+      if (campos.error) return { status: 400, body: { ok: false, error: campos.error } };
+      const cambios = campos.campos;
+      let quitarFoto = false;
+      let foto = null;
+      if (Object.prototype.hasOwnProperty.call(cuerpo, 'foto')) {
+        if (cuerpo.foto === null || cuerpo.foto === '') quitarFoto = true;
+        else {
+          const f = fotoRetirado(cuerpo.foto);
+          if (f.error) return { status: f.status || 400, body: { ok: false, error: f.error } };
+          foto = f.foto;
+        }
+      }
+      if (!Object.keys(cambios).length && !quitarFoto && foto === null) {
+        return { status: 400, body: { ok: false, error: 'no hay nada que cambiar' } };
+      }
+      const estado = await leer();
+      const lista = normalizaRetirados(estado.retirados);
+      const retirado = lista.find(x => x.id === id);
+      if (!retirado) return { status: 404, body: { ok: false, error: 'no existe ese retirado' } };
+      Object.assign(retirado, cambios);
+      if (quitarFoto) delete retirado.foto;
+      if (foto) retirado.foto = foto;
+      retirado.qEdit = marca;
+      retirado.hEdit = hora;
+      retirado.fEdit = dia;
+      retirado.editadoEl = new Date().toISOString();
+      estado.retirados = lista;
+      const podado = podar(estado, zona);
+      if (bytesEstado(podado) > RETIRADO_ESTADO_MAX) {
+        return { status: 413, body: { ok: false,
+          error: 'demasiado grande: el estado pasaría de 25 MB; quita alguna foto o registro' } };
+      }
+      await escribir(podado);
+      return { status: 200, body: { ok: true, version: podado.version,
+                                    retirado: retirado, retirados: podado.retirados } };
+    }
+
+    /* -------- borrar un retirado: solo Jefa y coordinación. Borrar siempre
+       se permite, aunque el estado venga de antes por encima del tope: así
+       se puede recuperar quitando registros. */
+    if (ruta.endsWith('/retirado-borrar') && metodo === 'POST') {
+      if (!cuerpo || typeof cuerpo !== 'object' || Array.isArray(cuerpo)) {
+        return { status: 400, body: { ok: false, error: 'faltan los datos' } };
+      }
+      const id = String(cuerpo.id || '').trim().slice(0, 40);
+      if (!id) return { status: 400, body: { ok: false, error: 'falta el id' } };
+      if (!marca) return { status: 400, body: { ok: false, error: 'falta quién' } };
+      if (!puedeGestionarRetirados(marca)) {
+        return { status: 403, body: { ok: false,
+          error: 'solo la Jefa y las coordinadoras pueden borrar retirados' } };
+      }
+      const estado = await leer();
+      const lista = normalizaRetirados(estado.retirados);
+      const antes = lista.length;
+      estado.retirados = lista.filter(x => x.id !== id);
+      if (estado.retirados.length === antes) {
+        return { status: 404, body: { ok: false, error: 'no existe ese retirado' } };
+      }
+      const podado = podar(estado, zona);
+      await escribir(podado);
+      return { status: 200, body: { ok: true, version: podado.version,
+                                    borrados: 1, retirados: podado.retirados } };
+    }
+
+    /* -------- archivar un retirado (D-424): solo Jefa y coordinación.
+       No se borra el registro: deja de salir en el «Listado activo»
+       (archivado: true) y se apunta quién y cuándo. Al archivar se BORRA SU
+       FOTO si la tenía: el registro conserva el dato, no la imagen. Como
+       archivar solo quita cosas, se permite aunque el estado venga por encima
+       del tope (igual que borrar). */
+    if (ruta.endsWith('/retirado-archivar') && metodo === 'POST') {
+      if (!cuerpo || typeof cuerpo !== 'object' || Array.isArray(cuerpo)) {
+        return { status: 400, body: { ok: false, error: 'faltan los datos' } };
+      }
+      const id = String(cuerpo.id || '').trim().slice(0, 40);
+      if (!id) return { status: 400, body: { ok: false, error: 'falta el id' } };
+      if (!marca) return { status: 400, body: { ok: false, error: 'falta quién' } };
+      if (!puedeGestionarRetirados(marca)) {
+        return { status: 403, body: { ok: false,
+          error: 'solo la Jefa y las coordinadoras pueden archivar retirados' } };
+      }
+      const estado = await leer();
+      const lista = normalizaRetirados(estado.retirados);
+      const retirado = lista.find(x => x.id === id);
+      if (!retirado) return { status: 404, body: { ok: false, error: 'no existe ese retirado' } };
+      retirado.archivado = true;
+      retirado.qArchivo = marca;
+      retirado.hArchivo = hora;
+      retirado.fArchivo = dia;
+      retirado.archivadoEl = new Date().toISOString();
+      /* la foto se va con el archivado: no se guarda una imagen de algo ya archivado */
+      delete retirado.foto;
+      estado.retirados = lista;
+      const podado = podar(estado, zona);
+      await escribir(podado);
+      return { status: 200, body: { ok: true, version: podado.version,
+                                    retirado: podado.retirados.find(x => x.id === id) || retirado,
+                                    retirados: podado.retirados } };
     }
 
     /* -------- encargos: tareas que alguien manda a otro puesto */
@@ -1552,4 +1925,6 @@ function crearManejador(opciones) {
   };
 }
 
-module.exports = { crearManejador, estadoVacio, podar, hoyISO, horaLocal };
+module.exports = { crearManejador, estadoVacio, podar, hoyISO, horaLocal,
+                   MOTIVOS_RETIRADO, DESTINOS_RETIRADO,
+                   RETIRADO_FOTO_MAX_BYTES, RETIRADO_ESTADO_MAX };
