@@ -5539,19 +5539,23 @@ async function guardarPlantilla(){
    y después la entrada —lo que llega—. Las dos en la misma pantalla. */
 let zuaza = {};
 
-/* TARIFA 2027 de Zuaza: el precio es el COSTE (base + IVA + recargo de
-   equivalencia), porque con recargo el IVA es parte del coste y no se separa.
-   IVA 4 % (RE 0,5 %) en todos menos el Txoripan, que lleva IVA 10 % (RE 1,4 %).
-   (Los tipos del recargo son los de la AEAT: 4 %→0,5 % · 10 %→1,4 % · 21 %→5,2 %.) */
+/* precios de COMPRA de Zuaza (coste, con IVA y recargo ya dentro).
+   OJO: la TARIFA 2027 entra en vigor el 1 de enero de 2027 (D-421). Hasta
+   entonces se sigue con los de 2026. El 1/1/2027 hay que cambiarlos a:
+   casero 3,06 · pasas_nueces 3,62 · integral 2,68 · txoripan 1,50 ·
+   molde 3,06 · barra_casera 1,63 · cereales 3,09 · maiz 3,09
+   (tarifa 2027: Casero 2,93 · Barra 1,56 · Molde 2,93 · Integral 2,56 ·
+   Cereales 2,96 · Maíz 2,96 · Pasas/Nueces 3,46 con IVA 4 % + RE 0,5 %;
+   Txoripan 1,35 con IVA 10 % + RE 1,4 %. Tipos AEAT: 4 %→0,5 % · 10 %→1,4 % · 21 %→5,2 %.) */
 const PANES_ZUAZA = [
-  ["casero", "Casero", "3,06"],
-  ["pasas_nueces", "Pasas/Nueces", "3,62"],
-  ["integral", "Integral", "2,68"],
-  ["txoripan", "Txoripan", "1,50"],
-  ["molde", "Molde", "3,06"],
-  ["barra_casera", "Barra Casera", "1,63"],
-  ["cereales", "Cereales", "3,09"],
-  ["maiz", "Maíz", "3,09"]
+  ["casero", "Casero", "2,80"],
+  ["pasas_nueces", "Pasas/Nueces", "3,41"],
+  ["integral", "Integral", "2,40"],
+  ["txoripan", "Txoripan", "1,25"],
+  ["molde", "Molde", "2,80"],
+  ["barra_casera", "Barra Casera", "1,56"],
+  ["cereales", "Cereales", "2,80"],
+  ["maiz", "Maíz", "2,80"]
 ];
 
 /* COTEJAR LA FACTURA DE ZUAZA (D-395)
