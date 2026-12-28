@@ -7926,9 +7926,12 @@ function nominaMesDeSemana(){
     if(!c || !Array.isArray(c.semanas) || !c.semanas.length) return "agosto";
     let w = (Number.isInteger(d.semana) && d.semana >= 0 && d.semana < c.semanas.length) ? d.semana : -1;
     if(w < 0){
+      /* el lunes también es de su semana: se compara en horas locales del
+         mismo día (con T12:00:00 el lunes por la mañana no entraba y el PDF
+         proponía enero en vez del mes de la semana; D-422) */
       const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
       w = c.semanas.findIndex(s => {
-        const ini = new Date(s.inicio + "T12:00:00");
+        const ini = new Date(s.inicio + "T00:00:00");
         const fin = new Date(ini); fin.setDate(fin.getDate() + 6); fin.setHours(23, 59, 59, 999);
         return ini <= hoy && hoy <= fin;
       });

@@ -324,12 +324,15 @@ def main():
 
     # Vista combinada para la tabla A y la app: 2026 + 2027 sin duplicar la semana
     # 28/12/2026–03/01/2027 (ya está en el final de 2026).
+    # La numeración es POR AÑO, no continua (D-423): cada semana conserva el
+    # número que tiene en su cuadrante de origen. 2026 va de la 1 (29/12/2025)
+    # a la 53 (28/12/2026); 2027 vuelve a empezar en su semana 1 (la del
+    # 28/12/2026, ya incluida en 2026), así que la del 4/1/2027 es la 2 — no
+    # la 54. No se renumera en continuo: eso es lo que hacía salir «Semana 54».
     semanas_combi = [copy.deepcopy(w) for w in semanas_2026]
     for w in semanas_2027:
         if w["inicio"] > "2026-12-28":
             semanas_combi.append(copy.deepcopy(w))
-    for i, w in enumerate(semanas_combi, start=1):
-        w["numero"] = i
     datos_combi = {
         "meta": {
             "titulo": "Cuadrante 2026-2027",
@@ -379,6 +382,16 @@ def main():
     assert len(semanas_combi) == 105, len(semanas_combi)
     assert semanas_combi[0]["inicio"] == "2025-12-29"
     assert semanas_combi[-1]["inicio"] == "2027-12-27"
+    # Numeración por año (D-423): 2026 acaba en la 53 y 2027 sigue en la 2
+    # (su semana 1 es la del 28/12/2026, que ya va al final de 2026).
+    por_inicio_combi = {w["inicio"]: w for w in semanas_combi}
+    assert por_inicio_combi["2025-12-29"]["numero"] == 1
+    assert por_inicio_combi["2026-12-28"]["numero"] == 53
+    assert por_inicio_combi["2027-01-04"]["numero"] == 2
+    assert por_inicio_combi["2027-12-27"]["numero"] == 53
+    assert max(w["numero"] for w in semanas_combi) == 53
+    assert [w["numero"] for w in semanas_combi[:53]] == list(range(1, 54))
+    assert [w["numero"] for w in semanas_combi[53:]] == list(range(2, 54))
     for datos in (datos_2026, datos_2027, datos_combi):
         for w in datos["semanas"]:
             assert len(w["filas"]) == 6, w["id"]
@@ -390,7 +403,7 @@ def main():
             assert w["filas"] == por_inicio[w["inicio"]]["filas"], "El verano cambió en " + w["inicio"]
     print("cuadrante 2026: %d semanas" % len(semanas_2026))
     print("cuadrante 2027: %d semanas" % len(semanas_2027))
-    print("vista combinada: %d semanas (%s → %s)" % (len(semanas_combi), semanas_combi[0]["inicio"], semanas_combi[-1]["inicio"]))
+    print("vista combinada: %d semanas (%s -> %s)" % (len(semanas_combi), semanas_combi[0]["inicio"], semanas_combi[-1]["inicio"]))
     print("escritos:", SALIDA, SALIDA_2027, SALIDA_COMBI)
     print("actualizada:", A_HTML)
 

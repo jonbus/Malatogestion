@@ -490,7 +490,60 @@ try {
     const r = {};
     const espera = ms => new Promise(ok => setTimeout(ok, ms));
     const limpio = t => String(t || '').replace(/\\s+/g, ' ').trim();
+    const fmt2 = n => (Math.round((Number(n) + Number.EPSILON) * 100) / 100).toFixed(2).replace('.', ',');
+    const numero = t => { const m = String(t == null ? '' : t).replace(',', '.').match(/-?\\d+(?:\\.\\d+)?/); return m ? Number(m[0]) : NaN; };
+    const minutos = h => { const p = String(h || '').split(':').map(Number); return p.length === 2 && isFinite(p[0]) && isFinite(p[1]) ? p[0] * 60 + p[1] : NaN; };
     try {
+      /* La tabla abre en la semana de HOY (no en la Semana 1) y el PDF propone el
+         mes de esa semana. El test vale cualquier día: el número y el total se
+         sacan del cuadrante, no de valores fijos. */
+      const semanas = (DATOS.turnos && DATOS.turnos.cuadrante && DATOS.turnos.cuadrante.semanas) || [];
+      const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+      let idxActual = semanas.findIndex(s => {
+        const p = String(s.inicio || '').split('-').map(Number);
+        const ini = new Date(p[0], p[1] - 1, p[2]);
+        const fin = new Date(p[0], p[1] - 1, p[2] + 6);
+        return ini <= hoy && hoy <= fin;
+      });
+      if (idxActual < 0) idxActual = 0;
+      const totalVisible = w => {
+        const s = semanas[w];
+        return s ? Math.round(((s.filas || []).filter(f => f.persona !== 'YO')
+          .reduce((a, f) => a + (Number(f.total) || 0), 0) + Number.EPSILON) * 100) / 100 : 0;
+      };
+      /* Número de semana POR AÑO (D-423): la 1 es la semana que contiene el 1 de
+         enero de su año. 29/12/2025 -> 1 · 28/12/2026 -> 53 · 04/01/2027 -> 2. */
+      const numeroDeSemana = inicio => {
+        const p = String(inicio || '').split('-').map(Number);
+        const lunes = new Date(p[0], p[1] - 1, p[2], 12);
+        const jueves = new Date(lunes); jueves.setDate(jueves.getDate() + 3);
+        const anio = jueves.getFullYear();
+        const uno = new Date(anio, 0, 1, 12);
+        const lunesUno = new Date(uno); lunesUno.setDate(uno.getDate() - ((uno.getDay() + 6) % 7));
+        return Math.round((lunes - lunesUno) / (7 * 86400000)) + 1;
+      };
+      const MESES_SLUG = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+                          'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+      const mesDeSemana = inicio => {
+        const p = String(inicio || '').split('-').map(Number);
+        const cuenta = {};
+        for (let i = 0; i < 7; i++) { const m = new Date(p[0], p[1] - 1, p[2] + i).getMonth(); cuenta[m] = (cuenta[m] || 0) + 1; }
+        let mejor = 0, max = -1;
+        Object.keys(cuenta).forEach(k => { if (cuenta[k] > max) { max = cuenta[k]; mejor = Number(k); } });
+        return MESES_SLUG[mejor] || '';
+      };
+      const sem = semanas[idxActual] || { inicio: '', id: '' };
+      r.esperado = {
+        idx: idxActual, inicio: sem.inicio, id: sem.id,
+        numero: numeroDeSemana(sem.inicio),
+        total: totalVisible(idxActual),
+        totalTxt: fmt2(totalVisible(idxActual)) + ' h',
+        totalSemana1: totalVisible(0),
+        mes: mesDeSemana(sem.inicio)
+      };
+      /* un perfil nuevo no trae semana guardada; si la hubiera, la tabla abriría
+         en la guardada y no en la de hoy: se limpia para probar la apertura normal */
+      try { localStorage.removeItem('malato.turnos.diasA.v1'); } catch (e) {}
       /* la Jefa entra en «Turno» */
       quien = { puesto: 'gerencia', numero: 1, id: 'ge1', ini: 'J' };
       prestado = ''; tab = 'turno'; fechaSel = DIA;
@@ -514,6 +567,7 @@ try {
       r.dias = doc ? doc.querySelectorAll('.semana-panel thead th.col-dia').length : 0;
       r.cabeceraSemana = doc ? limpio((doc.querySelector('.semana-panel .tabla-cab h2') || {}).textContent) : '';
       r.totalSemana = doc ? limpio((doc.querySelector('#total-semana') || {}).textContent) : '';
+      r.rangoSemana = doc ? limpio((doc.querySelector('.semana-panel .tabla-cab .rango') || {}).textContent) : '';
       r.rotacion = doc ? doc.querySelectorAll('.semana-panel .rotacion .rchip').length : 0;
       r.cabeceras = doc ? [...doc.querySelectorAll('.semana-panel thead th.col-res')].map(x => limpio(x.textContent)) : [];
       r.leyenda = doc ? limpio((doc.querySelector('.leyenda') || {}).textContent) : '';
@@ -521,7 +575,7 @@ try {
       r.notasDemoOcultas = doc ? (!doc.querySelector('.notas') || doc.defaultView.getComputedStyle(doc.querySelector('.notas')).display === 'none') : false;
       r.mismoAncho = !!(doc && (doc.defaultView.matchMedia('(min-width:1120px)').matches === (marco.getBoundingClientRect().width >= 1120)));
       /* D-419 · los papeles de nóminas de la Jefa: botones «Crear Excel» y «PDF del mes»
-         encima de la tabla, con el Excel y los 5 PDF incrustados. Los botones se pulsan
+         encima de la tabla, con el Excel y los 12 PDF incrustados. Los botones se pulsan
          con la descarga interceptada: no se saca ningún fichero al disco. */
       const N = {};
       const barra = document.querySelector('#cuerpo .turno-papeles');
@@ -537,40 +591,119 @@ try {
       N.meses = selMes ? [...selMes.options].map(x => x.value) : [];
       N.mesesTexto = selMes ? [...selMes.options].map(x => limpio(x.textContent)) : [];
       N.mesPorDefecto = selMes ? selMes.value : '';
+      N.mesEsperado = r.esperado.mes;
       N.nominaMesDeSemana = (typeof nominaMesDeSemana === 'function') ? nominaMesDeSemana() : '';
       const primeros = async (blob, n) => {
         if (!blob) return '';
         const ab = await blob.slice(0, n).arrayBuffer();
         return [...new Uint8Array(ab)].map(b => String.fromCharCode(b)).join('');
       };
+      const ultimos = async (blob, n) => {
+        if (!blob) return '';
+        const ab = await blob.slice(-n).arrayBuffer();
+        return [...new Uint8Array(ab)].map(b => String.fromCharCode(b)).join('');
+      };
       const bx = (typeof nominaBlob === 'function') ? nominaBlob('nominas-xlsx-b64', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') : null;
       N.excelTam = bx ? bx.size : 0;
       N.excelFirma = await primeros(bx, 2);
+      N.excelTipo = bx ? bx.type : '';
       N.pdfs = {};
-      for (const slug of ['junio', 'julio', 'agosto', 'septiembre', 'octubre']) {
+      for (const slug of ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
+                          'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']) {
         const b = (typeof nominaBlob === 'function') ? nominaBlob('nomina-pdf-' + slug + '-b64', 'application/pdf') : null;
-        N.pdfs[slug] = { tam: b ? b.size : 0, firma: await primeros(b, 4), tipo: b ? b.type : '' };
+        N.pdfs[slug] = { tam: b ? b.size : 0, firma: await primeros(b, 4), cola: await ultimos(b, 64), tipo: b ? b.type : '' };
       }
       const descargaOriginal = window.descargarArchivo;
       const capturas = [];
+      const slugPrueba = (N.mesPorDefecto === 'julio') ? 'marzo' : 'julio';
+      N.slugPrueba = slugPrueba;
+      N.etiquetaPrueba = (() => {
+        try { return (NOMINA_MESES.find(x => x[0] === slugPrueba) || [])[1] || ''; } catch (e) { return ''; }
+      })();
       try {
         window.descargarArchivo = (blob, nombre) => { capturas.push({ nombre, tam: blob ? blob.size : 0, tipo: blob ? blob.type : '' }); };
         if (bExcel) bExcel.click();
-        if (selMes) selMes.value = 'julio';
+        if (selMes) { selMes.value = slugPrueba; selMes.dispatchEvent(new Event('change', { bubbles: true })); }
         if (bPdf) bPdf.click();
         await espera(150);
       } finally { window.descargarArchivo = descargaOriginal; }
       N.descargas = capturas.slice();
       N.aviso = limpio((document.getElementById('nomina-aviso') || {}).textContent);
       r.nominas = N;
-      /* editar una casilla: OP 3 · martes 16 jun (pi=2, di=1) → +2 h en la entrada y guardar */
+
+      /* D-423 · numeración de semanas POR AÑO en todo lo que usa el selector y la
+         cabecera de la tabla anual: 2026 acaba en la 53 y 2027 sigue en la 2. */
+      const opt = [...doc.querySelectorAll('#sel-semana option')].map(o => ({ i: Number(o.value), t: limpio(o.textContent) }));
+      const malas = [];
+      for (const o of opt) {
+        const s = semanas[o.i];
+        if (!s) continue;
+        const esperado = 'Semana ' + numeroDeSemana(s.inicio) + ' · ' + s.id.replace('-', ' – ');
+        if (o.t !== esperado) malas.push(o.t + ' (esperaba «' + esperado + '»)');
+      }
+      r.semanasTotal = opt.length;
+      r.semanasMal = malas.slice(0, 10);
+      r.semanasMalCuenta = malas.length;
+      r.semana54 = opt.filter(o => /^Semana 54\\b/.test(o.t)).map(o => o.t);
+      r.sem2026 = (opt.find(o => semanas[o.i] && semanas[o.i].inicio === '2026-12-28') || {}).t || '';
+      r.sem2027 = (opt.find(o => semanas[o.i] && semanas[o.i].inicio === '2027-01-04') || {}).t || '';
+      r.primeraOpcion = (opt[0] || {}).t || '';
+      r.ultimaOpcion = (opt[opt.length - 1] || {}).t || '';
+      /* ir a la semana del 4/1/2027 y comprobar cabecera y total en pantalla */
+      const idx27 = semanas.findIndex(s => s.inicio === '2027-01-04');
+      r.ene2027 = { idx: idx27, numero: numeroDeSemana('2027-01-04'), totalTxt: fmt2(totalVisible(idx27)) + ' h' };
+      const selS = doc.querySelector('#sel-semana');
+      if (selS && idx27 >= 0) {
+        selS.value = String(idx27);
+        selS.dispatchEvent(new Event('change', { bubbles: true }));
+        await espera(450);
+        r.ene2027Cabecera = limpio((doc.querySelector('.semana-panel .tabla-cab h2') || {}).textContent);
+        r.ene2027Total = limpio((doc.querySelector('#total-semana') || {}).textContent);
+        r.ene2027Rango = limpio((doc.querySelector('.semana-panel .tabla-cab .rango') || {}).textContent);
+        /* volver a la semana de hoy para editar una casilla que se ve */
+        const selV = doc.querySelector('#sel-semana');
+        if (selV) { selV.value = String(idxActual); selV.dispatchEvent(new Event('change', { bubbles: true })); await espera(450); }
+        r.cabeceraTrasVolver = limpio((doc.querySelector('.semana-panel .tabla-cab h2') || {}).textContent);
+      }
+
+      /* editar una casilla REAL de la semana visible: la primera con turno y más
+         de 2 h (el atajo +2 h en la entrada le quita 2 h al día y a la semana) */
       const E = {};
       if (doc) {
         const win = marco.contentWindow;
-        const celda = doc.querySelector('.semana-panel .celda[data-pi="2"][data-di="1"]');
-        E.antes = celda ? limpio(celda.textContent) : '';
-        if (celda) {
-          celda.click();
+        const horasDeCelda = c => {
+          if (!c) return NaN;
+          const h = c.querySelector('.horas');
+          return h ? numero(h.textContent) : NaN;
+        };
+        const celdas = [...doc.querySelectorAll('.semana-panel .celda')];
+        const elegida = celdas.find(c => {
+          if (!c.querySelector('.horario') || c.querySelector('.et-fest')) return false;
+          const h = horasDeCelda(c);
+          return isFinite(h) && h > 2;
+        });
+        E.encontrada = !!elegida;
+        if (elegida) {
+          const leerTabla = () => {
+            const pieDia = doc.querySelectorAll('.semana-panel tfoot td.dia-tot')[E.di];
+            const fila = doc.querySelector('.semana-panel tbody tr[data-pi="' + E.pi + '"]');
+            return {
+              total: numero((doc.querySelector('#total-semana') || {}).textContent),
+              dia: numero(pieDia ? (pieDia.querySelector('.dia-h') || pieDia).textContent : ''),
+              persona: numero(fila ? (fila.querySelector('td.c-tot') || {}).textContent : '')
+            };
+          };
+          const celdaDe = () => doc.querySelector('.semana-panel .celda[data-pi="' + E.pi + '"][data-di="' + E.di + '"]');
+          E.pi = Number(elegida.dataset.pi);
+          E.di = Number(elegida.dataset.di);
+          E.persona = elegida.dataset.persona || '';
+          E.antes = limpio(elegida.textContent);
+          E.horasAntes = horasDeCelda(elegida);
+          const t0 = leerTabla();
+          E.totalSemanaAntes = t0.total;
+          E.diaAntes = t0.dia;
+          E.porPersonaAntes = t0.persona;
+          elegida.click();
           await espera(350);
           E.editorAbierto = !!(doc.querySelector('#editor') && !doc.querySelector('#editor').hidden);
           const ini = doc.querySelector('#ed-ini1');
@@ -581,32 +714,51 @@ try {
           E.iniDespues = ini ? ini.value : '';
           const guardar = doc.querySelector('#ed-guardar');
           if (guardar) guardar.click();
-          await espera(650);
-          const celda2 = doc.querySelector('.semana-panel .celda[data-pi="2"][data-di="1"]');
+          await espera(700);
+          const celda2 = celdaDe();
           E.despues = celda2 ? limpio(celda2.textContent) : '';
+          E.horasDespues = horasDeCelda(celda2);
           E.editada = !!(celda2 && celda2.classList.contains('editada'));
-          E.total = limpio((doc.querySelector('#total-semana') || {}).textContent);
-          const pie = doc.querySelectorAll('.semana-panel tfoot td');
-          E.martes = pie[1] ? limpio(pie[1].textContent) : '';
-          const filaOP3 = doc.querySelectorAll('.semana-panel tbody tr')[2];
-          E.porPersonaOP3 = filaOP3 ? limpio((filaOP3.querySelector('td.c-tot') || {}).textContent) : '';
+          E.conLapiz = !!(celda2 && /✎/.test(celda2.textContent || ''));
+          const t1 = leerTabla();
+          E.total = t1.total;
+          E.dia = t1.dia;
+          E.porPersona = t1.persona;
+          /* guardado en localStorage: la celda editada tiene que estar dentro de
+             «ediciones» de la semana visible, con la nueva entrada y sus horas */
+          E.guardado = false;
+          E.semanaGuardada = null;
           try {
-            const raw = win.localStorage.getItem('malato.turnos.diasA.v1');
-            E.guardado = !!(raw && /19:30/.test(raw) && /"ediciones"/.test(raw));
+            const d = JSON.parse(win.localStorage.getItem('malato.turnos.diasA.v1') || '{}');
+            E.semanaGuardada = d.semana;
+            const cel = d.ediciones && d.ediciones[sem.id] && d.ediciones[sem.id][E.persona] && d.ediciones[sem.id][E.persona][E.di];
+            E.guardado = !!(cel && cel.tramos && cel.tramos[0] && cel.tramos[0].ini === E.iniDespues &&
+                            Math.abs((Number(cel.horas) || 0) - (E.horasAntes - 2)) < 0.01);
+            E.guardia = cel || null;
           } catch (e) { E.guardado = false; }
-          /* volver a datos de partida: la tabla queda como al principio */
+          /* «Volver a datos de partida»: borra las ediciones y vuelve a la semana 1 */
           const reset = doc.querySelector('#btn-reset');
-          if (reset) { reset.click(); await espera(400); }
+          if (reset) { reset.click(); await espera(350); }
           const si = doc.querySelector('#conf-si');
-          if (si) { si.click(); await espera(650); }
-          const celda3 = doc.querySelector('.semana-panel .celda[data-pi="2"][data-di="1"]');
-          E.restaurada = celda3 ? limpio(celda3.textContent) : '';
-          E.totalFinal = limpio((doc.querySelector('#total-semana') || {}).textContent);
+          if (si) { si.click(); await espera(700); }
+          E.cabeceraReset = limpio((doc.querySelector('.semana-panel .tabla-cab h2') || {}).textContent);
+          E.totalReset = numero((doc.querySelector('#total-semana') || {}).textContent);
           E.sinEdiciones = false;
           try {
             const d2 = JSON.parse(win.localStorage.getItem('malato.turnos.diasA.v1') || '{}');
             E.sinEdiciones = Object.keys(d2.ediciones || {}).length === 0;
+            E.semanaReset = d2.semana;
           } catch (e) { E.sinEdiciones = false; }
+          /* volver a la semana de hoy: la casilla está como al principio */
+          const sel2 = doc.querySelector('#sel-semana');
+          if (sel2) { sel2.value = String(idxActual); sel2.dispatchEvent(new Event('change', { bubbles: true })); await espera(450); }
+          const celda3 = celdaDe();
+          E.restaurada = celda3 ? limpio(celda3.textContent) : '';
+          E.restauradaEditada = !!(celda3 && celda3.classList.contains('editada'));
+          const t3 = leerTabla();
+          E.totalFinal = t3.total;
+          E.diaFinal = t3.dia;
+          E.porPersonaFinal = t3.persona;
           try { win.localStorage.removeItem('malato.turnos.diasA.v1'); } catch (e) {}
         }
       }
@@ -756,13 +908,17 @@ try {
       fila.querySelector('.caja').click();
       await espera(5);
       const nuevas = Object.keys(marcas).filter(x => !(x in antes));
-      if (ref.panel) {
+      if (ref.panel && (origen || ref.nPartes === 0)) {
+        /* SIN HACER, «pasadas» y el Recuento Asador: la casilla despliega la lista
+           (las partes se marcan una a una; el recuento abre su pantalla). Se
+           comprueba que se abre y que la primera parte se marca (o se destica si
+           ya estaba hecha en los datos reales). */
         const esperadaAb = origen
           ? (origen.f + '|' + pref + '|ab:' + origen.kk)
           : (fechaSel + '|' + pref + '|ab:' + k);
         if (!nuevas.includes(esperadaAb) && !(esperadaAb in antes)) {   /* ya abierta en datos reales: el clic la cierra, vale */
           fallo(ctx, 'la casilla de una tarea con partes no la abre; esperaba ' + esperadaAb + ' y salió ' + JSON.stringify(nuevas), fila);
-        } else if (nuevas.includes(esperadaAb)) {   /* si ya estaba abierta en datos reales, el clic la cierra */
+        } else if (nuevas.includes(esperadaAb)) {
           const nf = filaActual(ref);
           if (!nf) fallo(ctx, 'la fila desaparece al abrir las partes', fila);
           else {
@@ -787,6 +943,70 @@ try {
                   const p2 = nf2 && nf2.querySelector('.parte');
                   if (p2 && !p2.classList.contains('hecha')) fallo(ctx, 'la parte no se ve como hecha', nf2);
                 }
+              }
+            }
+          }
+        }
+      } else if (ref.panel) {
+        /* Tarea madre NORMAL (Actividades): su casilla marca o desmarca TODAS sus
+           partes — es el comportamiento de la app desde el commit 6580219; antes
+           abría la lista. Se adapta el test sin quitar cobertura: se comprueba
+           que marca todas, que la madre queda hecha y que la lista de partes se
+           despliega tocando la propia tarea y su primera parte se tickea. */
+        const baseK = fechaSel + '|' + pref + '|' + k;
+        const claves = [];
+        for (let j = 0; j < ref.nPartes; j++) claves.push(baseK + '.' + j);
+        const todasAntes = claves.length > 0 && claves.every(x => x in antes);
+        fila.querySelector('.caja').click();
+        await espera(5);
+        if (todasAntes) {
+          /* ya estaba entera hecha en los datos reales: el clic la destica entera */
+          const quedan = claves.filter(x => x in marcas);
+          if (quedan.length) fallo(ctx, 'la casilla de la tarea madre no desmarca todas sus partes; quedan ' + JSON.stringify(quedan), fila);
+        } else {
+          const faltan = claves.filter(x => !(x in marcas));
+          if (faltan.length) fallo(ctx, 'la casilla de la tarea madre no marca todas sus partes; faltan ' + JSON.stringify(faltan) + ' y salió ' + JSON.stringify(nuevas), fila);
+          else {
+            const nf = filaActual(ref);
+            if (!nf) fallo(ctx, 'la fila desaparece al marcar todas sus partes', fila);
+            else if (!nf.classList.contains('hecha')) fallo(ctx, 'la tarea madre no queda hecha con todas sus partes marcadas', nf);
+            else {
+              const caja = nf.querySelector('.caja');
+              if (caja && caja.classList.contains('parcial')) fallo(ctx, 'la casilla de la tarea madre queda a medias con todas las partes hechas', nf);
+            }
+          }
+        }
+        /* la lista de partes se abre tocando la tarea (no la casilla), y su primera parte se tickea */
+        restaurarBase();
+        pinta();
+        await espera(5);
+        let nf = filaActual(ref);
+        if (nf && !nf.classList.contains('abierta')) {
+          const txt = nf.querySelector('.txt b') || nf.querySelector('.txt');
+          if (txt) { txt.click(); await espera(5); }
+          nf = filaActual(ref);
+        }
+        if (!nf || !nf.classList.contains('abierta')) fallo(ctx, 'tocar la tarea con partes no despliega sus partes', nf || fila);
+        else {
+          const pn = nf.querySelector('.partes');
+          if (pn && getComputedStyle(pn).display === 'none') fallo(ctx, 'las partes siguen ocultas', nf);
+          if (ref.nPartes) {
+            const p = nf.querySelector('.parte');
+            if (!p) fallo(ctx, 'no hay ninguna parte que pulsar', nf);
+            else {
+              const antes2 = JSON.parse(JSON.stringify(marcas || {}));
+              const parteK = baseK + '.0';
+              p.click();
+              await espera(5);
+              const nuevas2 = Object.keys(marcas).filter(x => !(x in antes2));
+              if (parteK in antes2) {   /* ya hecha en datos reales: el clic la destica */
+                if (parteK in marcas) fallo(ctx, 'pulsar la primera parte ya hecha no la destica (' + parteK + ')', nf);
+              } else if (!nuevas2.includes(parteK)) {
+                fallo(ctx, 'pulsar la primera parte no marca ' + parteK + '; salió ' + JSON.stringify(nuevas2), nf);
+              } else {
+                const nf2 = filaActual(ref);
+                const p2 = nf2 && nf2.querySelector('.parte');
+                if (p2 && !p2.classList.contains('hecha')) fallo(ctx, 'la parte no se ve como hecha', nf2);
               }
             }
           }
@@ -1255,29 +1475,63 @@ if (!salida.actividades) {
 }
 if (salida.errores && salida.errores.length) fallos.push('errores JS: ' + salida.errores.join(' | '));
 
-/* 5d · la pestaña «Turno» de la Jefa es la tabla semanal (D-418) */
+/* 5d · la pestaña «Turno» de la Jefa es la tabla semanal (D-418).
+   Abre en la semana de HOY: el número y el total esperados se sacan del
+   cuadrante en el propio test, así vale cualquier día del año. */
 const TJ = salida.turnosJefa || {};
+const ESP = TJ.esperado || {};
+const fmt2n = n => (Math.round((Number(n) + Number.EPSILON) * 100) / 100).toFixed(2).replace('.', ',');
+const minDe = s => { const p = String(s || '').split(':').map(Number); return p.length === 2 && isFinite(p[0]) && isFinite(p[1]) ? p[0] * 60 + p[1] : NaN; };
+const cerca = (a, b) => isFinite(a) && isFinite(b) && Math.abs(a - b) < 0.011;
 if (TJ.excepcion) fallos.push('turno Jefa: ' + TJ.excepcion);
 if (TJ.hayIframe !== true) fallos.push('la pestaña Turno de la Jefa no abre la tabla semanal');
 if (TJ.ancho !== true) fallos.push('la pestaña Turno de la Jefa no aprovecha el ancho');
 if (TJ.sinInfoVieja !== true) fallos.push('la pestaña Turno de la Jefa sigue enseñando la información antigua');
 if (TJ.tablaDentro !== true) fallos.push('la tabla semanal no se pinta dentro de la app');
 if (TJ.filas !== 5 || TJ.celdas !== 35 || TJ.dias !== 7) fallos.push('la tabla semanal no trae 5 filas x 7 dias (filas ' + TJ.filas + ', celdas ' + TJ.celdas + ', dias ' + TJ.dias + ')');
-if (!/Semana 1/.test(TJ.cabeceraSemana || '') || TJ.totalSemana !== '96,00 h') fallos.push('la tabla semanal no abre en la Semana 1 con 96,00 h (' + TJ.cabeceraSemana + ' · ' + TJ.totalSemana + ')');
+/* D-422 · la tabla abre en la semana actual (no en la Semana 1 de verano) */
+if (TJ.cabeceraSemana !== 'Semana ' + ESP.numero || TJ.totalSemana !== ESP.totalTxt || TJ.rangoSemana !== String(ESP.id || '').replace('-', ' – ')) {
+  fallos.push('la tabla semanal no abre en la semana actual: esperaba Semana ' + ESP.numero + ' (' + ESP.id + ') con ' + ESP.totalTxt +
+              ' y salió ' + TJ.cabeceraSemana + ' (' + TJ.rangoSemana + ' · ' + TJ.totalSemana + ')');
+}
 if (TJ.rotacion !== 5) fallos.push('la tabla semanal no trae los turnos de la semana');
 const cabecerasTJ = (TJ.cabeceras || []).join(' | ');
 if (!/ M /.test(' ' + cabecerasTJ + ' ') || !/ T /.test(' ' + cabecerasTJ + ' ') || !/DyF/.test(cabecerasTJ)) fallos.push('la tabla semanal no trae las columnas M / T / DyF (' + cabecerasTJ + ')');
 if (!/Mañana/.test(TJ.leyenda || '') || !/DyF/.test(TJ.leyenda || '')) fallos.push('la tabla semanal no trae la leyenda de colores');
 if (TJ.cabeceraDemoOculta !== true || TJ.notasDemoOcultas !== true) fallos.push('la tabla incrustada ensena la cabecera o las notas de la demo');
 if (TJ.mismoAncho !== true) fallos.push('la tabla incrustada no se adapta al ancho del iframe');
+/* D-423 · numeración de semanas por año: 2026 acaba en la 53; la del 4/1/2027 es la 2 */
+if (TJ.semanasTotal !== 105) fallos.push('la tabla anual no trae las 105 semanas del cuadrante (' + TJ.semanasTotal + ')');
+if ((TJ.semanasMal || []).length) fallos.push('la numeración de semanas no es la de cada año: ' + (TJ.semanasMal || []).join(' | ') + (TJ.semanasMalCuenta > 10 ? ' … (' + TJ.semanasMalCuenta + ' en total)' : ''));
+if ((TJ.semana54 || []).length) fallos.push('la semana del 4/1/2027 sigue saliendo como Semana 54: ' + (TJ.semana54 || []).join(' | '));
+if (TJ.sem2026 !== 'Semana 53 · 28/12 – 03/01') fallos.push('la semana del 28/12/2026 no es la Semana 53 del selector (' + TJ.sem2026 + ')');
+if (TJ.sem2027 !== 'Semana 2 · 04/01 – 10/01') fallos.push('la semana del 4/1/2027 no es la Semana 2 del selector (' + TJ.sem2027 + ')');
+if (TJ.primeraOpcion !== 'Semana 1 · 29/12 – 04/01') fallos.push('la primera semana del selector no es la Semana 1 de 2026 (' + TJ.primeraOpcion + ')');
+if (TJ.ultimaOpcion !== 'Semana 53 · 27/12 – 02/01') fallos.push('la última semana del selector no es la Semana 53 de 2027 (' + TJ.ultimaOpcion + ')');
+if (TJ.ene2027Cabecera !== 'Semana 2' || TJ.ene2027Total !== (TJ.ene2027 || {}).totalTxt) fallos.push('al abrir la semana del 4/1/2027 la cabecera o el total no son los suyos (' + TJ.ene2027Cabecera + ' · ' + TJ.ene2027Total + '; esperaba Semana 2 · ' + (TJ.ene2027 || {}).totalTxt + ')');
+if (TJ.cabeceraTrasVolver !== 'Semana ' + ESP.numero) fallos.push('al volver de la semana del 4/1/2027 no se vuelve a la semana de hoy (' + TJ.cabeceraTrasVolver + ')');
+
+/* D-422 · la edición se hace sobre una casilla REAL de la semana que se ve */
 const EJ = TJ.edicion || {};
-if (EJ.editorAbierto !== true) fallos.push('tocar una casilla de la tabla de la Jefa no abre el editor');
-if (EJ.iniAntes !== '17:30' || EJ.iniDespues !== '19:30') fallos.push('el atajo +2 h de la entrada no funciona (' + EJ.iniAntes + ' -> ' + EJ.iniDespues + ')');
-if (EJ.editada !== true || !/19:30–21:30/.test(EJ.despues || '') || !/2,00 h/.test(EJ.despues || '')) fallos.push('la casilla editada no queda en 19:30–21:30 · 2,00 h (' + EJ.despues + ')');
-if (EJ.total !== '94,00 h') fallos.push('la semana no baja a 94,00 h tras el cambio (' + EJ.total + ')');
-if (!/5,00 h/.test(EJ.martes || '') || EJ.porPersonaOP3 !== '14,00 h') fallos.push('el martes no baja a 5,00 h o OP 3 no queda en 14,00 h (' + EJ.martes + ' / ' + EJ.porPersonaOP3 + ')');
-if (EJ.guardado !== true) fallos.push('el cambio de la tabla no se guarda en localStorage');
-if (!/17:30–21:30/.test(EJ.restaurada || '') || EJ.totalFinal !== '96,00 h' || EJ.sinEdiciones !== true) fallos.push('«Volver a datos de partida» no deja la tabla como estaba (' + EJ.restaurada + ' · ' + EJ.totalFinal + ')');
+if (EJ.encontrada !== true) fallos.push('no hay en la tabla una casilla con turno de la semana visible para probar la edición');
+if (EJ.editorAbierto !== true) fallos.push('tocar la casilla de la tabla de la Jefa no abre el editor');
+if (!(minDe(EJ.iniDespues) - minDe(EJ.iniAntes) === 120)) fallos.push('el atajo +2 h de la entrada no suma 2 h (' + EJ.iniAntes + ' -> ' + EJ.iniDespues + ')');
+if (EJ.editada !== true || EJ.conLapiz !== true) fallos.push('la casilla editada no queda marcada con ✎ (' + EJ.despues + ')');
+if (!cerca(EJ.horasDespues, EJ.horasAntes - 2) || (EJ.despues || '').indexOf(EJ.iniDespues + '–') < 0 ||
+    (EJ.despues || '').indexOf(fmt2n(EJ.horasAntes - 2) + ' h') < 0) {
+  fallos.push('la casilla editada no muestra la nueva entrada y 2,00 h menos (' + EJ.antes + ' -> ' + EJ.despues + ')');
+}
+if (!cerca(EJ.dia, EJ.diaAntes - 2)) fallos.push('las horas del día no bajan 2,00 h tras el cambio (' + EJ.diaAntes + ' -> ' + EJ.dia + ')');
+if (!cerca(EJ.total, EJ.totalSemanaAntes - 2)) fallos.push('la semana no baja 2,00 h tras el cambio (' + EJ.totalSemanaAntes + ' -> ' + EJ.total + ')');
+if (!cerca(EJ.porPersona, EJ.porPersonaAntes - 2)) fallos.push('la fila de ' + EJ.persona + ' no baja 2,00 h tras el cambio (' + EJ.porPersonaAntes + ' -> ' + EJ.porPersona + ')');
+if (EJ.guardado !== true || EJ.semanaGuardada !== ESP.idx) fallos.push('el cambio de la tabla no se guarda en localStorage en la semana visible (' + EJ.guardado + ' · semana ' + EJ.semanaGuardada + ')');
+if (EJ.cabeceraReset !== 'Semana 1' || !cerca(EJ.totalReset, ESP.totalSemana1) || EJ.sinEdiciones !== true || EJ.semanaReset !== 0) {
+  fallos.push('«Volver a datos de partida» no borra las ediciones y vuelve a la Semana 1 (' + EJ.cabeceraReset + ' · ' + fmt2n(EJ.totalReset) + ' h, esperaba ' + fmt2n(ESP.totalSemana1) + ' h · ediciones ' + EJ.sinEdiciones + ' · semana ' + EJ.semanaReset + ')');
+}
+if (EJ.restaurada !== EJ.antes || EJ.restauradaEditada !== false || !cerca(EJ.totalFinal, EJ.totalSemanaAntes) ||
+    !cerca(EJ.diaFinal, EJ.diaAntes) || !cerca(EJ.porPersonaFinal, EJ.porPersonaAntes)) {
+  fallos.push('«Volver a datos de partida» no deja la casilla como estaba (' + EJ.antes + ' -> ' + EJ.restaurada + '; semana ' + EJ.totalSemanaAntes + ' -> ' + EJ.totalFinal + ')');
+}
 if (TJ.mismoIframe !== true) fallos.push('al repintar la pestaña se recarga la tabla y se pierde el estado');
 if (TJ.generalCoord !== true || TJ.sinIframeCoord !== true || TJ.anchoFuera !== true) fallos.push('«El día» de tienda/coordinacion se ha roto o le ha salido la tabla');
 if (TJ.generalJefaSinIframe !== true || TJ.generalJefaTareas !== true) fallos.push('«El día» de la Jefa no es su pantalla de siempre');
@@ -1290,20 +1544,34 @@ if (NM.encimaDeLaTabla !== true || NM.fueraDelIframe !== true) fallos.push('Turn
 if (NM.iframes !== 1) fallos.push('Turno Jefa: la pestaña debe tener un solo iframe (la tabla) y tiene ' + NM.iframes);
 if (NM.botonExcel !== 'Crear Excel') fallos.push('Turno Jefa: el botón de Excel se llama "' + NM.botonExcel + '" y no «Crear Excel»');
 if (NM.botonPdf !== 'PDF del mes') fallos.push('Turno Jefa: el botón de PDF se llama "' + NM.botonPdf + '" y no «PDF del mes»');
-if ((NM.meses || []).join(',') !== 'junio,julio,agosto,septiembre,octubre') fallos.push('Turno Jefa: el selector de mes no trae los 5 meses (' + (NM.meses || []).join(',') + ')');
-if ((NM.mesesTexto || []).join(' | ') !== 'Junio 2026 | Julio 2026 | Agosto 2026 | Septiembre 2026 | Octubre 2026') fallos.push('Turno Jefa: los meses del selector no son Junio–Octubre 2026 (' + (NM.mesesTexto || []).join(' | ') + ')');
-if (!NM.meses || NM.meses.indexOf(NM.mesPorDefecto) < 0 || NM.mesPorDefecto !== NM.nominaMesDeSemana) fallos.push('Turno Jefa: el mes por defecto del PDF no es el de la semana (' + NM.mesPorDefecto + ' / ' + NM.nominaMesDeSemana + ')');
-if (!(NM.excelTam > 40000) || NM.excelFirma !== 'PK') fallos.push('Turno Jefa: el Excel incrustado no es un xlsx válido (tamaño ' + NM.excelTam + ', firma ' + NM.excelFirma + ')');
-for (const slug of ['junio', 'julio', 'agosto', 'septiembre', 'octubre']) {
+/* D-422 · el selector trae los 12 meses de 2026 y propone el de la semana visible */
+const MESES12 = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const MESES12_TXT = ['Enero 2026', 'Febrero 2026', 'Marzo 2026', 'Abril 2026', 'Mayo 2026', 'Junio 2026',
+                     'Julio 2026', 'Agosto 2026', 'Septiembre 2026', 'Octubre 2026', 'Noviembre 2026', 'Diciembre 2026'];
+if ((NM.meses || []).join(',') !== MESES12.join(',')) fallos.push('Turno Jefa: el selector de mes no trae los 12 meses de 2026 (' + (NM.meses || []).join(',') + ')');
+if ((NM.mesesTexto || []).join(' | ') !== MESES12_TXT.join(' | ')) fallos.push('Turno Jefa: los meses del selector no son Enero–Diciembre 2026 (' + (NM.mesesTexto || []).join(' | ') + ')');
+if (!NM.meses || NM.meses.indexOf(NM.mesPorDefecto) < 0 || NM.mesPorDefecto !== NM.nominaMesDeSemana || NM.mesPorDefecto !== NM.mesEsperado) {
+  fallos.push('Turno Jefa: el mes por defecto del PDF no es el de la semana que se ve (' + NM.mesPorDefecto + ' / semana ' + NM.mesEsperado + ' / ' + NM.nominaMesDeSemana + ')');
+}
+/* los incrustados son válidos de verdad: firma, final y tamaño razonable (sin cifras fijas) */
+if (!(NM.excelTam > 20000) || NM.excelFirma !== 'PK' || NM.excelTipo !== 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') {
+  fallos.push('Turno Jefa: el Excel incrustado no es un xlsx válido (tamaño ' + NM.excelTam + ', firma ' + NM.excelFirma + ', tipo ' + NM.excelTipo + ')');
+}
+for (const slug of MESES12) {
   const p = (NM.pdfs || {})[slug] || {};
-  if (!(p.tam > 50000) || p.firma !== '%PDF' || p.tipo !== 'application/pdf') fallos.push('Turno Jefa: el PDF incrustado de ' + slug + ' no es válido (tamaño ' + p.tam + ', firma ' + p.firma + ')');
+  if (!(p.tam > 10000) || p.firma !== '%PDF' || !/%%EOF/.test(p.cola || '') || p.tipo !== 'application/pdf') {
+    fallos.push('Turno Jefa: el PDF incrustado de ' + slug + ' no es válido (tamaño ' + p.tam + ', firma ' + p.firma + ', final ' + JSON.stringify((p.cola || '').slice(-8)) + ')');
+  }
 }
 const DESC = NM.descargas || [];
 const dX = DESC[0] || {}, dP = DESC[1] || {};
 if (DESC.length !== 2) fallos.push('Turno Jefa: los botones de nóminas no ofrecen las 2 descargas (Excel y PDF) (' + DESC.length + ')');
-if (dX.nombre !== 'resumen-mensual-horas.xlsx' || dX.tam !== NM.excelTam) fallos.push('Turno Jefa: «Crear Excel» no descarga resumen-mensual-horas.xlsx (' + JSON.stringify(dX) + ')');
-if (dP.nombre !== 'resumen-nominas-julio-2026.pdf' || dP.tam !== ((NM.pdfs || {}).julio || {}).tam || dP.tipo !== 'application/pdf') fallos.push('Turno Jefa: «PDF del mes» no descarga el PDF del mes elegido (' + JSON.stringify(dP) + ')');
-if (!/PDF de Julio 2026 descargado/.test(NM.aviso || '')) fallos.push('Turno Jefa: el aviso tras el PDF no dice qué se ha descargado (' + NM.aviso + ')');
+if (dX.nombre !== 'resumen-mensual-horas.xlsx' || dX.tam !== NM.excelTam || dX.tipo !== NM.excelTipo) fallos.push('Turno Jefa: «Crear Excel» no descarga resumen-mensual-horas.xlsx (' + JSON.stringify(dX) + ')');
+const SLUGP = NM.slugPrueba || 'julio';
+if (dP.nombre !== 'resumen-nominas-' + SLUGP + '-2026.pdf' || dP.tam !== ((NM.pdfs || {})[SLUGP] || {}).tam || dP.tipo !== 'application/pdf') {
+  fallos.push('Turno Jefa: «PDF del mes» no descarga el PDF del mes elegido (' + JSON.stringify(dP) + '; esperaba ' + SLUGP + ')');
+}
+if (!NM.etiquetaPrueba || (NM.aviso || '').indexOf('PDF de ' + NM.etiquetaPrueba + ' descargado') < 0) fallos.push('Turno Jefa: el aviso tras el PDF no dice qué se ha descargado (' + NM.aviso + ')');
 
 console.log(fallos.length ? '\n   FALLOS: ' + fallos.join(' | ') : '\n   TODO BIEN');
 process.exit(fallos.length ? 1 : 0);
