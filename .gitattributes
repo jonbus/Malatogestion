@@ -1,0 +1,4 @@
+# Los ficheros que van a la Pi (systemd, cron, Python) y el fichero de tarifas
+# se guardan SIEMPRE con LF, aunque se trabaje en Windows: un CRLF en una
+# unit de systemd o en /etc/cron.d puede romper el arranque.
+docs/precios/** text eol=lf
