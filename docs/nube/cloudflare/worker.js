@@ -18,7 +18,7 @@ function json(codigo, objeto) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
     /* todo lo que no es /api/ son ficheros: los sirve Cloudflare */
@@ -57,6 +57,30 @@ export default {
       salida = await manejar({ metodo: m, ruta: url.pathname, cuerpo: cuerpo });
     } catch (e) {
       return json(500, { ok: false, error: 'Fallo interno: ' + e.message });
+    }
+
+    /* Si la Jefa acaba de publicar y hay un token de GitHub configurado,
+       se avisa al Action que regenera Excel/PDF y despliega. No es obligatorio:
+       sin el secreto, la publicación queda guardada y se puede lanzar a mano
+       con .tools/publicar-turnos.py. */
+    if (m === 'POST' && url.pathname === '/api/turnos/publicar' && salida.status === 200 &&
+        env.GITHUB_DISPATCH_TOKEN) {
+      const repo = env.GITHUB_REPO || 'jonbus/Malatogestion';
+      const aviso = fetch(`https://api.github.com/repos/${repo}/dispatches`, {
+        method: 'POST',
+        headers: {
+          'Authorization': 'Bearer ' + env.GITHUB_DISPATCH_TOKEN,
+          'Accept': 'application/vnd.github+json',
+          'Content-Type': 'application/json',
+          'User-Agent': 'malato-app'
+        },
+        body: JSON.stringify({
+          event_type: 'publicar-turnos',
+          client_payload: { version: salida.body && salida.body.publicado ? salida.body.publicado.version : 0 }
+        })
+      }).catch(() => null);
+      if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(aviso);
+      else await aviso;
     }
 
     return json(salida.status, Object.assign({ version_funcion: 'cf-1' }, salida.body));

@@ -3,11 +3,11 @@
 """Genera los PDF de nóminas para enviar a la asesoría: un PDF por mes (misma
 página y mismas cifras que la hoja «Resumen del mes» del libro
 docs/turnos/resumen-mensual-horas.xlsx, con el mes fijado) y otro con los 5
-meses seguidos (5 páginas, una por mes).
+meses seguidos (una página por mes, 12 meses).
 
 Salida (docs/turnos/pdf-nominas/):
-    resumen-nominas-junio-2026.pdf ... resumen-nominas-octubre-2026.pdf
-    resumen-nominas-verano-2026-todos-los-meses.pdf
+    resumen-nominas-enero-2026.pdf ... resumen-nominas-diciembre-2026.pdf
+    resumen-nominas-2026-todos-los-meses.pdf
 
 Usa la misma lógica y el mismo diseño que generar-resumen-mensual.py (lo
 importa), el LibreOffice Kit para convertir a PDF y, si está instalado, pypdf
@@ -33,8 +33,9 @@ RAIZ = AQUI.parent.parent
 SALIDA = AQUI / "pdf-nominas"
 GEN = AQUI / "generar-resumen-mensual.py"
 AREA = "A1:K26"
-SLUG = {6: "junio", 7: "julio", 8: "agosto", 9: "septiembre", 10: "octubre"}
-TODOS = "resumen-nominas-verano-2026-todos-los-meses.pdf"
+SLUG = {1: "enero", 2: "febrero", 3: "marzo", 4: "abril", 5: "mayo", 6: "junio",
+        7: "julio", 8: "agosto", 9: "septiembre", 10: "octubre", 11: "noviembre", 12: "diciembre"}
+TODOS = "resumen-nominas-2026-todos-los-meses.pdf"
 
 
 def cargar_generador():
@@ -50,14 +51,33 @@ def nombre_mes_pdf(m):
 
 def kit(gen):
     node, cli = gen._encontrar_kit_libreoffice()
-    if not node or not cli:
-        sys.exit("No encuentro el LibreOffice Kit (node + libreoffice-kit): sin él no puedo convertir "
-                 "a PDF.\nEjecútalo desde este equipo con DeepSeek Harness o exporta a PDF desde "
-                 "Excel/LibreOffice.")
-    return node, cli
+    if node and cli:
+        return node, cli
+    # En Linux/Windows también puede estar el LibreOffice del sistema.
+    sistema = shutil.which("libreoffice") or shutil.which("soffice")
+    if sistema:
+        return sistema, None
+    sys.exit("No encuentro el LibreOffice Kit (node + libreoffice-kit) ni LibreOffice del sistema: "
+             "sin él no puedo convertir a PDF.\nEjecútalo desde este equipo con DeepSeek Harness o "
+             "exporta a PDF desde Excel/LibreOffice.")
 
 
 def convertir(node, cli, xlsx, pdf):
+    if cli is None:
+        # LibreOffice del sistema: escribe el PDF con el mismo nombre en la carpeta de salida.
+        r = subprocess.run([node, "--headless", "--convert-to", "pdf", "--outdir", str(Path(pdf).parent),
+                            str(xlsx)], capture_output=True, text=True, timeout=300)
+        generado = Path(pdf)
+        if r.returncode == 0 and not generado.exists():
+            otro = Path(pdf).with_suffix(".pdf")
+            if otro.exists():
+                generado = otro
+        if r.returncode != 0 or not generado.exists():
+            raise RuntimeError("Fallo al convertir %s a PDF: %s"
+                               % (xlsx, (r.stderr or r.stdout or "").strip()[:400]))
+        if generado != Path(pdf):
+            shutil.copy2(generado, pdf)
+        return
     r = subprocess.run([node, cli, "convert", "--input", str(xlsx), "--output", str(pdf)],
                        capture_output=True, text=True, timeout=300)
     if r.returncode != 0 or not Path(pdf).exists():
@@ -89,7 +109,7 @@ def wb_todos(gen, nominas, meses_info, festivos):
         gen.preparar_impresion(ws, landscape=True, area=AREA, fit_alto=1)
     del wb["Sheet"]
     wb.active = 0
-    wb.properties.title = "Malato · Resumen del mes para nóminas · verano 2026 (todos los meses)"
+    wb.properties.title = "Malato · Resumen del mes para nóminas · 2026 (todos los meses)"
     wb.properties.creator = "Malato"
     return wb
 

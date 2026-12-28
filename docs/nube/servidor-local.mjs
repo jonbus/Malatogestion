@@ -331,28 +331,72 @@ function puedeLeerPanes(req) {
 
 const F_PANES_CONFIG = path.join(DATOS, 'panes-config.json');
 const HORAS_PEDIDO_DEFAULT = { zuaza: '08:00', tahona: '08:00' };
+const PROVEEDORES_DEFAULT = {
+  zuaza: { hora: '14:00', telefono: '34635739926', contacto: 'Patxi' },
+  tahona: { hora: '14:00', telefono: '34650160078', contacto: 'Jon' }
+};
+const HORA_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function limpiaTelefono(v) {
+  return String(v || '').replace(/\D/g, '').slice(0, 15);
+}
+
+function leerProveedoresConfig(d) {
+  const g = (d && d.proveedores) || {};
+  const salida = {};
+  for (const k of ['zuaza', 'tahona']) {
+    const x = g[k] || {};
+    salida[k] = {
+      hora: HORA_RE.test(String(x.hora || '')) ? String(x.hora) : PROVEEDORES_DEFAULT[k].hora,
+      telefono: limpiaTelefono(x.telefono) || PROVEEDORES_DEFAULT[k].telefono,
+      contacto: String(x.contacto || '').trim().slice(0, 60) || PROVEEDORES_DEFAULT[k].contacto
+    };
+  }
+  return salida;
+}
 
 function leerConfigPanes() {
   try {
-    if (!fs.existsSync(F_PANES_CONFIG)) return { horasPedido: { ...HORAS_PEDIDO_DEFAULT } };
+    if (!fs.existsSync(F_PANES_CONFIG)) {
+      return { horasPedido: { ...HORAS_PEDIDO_DEFAULT }, proveedores: { ...PROVEEDORES_DEFAULT } };
+    }
     const d = JSON.parse(fs.readFileSync(F_PANES_CONFIG, 'utf8') || '{}');
     const h = (d && d.horasPedido) || {};
     return { horasPedido: {
-      zuaza: /^([01]\d|2[0-3]):[0-5]\d$/.test(h.zuaza || '') ? h.zuaza : HORAS_PEDIDO_DEFAULT.zuaza,
-      tahona: /^([01]\d|2[0-3]):[0-5]\d$/.test(h.tahona || '') ? h.tahona : HORAS_PEDIDO_DEFAULT.tahona
-    } };
+      zuaza: HORA_RE.test(h.zuaza || '') ? h.zuaza : HORAS_PEDIDO_DEFAULT.zuaza,
+      tahona: HORA_RE.test(h.tahona || '') ? h.tahona : HORAS_PEDIDO_DEFAULT.tahona
+    }, proveedores: leerProveedoresConfig(d) };
   } catch (e) {
-    return { horasPedido: { ...HORAS_PEDIDO_DEFAULT } };
+    return { horasPedido: { ...HORAS_PEDIDO_DEFAULT }, proveedores: { ...PROVEEDORES_DEFAULT } };
   }
 }
 
 function guardarConfigPanes(cfg) {
-  const horas = (cfg && cfg.horasPedido) || {};
-  const salida = { horasPedido: { ...HORAS_PEDIDO_DEFAULT } };
-  for (const k of ['zuaza', 'tahona']) {
-    const v = String(horas[k] || '').trim();
-    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) throw new Error('Hora no válida para ' + k);
-    salida.horasPedido[k] = v;
+  const actual = leerConfigPanes();
+  const salida = {
+    horasPedido: { ...actual.horasPedido },
+    proveedores: JSON.parse(JSON.stringify(actual.proveedores))
+  };
+  if (cfg && cfg.horasPedido) {
+    for (const k of ['zuaza', 'tahona']) {
+      if (cfg.horasPedido[k] === undefined) continue;
+      const v = String(cfg.horasPedido[k] || '').trim();
+      if (!HORA_RE.test(v)) throw new Error('Hora no válida para ' + k);
+      salida.horasPedido[k] = v;
+    }
+  }
+  if (cfg && cfg.proveedores) {
+    for (const k of ['zuaza', 'tahona']) {
+      if (!cfg.proveedores[k]) continue;
+      const x = cfg.proveedores[k] || {};
+      const hora = String(x.hora || '').trim();
+      if (!HORA_RE.test(hora)) throw new Error('Hora de aviso no válida para ' + k);
+      const telefono = limpiaTelefono(x.telefono);
+      if (telefono.length < 9) throw new Error('Teléfono WhatsApp no válido para ' + k);
+      const contacto = String(x.contacto || '').trim().slice(0, 60);
+      if (!contacto) throw new Error('Falta el nombre de contacto de ' + k);
+      salida.proveedores[k] = { hora, telefono, contacto };
+    }
   }
   const tmp = F_PANES_CONFIG + '.tmp';
   fs.writeFileSync(tmp, JSON.stringify(salida, null, 1), { mode: 0o600 });

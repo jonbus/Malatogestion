@@ -553,9 +553,12 @@
     const add=(perfil,bloque,tareas,pre)=>{
       (tareas||[]).forEach((t,i)=>{
         if(!t || t.aviso || t.activa===false) return;
-        rows.push({perfil,bloque,actividad:t.t,subtarea:"—",estado:estadoTarea(t,pre,i),tipo:"tarea"});
-        (Array.isArray(t.partes)?t.partes:[]).forEach((sub,j)=>{
-          rows.push({perfil,bloque,actividad:t.t,subtarea:sub,estado:estadoParte(t,pre,i,j),tipo:"subtarea"});
+        const partes = Array.isArray(t.partes) ? t.partes : [];
+        rows.push({perfil,bloque,actividad:t.t,subtarea:"—",estado:estadoTarea(t,pre,i),
+                   tipo:"tarea",hoja:partes.length===0});
+        partes.forEach((sub,j)=>{
+          rows.push({perfil,bloque,actividad:t.t,subtarea:sub,estado:estadoParte(t,pre,i,j),
+                     tipo:"subtarea",hoja:true});
         });
       });
     };
@@ -605,7 +608,7 @@
       const f=sumarDias(base,-i);
       fechaEstado=f;
       const info=filasInforme(f);
-      const ts=info.rows.filter(x=>x.tipo==="tarea" && x.perfil===perfil);
+      const ts=info.rows.filter(x=>x.hoja && x.perfil===perfil);
       const hechas=ts.filter(x=>x.estado==="Hecha").length;
       const total=ts.length;
       dias.push({fecha:f,label:etiquetaDiaCorta(f),pct:total?Math.round(hechas*100/total):0,hechas,total,fest:(typeof esFestivo==="function"&&esFestivo(f))});
@@ -625,7 +628,7 @@
       let ts=[];
       try{
         const info=filasInforme(f);
-        ts=info.rows.filter(x=>x.tipo==="tarea" && x.perfil===perfil);
+        ts=info.rows.filter(x=>x.hoja && x.perfil===perfil);
       }catch(e){}
       const hechas=ts.filter(x=>x.estado==="Hecha").length;
       const total=ts.length;

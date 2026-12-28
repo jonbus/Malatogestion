@@ -282,6 +282,7 @@ HTML = """<!DOCTYPE html>
   #cuerpo .turno-papeles{display:flex; flex-wrap:wrap; align-items:center; gap:7px 10px; margin:0 0 10px;
        padding:9px 12px; border-radius:14px; background:#fff; border:1px solid var(--borde);
        box-shadow:0 1px 2px rgba(19,37,26,.05)}
+  #cuerpo .turno-papeles[hidden]{display:none;}
   #cuerpo .turno-papeles .tp-titulo{display:flex; flex-direction:column; line-height:1.25; margin-right:auto}
   #cuerpo .turno-papeles .tp-titulo b{font-size:13.5px; color:var(--verde-oscuro)}
   #cuerpo .turno-papeles .tp-titulo span{font-size:11.5px; color:var(--gris)}
@@ -500,6 +501,10 @@ HTML = """<!DOCTYPE html>
        color:var(--gris); text-align:center}
   #logo-login{cursor:pointer}
   #caja-clave{margin-top:16px}
+  /* Al entrar como Jefa, un solo botón: el de la clave, en rojo.
+     El botón normal de trabajadora queda oculto mientras la caja está abierta. */
+  #caja-clave:not([hidden]) ~ #btn-entrar{display:none}
+  #caja-clave #btn-clave{background:#C62828}
   #caja-clave input{width:100%; border:1px solid var(--borde); border-radius:10px;
                     padding:12px 14px; font-family:inherit; font-size:15px;
                     margin-bottom:10px}
@@ -526,6 +531,75 @@ HTML = """<!DOCTYPE html>
   .enc-que{font-size:16px; font-weight:700; color:var(--tinta); line-height:1.3}
   .enc-cuando{font-size:11.5px; color:var(--gris); margin-top:4px}
   .enc-btn{margin-top:10px}
+  /* Los pendientes de hoy, agrupados por tipo */
+  .enc-tipos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:8px 0 0}
+  .enc-tipo{min-height:42px;border:0;border-radius:10px;color:#fff;font-family:inherit;
+            font-size:10.5px;font-weight:800;cursor:pointer;display:flex;align-items:center;
+            justify-content:center;gap:4px;padding:5px 4px;line-height:1.1}
+  .enc-tipo b{font-weight:800;white-space:nowrap}
+  .enc-tipo.rojo{background:#C62828;box-shadow:0 3px 8px rgba(198,40,40,.22)}
+  .enc-tipo.verde{background:#1E7A3C;box-shadow:0 3px 8px rgba(30,122,60,.20)}
+  .enc-tipo.activo{outline:2px solid #1f2a24;outline-offset:-3px}
+  .enc-tipo .marca{min-width:20px;height:20px;padding:0 4px;border-radius:999px;background:#fff;
+                   display:inline-flex;align-items:center;justify-content:center;font-size:10px;
+                   font-weight:800;line-height:1}
+  .enc-tipo.rojo .marca{color:#C62828}
+  .enc-tipo.verde .marca{color:#1E7A3C}
+  .enc-tipo-hint{background:#F7FAF7;border:1px dashed #C9DCCE;border-radius:10px;
+                 padding:11px 12px;margin-top:11px;color:#607166;font-size:12.5px;text-align:center}
+  .enc-tipo-vacio{background:#EAF7EE;border:1px solid #C9E4C1;border-radius:10px;
+                  padding:13px;margin-top:11px;color:#1F4A2E;font-size:13px;text-align:center}
+  .enc-lista-tipo{display:flex;flex-direction:column;gap:11px;margin-top:11px}
+  /* Ajustes de cada proveedor dentro de Registro de panes (solo Jefa) */
+  .prov-ajustes{background:#fff;border:1.5px solid #DCE8DC;border-radius:14px;margin:8px 0 12px;overflow:hidden}
+  .prov-ajustes>summary{cursor:pointer;list-style:none;display:flex;align-items:center;
+                       justify-content:space-between;gap:8px;padding:11px 13px;
+                       font-size:13.5px;font-weight:800;color:#1F4A2E}
+  .prov-ajustes>summary::-webkit-details-marker{display:none}
+  .prov-ajustes>summary::before{content:"▸";color:#1E6B3A;font-size:11px;margin-right:6px}
+  .prov-ajustes[open]>summary::before{content:"▾"}
+  .prov-ajustes>summary span:first-child{flex:1;text-align:left}
+  .prov-ajustes>summary small{font-size:11.5px;font-weight:600;color:#7A877D}
+  .prov-ajustes-body{padding:0 13px 13px}
+  .prov-ajustes-body label{display:block;font-size:11.5px;font-weight:800;
+                           color:#4E6054;margin:9px 0 4px}
+  .prov-ajustes-body input{width:100%;border:1.5px solid #D6E4D6;border-radius:9px;
+                           padding:9px 10px;font-family:inherit;font-size:14px;
+                           color:#1f2a24;background:#FBFDFB}
+  .prov-ajustes-body input:focus{outline:none;border-color:#2EC258;box-shadow:0 0 0 3px rgba(46,194,88,.12)}
+  .prov-ajustes-body .guardar{margin-top:11px;width:100%;border:0;border-radius:9px;
+                              background:#1E9A45;color:#fff;font-family:inherit;
+                              font-weight:800;font-size:13px;padding:10px;cursor:pointer}
+  /* pedidos ya hechos: plegados y compactos, para no llenar la cabecera */
+  .enc-hechos{background:#F4F9F5;border:1px solid #D6E8DC;border-radius:12px;
+              padding:8px 12px;margin:8px 0}
+  .enc-hechos>summary{cursor:pointer;list-style:none;font-size:15px;font-weight:800;
+                      color:#1F4A2E;display:flex;align-items:baseline;gap:6px}
+  .enc-hechos>summary::-webkit-details-marker{display:none}
+  .enc-hechos>summary::before{content:"▸";color:#1E6B3A;font-size:12px}
+  .enc-hechos[open]>summary::before{content:"▾"}
+  .enc-hechos>summary small{font-weight:600;color:#6B7A70;font-size:12px}
+  .enc-hecho-linea{display:flex;gap:7px;align-items:flex-start;padding:7px 0;
+                   border-top:1px solid #E4F0E7;font-size:14px;line-height:1.45}
+  .enc-hecho-fecha{flex:0 0 auto;font-weight:800;color:#1E6B3A}
+  .enc-hecho-texto{flex:1 1 auto;min-width:0}
+  .enc-hecho-est{flex:0 0 auto;font-size:11px;font-weight:800;color:#1F4A2E;
+                 text-transform:uppercase;white-space:nowrap}
+  .enc-hechos-grupos{padding:0 0 4px}
+  .enc-hecho-tipo{border-top:1px solid #E4F0E7}
+  .enc-hecho-tipo>summary{cursor:pointer;list-style:none;display:flex;align-items:center;
+                          justify-content:space-between;padding:8px 0;font-size:13px;
+                          font-weight:800;color:#1F4A2E}
+  .enc-hecho-tipo>summary::-webkit-details-marker{display:none}
+  .enc-hecho-tipo>summary::before{content:"▸";font-size:10px;color:#1E6B3A;margin-right:6px}
+  .enc-hecho-tipo[open]>summary::before{content:"▾"}
+  .enc-hecho-tipo>summary b{flex:1}
+  .enc-hecho-cuenta{min-width:26px;height:21px;padding:0 6px;border-radius:999px;background:#EAF7EE;
+                    color:#1F4A2E;display:inline-flex;align-items:center;justify-content:center;
+                    font-size:11px;font-weight:800}
+  .enc-hecho-tipo.sin>summary{color:#7A877D}
+  .enc-hecho-tipo.sin .enc-hecho-cuenta{background:#F1F4F1;color:#7A877D}
+  .enc-hecho-vacio{font-size:12px;color:#7A877D;padding:2px 0 8px}
   /* la lista de encargos del calendario: proveedor, productos y estado */
   .enc-lista-cal{display:flex; flex-direction:column; gap:9px}
   .enc-cal{background:#fff; border:1px solid var(--borde); border-radius:12px;
@@ -621,9 +695,15 @@ HTML = """<!DOCTYPE html>
   .mn-fila{display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin:8px 0}
   /* tareas extra y notas: una columna, dos tarjetas, la altura de antes entre las dos */
   .mn-col2{display:flex; flex-direction:column; gap:10px}
-  .mn-col2 .mn-card{flex:1 1 0; min-height:0; padding:8px 6px; gap:3px}
-  .mn-col2 .mn-card b{font-size:12px}
+  .mn-col2 .mn-card{flex:1 1 0; min-height:36px; padding:8px 8px; gap:6px;
+                    flex-direction:row; align-items:center; justify-content:center}
+  .mn-col2 .mn-card b{font-size:12px; white-space:nowrap}
   .mn-col2 .mn-dib{font-size:17px}
+  .mn-novedad-ico{height:22px; width:auto; display:block; flex:0 0 auto}
+  /* hueco reservado para el próximo botón de la columna de extras/notas */
+  .mn-hueco{background:transparent; border:1.5px dashed #D9D2C2; box-shadow:none;
+            cursor:default; pointer-events:none}
+  .mn-col2 .mn-hueco{flex:1 1 0; min-height:36px}
   .mn-card{position:relative; display:flex; flex-direction:column; align-items:center;
            justify-content:center; gap:6px; padding:12px 8px; min-height:92px;
            border-radius:14px; border:1.5px solid var(--borde); background:#fff;
@@ -638,22 +718,25 @@ HTML = """<!DOCTYPE html>
   .mn-mes{background:#C62828; color:#fff; font-size:9px; font-weight:800; letter-spacing:.06em;
           width:calc(100% + 16px); margin:-2px -8px 2px; border-radius:5px 5px 0 0; text-align:center}
   .mn-fecha b{font-size:19px; color:#C62828}
-  .mn-hoy{position:absolute; top:-9px; left:50%; transform:translateX(-50%);
-          background:#1E7A3C; color:#fff; font-size:8.5px; font-weight:800;
+  .mn-hoy{background:#1E7A3C; color:#fff; font-size:8.5px; font-weight:800;
           padding:1px 6px; border-radius:999px; letter-spacing:.04em}
-  .mn-rejilla{display:grid; grid-template-columns:1.5fr 1fr 1fr; gap:8px; margin:10px 0}
+  .mn-agenda{gap:4px}
+  .mn-rejilla{display:grid; grid-template-columns:minmax(0,2.4fr) minmax(0,1fr); gap:8px; margin:10px 0;
+              width:calc(66.6667% - 3.3333px)}
   .mn-rutinas{display:flex; align-items:center; justify-content:center;
               background:#FBF3DC; border:1.5px solid #F0DCA8; border-radius:16px;
               padding:14px 10px; min-height:150px; cursor:pointer; font-family:inherit;
               color:#8A5A00}
   .mn-rutinas-tit{font-size:19px; font-weight:800; line-height:1.15; text-align:center}
   .mn-col{display:flex; flex-direction:column; gap:6px}
-  .mn-bloque{display:flex; flex-direction:column; align-items:flex-start; justify-content:center;
+  .mn-bloque{display:flex; flex-direction:column; align-items:center; justify-content:center;
              gap:1px; flex:1; min-height:42px; padding:7px 10px; border-radius:12px;
              border:1.5px solid #F0B860; background:#FBE3BC; color:#8A5A00;
-             font-family:inherit; font-size:12.5px; font-weight:700; cursor:pointer; text-align:left}
+             font-family:inherit; font-size:12.5px; font-weight:700; cursor:pointer; text-align:center}
   .mn-bloque.ahora{background:#F57C00; border-color:#F57C00; color:#fff}
   .mn-bloque small{font-size:10px; font-weight:600; opacity:.9}
+  .mn-bloque-top{display:flex; align-items:baseline; justify-content:center; gap:6px; width:100%}
+  .mn-bloque-num{font-size:12.5px; font-weight:400; opacity:1; white-space:nowrap; line-height:1}
   .mn-cump{display:flex; flex-direction:column; align-items:stretch; gap:2px;
            background:#fff; border:1.5px solid var(--borde); border-radius:14px;
            padding:8px 9px; cursor:pointer; font-family:inherit; color:var(--tinta);
@@ -665,16 +748,93 @@ HTML = """<!DOCTYPE html>
   .mn-barras i{flex:1; background:#CBE7D3; border-radius:2px}
   .mn-barras i.hoy{background:#1E7A3C}
   .mn-cump-mas{font-size:9.5px; color:#2E7D4F; font-weight:700; text-align:right; margin-top:3px}
+  /* la tarjeta grande de cumplimiento (sustituye a Rutinas del día) */
+  .mn-cumple{display:flex; flex-direction:column; align-items:stretch; gap:2px;
+             background:#FCFAFF; border:1.5px solid #E8DFF2; border-radius:16px;
+             padding:11px 13px; min-height:150px; cursor:pointer; font-family:inherit;
+             color:var(--tinta); text-align:left}
+  .mn-rejilla.rol-coordinacion .mn-cumple{background:#FCFAFF; border-color:#E5D7F7}
+  .mn-cumple-titulo{font-size:clamp(8.5px,2.4vw,17px); font-weight:700; color:#111827;
+                    line-height:1.12; margin:0 0 1px; letter-spacing:-0.1px; text-align:center}
+  .mn-cumple-cab{font-size:9px; font-weight:800; letter-spacing:.06em; color:#7A837D}
+  .mn-cumple-sub{font-size:9.5px; color:#8A938F}
+  .mn-cumple-pcts{display:flex; align-items:flex-start; justify-content:center; gap:16px; margin:1px 0 2px}
+  .mn-cumple-pct{display:flex; flex-direction:column; align-items:center; text-align:center; line-height:1; gap:1px}
+  .mn-cumple-pct b{font-size:26px; font-weight:400}
+  .mn-cumple-pct em{font-style:normal; font-size:10px; font-weight:700; opacity:.9}
+  .mn-cumple-pct.t b,.mn-cumple-pct.t em{color:#F57C00}
+  .mn-cumple-pct.c b,.mn-cumple-pct.c em{color:#7E22CE}
+  .mn-cumple-barras{display:flex; align-items:flex-end; gap:5px; height:44px; margin-top:2px}
+  .mn-cumple-dia{flex:1; display:flex; align-items:flex-end; justify-content:center; gap:2px; height:100%}
+  .mn-cumple-dia i{flex:1; max-width:8px; min-height:3px; border-radius:2px; display:block}
+  .mn-cumple-dia i.t{background:#FFCC80}
+  .mn-cumple-dia i.c{background:#D9C4F7}
+  .mn-cumple-dia i.t.hoy{background:#F57C00}
+  .mn-cumple-dia i.c.hoy{background:#7E22CE}
+  .mn-cumple-leyenda{display:flex; align-items:center; gap:4px; font-size:8.5px; color:#7A837D; margin-top:2px}
+  .mn-cumple-leyenda i{width:7px; height:7px; border-radius:2px; display:inline-block}
+  .mn-cumple-leyenda i.t{background:#F57C00}
+  .mn-cumple-leyenda i.c{background:#7E22CE}
+  .mn-cumple-mas{font-size:9.5px; color:#2E7D4F; font-weight:700; text-align:right; margin-top:2px}
+  .mn-cumple-pie{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:2px}
+  .mn-cumple-pie .mn-cumple-mas{margin-top:0}
+  .mn-cumple-pie > span:first-child{font-size:9.5px; color:#8A938F}
+  .mn-cumple-dias{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; margin:8px 0 4px; overflow-x:auto}
+  .mn-cumple-dcol{display:flex; flex-direction:column; align-items:center; gap:2px; min-width:62px}
+  .mn-cumple-bars-d{display:flex; align-items:flex-end; justify-content:center; gap:4px; height:76px; width:100%}
+  .mn-cumple-bars-d .bar{width:14px; display:block; border-radius:3px 3px 0 0; min-height:4px}
+  .mn-cumple-bars-d .bar.t{background:#F57C00}
+  .mn-cumple-bars-d .bar.c{background:#9333EA}
+  .mn-cumple-dcol b{font-size:10.5px; color:#4B554F}
+  .mn-cumple-dcol small{font-size:8.5px; color:#7A837D; white-space:nowrap}
+  .mn-cumple-dcol em{font-style:normal; font-size:8.5px; color:#5E6E63; white-space:nowrap}
   .mn-cump-dias{display:flex; gap:14px; margin-bottom:6px}
   .mn-cump-dia{display:flex; flex-direction:column; align-items:center}
   .mn-cump-dia b{font-size:18px}
   .mn-cump-dia small{font-size:10.5px; color:#7A837D}
   .mn-cump-dia em{font-style:normal; font-size:10px; color:#1E9A45; font-weight:800; margin-top:1px}
+  /* móvil: mismo esquema de columnas que en escritorio, pero todo más
+     pequeño y proporcionado al ancho; no se apila la tarjeta de cumplimiento */
+  @media (max-width:620px){
+    .mn-fila:not(.mn-abajo){grid-template-columns:1.4fr 1.4fr 1fr; gap:6px}
+    .mn-rejilla{grid-template-columns:minmax(0,2.4fr) minmax(0,1fr); gap:6px;
+                width:calc(73.6842% - 2.842px)}
+    .mn-card{padding:8px 5px; min-height:78px; font-size:11px; gap:4px}
+    .mn-card b{font-size:11px}
+    .mn-dib{font-size:18px}
+    .mn-col2{gap:6px}
+    .mn-col2 .mn-card{padding:4px 4px; gap:2px; min-height:28px}
+    .mn-col2 .mn-card b{font-size:9px}
+    .mn-col2 .mn-dib{font-size:13px}
+    .mn-novedad-ico{height:20px}
+    .mn-col2 .mn-num{position:static; margin-left:2px; min-width:14px; height:14px; font-size:7px}
+    .mn-col2 .mn-hueco{min-height:28px}
+    .mn-cumple{padding:8px 9px; min-height:120px; border-radius:12px}
+    .mn-cumple-cab{font-size:8px}
+    .mn-cumple-sub{font-size:8.5px}
+    .mn-cumple-titulo{line-height:1.1}
+    .mn-cumple-pie > span:first-child{font-size:8.5px}
+    .mn-cumple-pcts{gap:8px; flex-wrap:wrap}
+    .mn-cumple-pct b{font-size:19px}
+    .mn-cumple-pct em{font-size:8px}
+    .mn-cumple-barras{height:32px; gap:3px}
+    .mn-cumple-dia i{max-width:5px}
+    .mn-cumple-leyenda{font-size:7.5px; gap:3px}
+    .mn-cumple-mas{font-size:8.5px}
+    .mn-bloque{padding:5px 5px; min-height:36px; font-size:9.5px; border-radius:10px}
+    .mn-bloque-top{gap:1px; flex-direction:column; align-items:center}
+    .mn-bloque-num{font-size:9.5px; font-weight:400; opacity:1; line-height:1}
+    .mn-bloque small{font-size:8px}
+    .mn-col{gap:4px}
+  }
   /* el menú de coordinación va en morado (D-397) */
   .mn-rejilla.rol-coordinacion .mn-rutinas{background:#F3E8FF; border-color:#D8B4FE; color:#6B21A8}
   .mn-rejilla.rol-coordinacion .mn-rutinas-tit{color:#6B21A8}
   .mn-rejilla.rol-coordinacion .mn-bloque{background:#F3E8FF; border-color:#D8B4FE; color:#6B21A8}
   .mn-rejilla.rol-coordinacion .mn-bloque.ahora{background:#A855F7; border-color:#A855F7; color:#fff}
+  /* Jefa: azul eléctrico claro, distinto del naranja de Tienda y el morado de Coordinación */
+  .mn-rejilla.rol-jefa .mn-bloque{background:#E0F7FF; border-color:#7DD3FC; color:#0369A1}
+  .mn-rejilla.rol-jefa .mn-bloque.ahora{background:#00BFFF; border-color:#00BFFF; color:#fff}
   .mn-plegable{display:flex; align-items:center; gap:8px; width:100%; margin:10px 0 4px;
                padding:11px 13px; border-radius:12px; border:1.5px solid #F0DCA8;
                background:#FBF3DC; cursor:pointer; font-family:inherit;
@@ -807,6 +967,9 @@ HTML = """<!DOCTYPE html>
   .conf-si{background:var(--rojo);color:#fff}
   .conf-no{background:#F1EFE9;color:var(--tinta)}
   /* el recordatorio del pedido del pan: rojo y latiendo */
+  #pedido-pan{position:fixed;left:12px;right:12px;bottom:16px;z-index:99996;
+             max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+  #pedido-pan .aviso-pan{position:static;left:auto;right:auto;bottom:auto;max-width:none;margin:0;width:100%}
   .aviso-pan{position:fixed;left:12px;right:12px;bottom:16px;z-index:99996;
              max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:2px;
              background:linear-gradient(135deg,#C62828,#8E1B1B);color:#fff;border:0;
@@ -819,6 +982,17 @@ HTML = """<!DOCTYPE html>
                     50%{transform:scale(1.02);box-shadow:0 14px 34px rgba(210,0,0,.6)}}
   .ped-lista{background:#FDF6F6;border:1px solid #F3D6D6;border-radius:10px;
              padding:10px 12px;margin:8px 0}
+  /* El pedido puede traer 50 líneas: la lista se desplaza y los botones
+     quedan siempre visibles, también en Android. */
+  .pedido-pan-caja{display:flex;flex-direction:column;max-height:calc(100vh - 44px);
+                   max-height:calc(100dvh - 44px);overflow:hidden}
+  .pedido-pan-caja .ped-lista{flex:1 1 auto;min-height:64px;overflow-y:auto;
+                              -webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+  .pedido-pan-caja .conf-tit,
+  .pedido-pan-caja .conf-texto,
+  .pedido-pan-caja .conf-aviso,
+  .pedido-pan-caja .conf-botones{flex:0 0 auto}
+  .pedido-pan-caja .conf-botones{position:sticky;bottom:0;background:#fff;padding-top:10px}
   .ped-linea{font-size:14px;padding:3px 0;border-bottom:1px solid #F6E4E4}
   .ped-linea:last-child{border-bottom:none}
   /* las cascadas en cadena: los pasos, uno debajo de otro */
@@ -893,6 +1067,7 @@ HTML = """<!DOCTYPE html>
   .caja{width:20px; height:20px; flex:0 0 auto; border-radius:6px; border:2px solid var(--borde);
         margin-top:1px; display:flex; align-items:center; justify-content:center; font-size:11px; color:#fff}
   .item.hecha .caja{background:var(--verde); border-color:var(--verde)}
+  .item.con-partes .estado-linea{display:none}
   .item.hecha .caja::after{content:"✓"}
   .caja.parcial{background:var(--verde-claro); border-color:var(--verde-claro)}
   .caja.parcial::after{content:"–"}
@@ -980,6 +1155,71 @@ HTML = """<!DOCTYPE html>
   #caja-prueba #prueba-entrar{background:#6B21A8; color:#fff}
   #caja-prueba #prueba-cancelar{background:#F1F4F2; color:var(--gris)}
   #prueba-aviso{font-size:11px; color:#B03030; min-height:14px; margin-top:6px}
+
+  /* ------------------------------------------------------------- novedades */
+  .nov-acciones{display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin:10px 0 14px}
+  .nov-accion{display:flex; flex-direction:column; justify-content:center; align-items:center;
+              gap:4px; padding:10px 6px; border:1.5px solid var(--borde); border-radius:12px;
+              background:#fff; color:var(--tinta); cursor:pointer; font-family:inherit; min-height:64px}
+  .nov-accion b{font-size:11px; line-height:1.15; text-align:center}
+  .nov-accion-ico{font-size:18px; line-height:1}
+  .nov-accion.activo{border-color:#E5A54B; background:#FFF8E9}
+  .nov-lista{display:flex; flex-direction:column; gap:12px}
+  .nov-card{background:#fff; border:1.5px solid #E5E0EE; border-radius:16px; overflow:hidden;
+            box-shadow:0 2px 8px rgba(20,50,30,.04)}
+  .nov-img{width:100%; height:165px; background:#F2F0E8; overflow:hidden}
+  .nov-img img{display:block; width:100%; height:100%; object-fit:cover}
+  .nov-body{padding:12px 14px 14px}
+  .nov-meta{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:3px}
+  .nov-fecha{font-size:10.5px; font-weight:800; color:#7C857C; text-transform:uppercase; letter-spacing:.05em}
+  .nov-badge{font-size:10px; font-weight:800; color:#8A5A18; background:#FFF0CF; border-radius:999px; padding:2px 7px}
+  .nov-card h3{margin:0 0 5px; font-size:16px; line-height:1.25; color:#17251C}
+  .nov-texto{margin:0; font-size:13px; line-height:1.55; color:#34453A; white-space:pre-wrap}
+  .nov-card-pie{display:flex; justify-content:flex-end; margin-top:10px}
+  .nov-btn-editar{border:1.5px solid #C9D8CC; border-radius:9px; background:#fff; padding:6px 10px;
+                  color:#1F4A2E; font-size:11.5px; font-weight:800; cursor:pointer; font-family:inherit}
+  .nov-form{background:#fff; border:1.5px solid var(--borde); border-radius:16px; padding:14px;
+            display:flex; flex-direction:column; gap:11px}
+  .nov-form label{display:flex; flex-direction:column; gap:4px; font-size:11px; font-weight:800;
+                  color:#52655A; text-transform:uppercase; letter-spacing:.03em}
+  .nov-form input[type=text], .nov-form input[type=date], .nov-form textarea{
+    border:1.5px solid var(--borde); border-radius:10px; padding:10px 11px; font-family:inherit;
+    font-size:13.5px; color:var(--tinta); background:#fff; box-sizing:border-box; width:100%}
+  .nov-form textarea{min-height:118px; resize:vertical; line-height:1.5}
+  .nov-img-campo{display:flex; flex-direction:column; gap:6px}
+  .nov-etiqueta{font-size:11px; font-weight:800; color:#52655A; text-transform:uppercase; letter-spacing:.03em}
+  .nov-img-preview{width:100%; min-height:130px; max-height:240px; display:flex; align-items:center;
+                   justify-content:center; border:1.5px dashed #D9D2C2; border-radius:12px;
+                   background:#FAF8F2; overflow:hidden; color:#8A958D; font-size:12px}
+  .nov-img-preview img{display:block; width:100%; max-height:240px; object-fit:cover}
+  .nov-sin-img{font-size:12px}
+  .nov-file-botones{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+  .nov-form label.nov-file-btn{position:relative; display:inline-flex; flex-direction:row; align-items:center;
+                               justify-content:center; border:1.5px solid var(--verde); color:var(--verde-oscuro);
+                               background:#fff; border-radius:10px; padding:8px 12px; font-size:12px;
+                               font-weight:800; cursor:pointer; font-family:inherit; text-transform:none;
+                               letter-spacing:0}
+  .nov-form label.nov-file-btn input{position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%}
+  .nov-btn-quitar{border:1.5px solid #E7C5C5; color:#A33A3A; background:#fff; border-radius:10px;
+                  padding:8px 11px; font-size:12px; font-weight:800; cursor:pointer; font-family:inherit}
+  .nov-btn-quitar-novedad{border:1.5px solid #E7C5C5; color:#A33A3A; background:#FFF; border-radius:10px;
+                  padding:8px 11px; font-size:12px; font-weight:800; cursor:pointer; font-family:inherit;
+                  margin-left:auto}
+  @media (max-width:620px){ .nov-btn-quitar-novedad{margin-left:0} }
+  .nov-form-botones{display:flex; gap:8px; flex-wrap:wrap}
+  .nov-aviso{min-height:16px; font-size:12px; font-weight:700; color:#1E6B3A}
+  .nov-aviso.malo{color:#B3261E}
+  @media (max-width:620px){
+    .nov-acciones{gap:6px}
+    .nov-accion{padding:8px 4px; min-height:58px}
+    .nov-accion b{font-size:9.5px}
+    .nov-img{height:145px}
+    .nov-body{padding:10px 12px 12px}
+    .nov-card h3{font-size:15px}
+    .nov-texto{font-size:12.5px}
+    /* deja sitio para los botones flotantes de la Jefa */
+    .nov-form{padding-bottom:80px}
+  }
 </style>
 </head>
 <body>
@@ -1126,7 +1366,7 @@ function abrirPuerta(){
 <!-- D-418: la tabla de turnos de la Jefa (Propuesta A) va incrustada aquí en base64; la rellena generar-nube.py -->
 <script id="turnos-a-b64" type="application/octet-stream">__TURNOS_A_B64__</script>
 
-<!-- D-419: el Excel y los 5 PDF de nóminas para la asesoría van incrustados en base64 (los rellena
+<!-- D-419: el Excel y los 12 PDF de nóminas para la asesoría van incrustados en base64 (los rellena
      generar-nube.py). Los usan los botones «Crear Excel» y «PDF del mes» de la pestaña «Turno» de la Jefa. -->
 <script id="nominas-xlsx-b64" type="application/octet-stream">__NOMINAS_XLSX_B64__</script>
 <script id="nomina-pdf-junio-b64" type="application/octet-stream">__NOMINA_JUNIO_B64__</script>
@@ -1134,6 +1374,13 @@ function abrirPuerta(){
 <script id="nomina-pdf-agosto-b64" type="application/octet-stream">__NOMINA_AGOSTO_B64__</script>
 <script id="nomina-pdf-septiembre-b64" type="application/octet-stream">__NOMINA_SEPTIEMBRE_B64__</script>
 <script id="nomina-pdf-octubre-b64" type="application/octet-stream">__NOMINA_OCTUBRE_B64__</script>
+<script id="nomina-pdf-enero-b64" type="application/octet-stream">__NOMINA_ENERO_B64__</script>
+<script id="nomina-pdf-febrero-b64" type="application/octet-stream">__NOMINA_FEBRERO_B64__</script>
+<script id="nomina-pdf-marzo-b64" type="application/octet-stream">__NOMINA_MARZO_B64__</script>
+<script id="nomina-pdf-abril-b64" type="application/octet-stream">__NOMINA_ABRIL_B64__</script>
+<script id="nomina-pdf-mayo-b64" type="application/octet-stream">__NOMINA_MAYO_B64__</script>
+<script id="nomina-pdf-noviembre-b64" type="application/octet-stream">__NOMINA_NOVIEMBRE_B64__</script>
+<script id="nomina-pdf-diciembre-b64" type="application/octet-stream">__NOMINA_DICIEMBRE_B64__</script>
 
 <script>
 const DATOS = __DATOS__;
@@ -1215,6 +1462,78 @@ function botonesPan(){
     `onclick="verPanVista('zuaza')">Zuaza</button></div>`;
 }
 
+/* Ajustes de aviso y WhatsApp de cada proveedor. Solo Jefa. */
+function bloqueAjustesProveedor(prov){
+  if(quien.puesto !== "gerencia" || prestado) return "";
+  const nombre = prov === "tahona" ? "Tahona" : "Zuaza";
+  const cfg = proveedoresConfig[prov] || {};
+  const hora = escapaTexto(cfg.hora || "14:00");
+  const telefono = escapaTexto(cfg.telefono || "");
+  const contacto = escapaTexto(cfg.contacto || "");
+  return `<details class="prov-ajustes">
+      <summary><span>⚙️ Ajustes de ${nombre}</span><small>${hora} · ${contacto}</small></summary>
+      <div class="prov-ajustes-body">
+        <label for="prov-hora-${prov}">Hora de aviso para hacer el pedido</label>
+        <input id="prov-hora-${prov}" type="time" value="${hora}">
+        <label for="prov-tel-${prov}">Teléfono WhatsApp</label>
+        <input id="prov-tel-${prov}" type="tel" inputmode="tel" value="${telefono}">
+        <label for="prov-nom-${prov}">Nombre de contacto</label>
+        <input id="prov-nom-${prov}" type="text" value="${contacto}">
+        <button class="guardar" type="button" onclick="guardarAjustesProveedor('${prov}')">Guardar ${nombre}</button>
+      </div>
+    </details>`;
+}
+
+async function cargarConfigProveedores(){
+  try{
+    const r = await fetch("/api/panes-config", { cache: "no-store" });
+    if(!r.ok) return;
+    const d = await r.json();
+    const p = d && d.proveedores;
+    if(!p) return;
+    for(const k of ["zuaza", "tahona"]){
+      if(!p[k]) continue;
+      proveedoresConfig[k] = {
+        hora: p[k].hora || proveedoresConfig[k].hora,
+        telefono: String(p[k].telefono || proveedoresConfig[k].telefono).replace(/\D/g, ""),
+        contacto: p[k].contacto || proveedoresConfig[k].contacto
+      };
+    }
+  }catch(e){}
+}
+
+async function guardarAjustesProveedor(prov){
+  const nombre = prov === "tahona" ? "Tahona" : "Zuaza";
+  const hora = valorDe("prov-hora-" + prov, "");
+  const tel = String(valorDe("prov-tel-" + prov, "") || "").replace(/\D/g, "");
+  const contacto = String(valorDe("prov-nom-" + prov, "") || "").trim();
+  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(hora)){
+    ponerSync("error", "Hora de aviso no válida");
+    return;
+  }
+  if(tel.length < 9 || tel.length > 15){
+    ponerSync("error", "Teléfono WhatsApp no válido");
+    return;
+  }
+  if(!contacto){ ponerSync("error", "Escribe el nombre de contacto"); return; }
+  const nuevo = JSON.parse(JSON.stringify(proveedoresConfig));
+  nuevo[prov] = { hora: hora, telefono: tel, contacto: contacto };
+  ponerSync("trabajando", "Guardando ajustes de " + nombre + "…");
+  try{
+    const r = await fetch("/api/panes-config", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ proveedores: nuevo })
+    });
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.error || ("HTTP " + r.status));
+    if(d.proveedores) proveedoresConfig = d.proveedores;
+    ponerSync("ok", "Ajustes de " + nombre + " guardados");
+    pinta();
+  }catch(e){
+    ponerSync("error", "No se pudo guardar: " + e.message);
+  }
+}
+
 /* los tres botones del día, los mismos que en Zuaza */
 /* el día que se puede tocar: la tienda, solo hoy */
 function fechaPan(){
@@ -1242,6 +1561,7 @@ let ventanas = {};        // las cuatro ventanas del mes, con su día (D-359)
 let INICIALES = {};       // cómo se llama cada uno: op2 -> S.A. (D-367)
 let borradosVista = false;
 let encHoyMenu = "";       /* «Para hoy» en el menú: elegir, resumen o detalle (D-363) */
+let encTipoSel = "";        /* tipo de encargo abierto: Zuaza/Tahona/PanMalato/OTROS */
 let encHoyFecha = "";      /* el día que se mira en «Para hoy» ("" = hoy) (D-381) */
 let recuentoVer = "";      /* el recuento que se está mirando (D-388) */
 let zuazaResumenMes = false;   /* el resumen del mes de Zuaza (D-394) */
@@ -2023,7 +2343,8 @@ function vistaBloques(lista, idVista){
       `onclick="bloquesAbierto['${idVista}']=''; pinta()">◀ Los bloques</button></div>`;
     const titulo = String(dentro.sec || "").replace(/^BLOQUE [0-9]+ · /, "");
     html += bloque((Number(bloquesAbierto[idVista]) + 1) + " · " + titulo,
-                   dentro.tareas, pre, "", true);
+                   dentro.tareas, pre, "", true,
+                   `bloquesAbierto['${idVista}']=''; pinta()`);
     return { html: html, abierto: true };
   }
   let html = `<div class="ap-lista">`;
@@ -2064,7 +2385,7 @@ function cuentaBloque(tareas, pre){
   return { tot: tot, hec: hec };
 }
 
-function bloque(titulo, tareas, pre, extra, abierto){
+function bloque(titulo, tareas, pre, extra, abierto, accion){
   if(!tareas || !tareas.length) return extra || "";
   const cuenta = cuentaBloque(tareas, pre);
   const completo = cuenta.tot > 0 && cuenta.hec === cuenta.tot;
@@ -2072,11 +2393,13 @@ function bloque(titulo, tareas, pre, extra, abierto){
   /* por defecto, cerrados; pero si se pide abierto (la apertura), a la vista */
   const cerrado = abierto ? false
     : ((PLEGADOS[claveB] === undefined) ? true : PLEGADOS[claveB]);
+  const pendientes = Math.max(0, cuenta.tot - cuenta.hec);
   const comoVa = completo
     ? `<small class="bloque-ok">✓ completo</small>`
-    : `<small>${cuenta.hec} de ${cuenta.tot}</small>`;
+    : `<small>${cuenta.hec} de ${cuenta.tot} hechas · ${pendientes} ${pendientes === 1 ? "pendiente" : "pendientes"}</small>`;
+  const alPulsar = accion || `plegar('${claveB}')`;
   let html = `<h2 class="bloque plega${completo ? " hecho" : ""}" ` +
-    `onclick="plegar('${claveB}')">` +
+    `onclick="${alPulsar}">` +
     `<span class="flecha">${cerrado ? "▸" : "▾"}</span>` +
     `<span class="bloque-tit">${titulo}</span>${comoVa}</h2>`;
   /* Se pinta todo y, si está cerrado, se corta por la marca.
@@ -2130,7 +2453,7 @@ function bloque(titulo, tareas, pre, extra, abierto){
         ? `<button class="aviso-btn${avisos[clave(k)]?' activo':''}" type="button" data-aviso="${k}" onclick="event.stopPropagation()" title="Aviso de tarea pendiente">⏰${avisos[clave(k)]?' '+avisos[clave(k)].hora+' · '+avisos[clave(k)].repetir+'m':''}</button>`
         : '') +
       `</span>`;
-    html += `<div class="item ${completa?"hecha":""} ${abierta?"abierta":""} estado-${est}" data-k="${k}">
+    html += `<div class="item ${completa?"hecha":""} ${abierta?"abierta":""} estado-${est}${partes.length?" con-partes":""}" data-k="${k}">
         <div class="cab-item"><span class="caja ${parcial?"parcial":""}"></span>
         <span class="txt"><b>${t.t}</b>${tag}${n}${quienMarco}${estadoHtml}` +
         `${motivo?`<span class="motivo-estado">${motivo}</span>`:''}</span></div>${sub}` +
@@ -2814,8 +3137,35 @@ function encargosParaPedir(f){
     if(!e.antelacion) return;                  // no hay que pedirlo
     const para = sumarDias(f, e.antelacion);
     if(!esDiaDeEntrega(e, para)) return;
-    if(e.pedidos && e.pedidos[para]) return;   // ya se pidió
+    const est = estadoEncargo(e, para);
+    if(est.pedido || est.recibido || est.entregado) return;  // ya se pidió o ya está
+    const q = e.que || "";
+    if((q === "Zuaza" && pedidoProveedorHecho("zuaza", para)) ||
+       (q === "Tahona" && pedidoProveedorHecho("tahona", para))) return;  // pedido diario hecho
     salida.push({ e: e, para: para });
+  });
+  return salida;
+}
+
+/* Si el pedido diario de un proveedor para esa fecha ya está confirmado,
+   todas sus líneas están hechas aunque no se hayan marcado una a una. */
+function pedidoZuazaHecho(fecha){ return pedidoProveedorHecho("zuaza", fecha); }
+
+/* Los pedidos ya hechos para la fecha de entrega de mañana (o la que toque).
+   Se agrupan aparte, compactos, para poder revisarlos sin ocupar la cabecera. */
+function encargosPedidosHechos(f){
+  const salida = [];
+  (encargosFecha || []).forEach(e=>{
+    if(!e.antelacion) return;
+    const para = sumarDias(f, e.antelacion);
+    if(!esDiaDeEntrega(e, para)) return;
+    const est = estadoEncargo(e, para);
+    const q = e.que || "";
+    if(est.pedido || est.recibido || est.entregado ||
+       (q === "Zuaza" && pedidoProveedorHecho("zuaza", para)) ||
+       (q === "Tahona" && pedidoProveedorHecho("tahona", para))){
+      salida.push({ e: e, para: para });
+    }
   });
   return salida;
 }
@@ -2826,6 +3176,7 @@ function encargosParaRecibir(f){
 }
 
 const DIAS_CORTOS = ["L","M","X","J","V","S","D"];
+const TIPOS_ENCARGO = ["Zuaza", "Tahona", "PanMalato", "OTROS"];
 
 /* Los productos de un encargo: los nuevos (varios) o el de antes (uno solo). */
 function productosDeE(e){
@@ -2943,10 +3294,11 @@ function cuandoEncargo(e, f){
 /* EL AVISO GORDO: lo primero de la pantalla */
 function bloqueEncargosAviso(soloPedir){
   const pedir = encargosParaPedir(fechaSel);
+  const hechos = encargosPedidosHechos(fechaSel);
   /* los ya recogidos no salen arriba: van abajo, en «Ya recogidos» */
   const recibir = encargosParaRecibir(fechaSel)
     .filter(e => !estadoEncargo(e, fechaSel).entregado);
-  if(!pedir.length && (soloPedir || !recibir.length)) return "";
+  if(!pedir.length && !hechos.length && (soloPedir || !recibir.length)) return "";
   let html = "";
   pedir.forEach(({e, para})=>{
     html += `<div class="encargo-gordo">
@@ -2962,6 +3314,21 @@ function bloqueEncargosAviso(soloPedir){
                 onclick="pedirBorrarEncargo('${e.id}')">🗑 Eliminar</button>
       </div>`;
   });
+  /* Los ya pedidos/entregados van agrupados y plegados: no ocupan la cabecera. */
+  if(hechos.length){
+    html += `<details class="enc-hechos"><summary>✓ Pedidos ya hechos` +
+      `<small>${hechos.length} ${hechos.length === 1 ? "pedido" : "pedidos"} · toca para revisar</small></summary>` +
+      `<div class="enc-hechos-lista">`;
+    hechos.forEach(({e, para})=>{
+      const est = estadoEncargo(e, para);
+      const chip = est.entregado ? "Recogido" : (est.recibido ? "Recibido" : "Pedido");
+      html += `<div class="enc-hecho-linea">` +
+        `<span class="enc-hecho-fecha">${ddmm(para)}</span>` +
+        `<span class="enc-hecho-texto">${textoEncargo(e)}</span>` +
+        `<span class="enc-hecho-est">${chip}</span></div>`;
+    });
+    html += `</div></details>`;
+  }
   if(soloPedir) return html;
   recibir.forEach(e=>{
     const est = estadoEncargo(e, fechaSel);
@@ -2998,6 +3365,105 @@ function bloqueEncargosAviso(soloPedir){
                 onclick="pedirBorrarEncargo('${e.id}')">🗑 Eliminar</button>
       </div>`;
   });
+  return html;
+}
+
+/* Los encargos se agrupan por tipo: Zuaza, Tahona, PanMalato y OTROS.
+   El botón de arriba cuenta todos los pendientes; cada tipo lleva su contador
+   y, al pulsarlo, enseña su lista. */
+function tipoDeEncargo(e){
+  const q = String((e && e.que) || "").trim().toLowerCase();
+  if(q === "zuaza") return "Zuaza";
+  if(q === "tahona") return "Tahona";
+  if(q === "panmalato" || q === "pan malato") return "PanMalato";
+  return "OTROS";
+}
+function encargosPendientesHoy(f){
+  const { llegan, pedir } = encargosDelDia(f);
+  const a = llegan.filter(e => !estadoEncargo(e, f).entregado)
+    .map(e => ({ e: e, fecha: f, tipoItem: "llega" }));
+  const b = pedir.filter(x => !estadoEncargo(x.e, x.para).entregado)
+    .map(x => ({ e: x.e, fecha: x.para, tipoItem: "pedir" }));
+  return a.concat(b);
+}
+function tarjetaPedidoHoy(e, para){
+  return `<div class="encargo-gordo">
+      <div class="enc-cab">⚠ PEDIR HOY · PARA EL ${para.slice(8)}/${para.slice(5,7)}</div>
+      <div class="enc-que">${textoEncargo(e)}</div>
+      ${e.nota ? `<div class="enc-nota">${escapaTexto(e.nota)}</div>` : ""}
+      <div class="enc-cuando">${cuandoEncargo(e, fechaSel)} · lo pide ${nombreDe(e.quienPide)}</div>
+      <button class="btn-add enc-btn" type="button"
+              onclick="marcarEncargo('${e.id}','pedido','${para}')">Pedido hecho</button>
+      <button class="btn-add-2" type="button"
+              onclick="abrirEncargoEditar('${e.id}')">✎ Modificar</button>
+      <button class="btn-add-2" type="button"
+              onclick="pedirBorrarEncargo('${e.id}')">🗑 Eliminar</button>
+    </div>`;
+}
+function htmlPedidosHechos(hechos){
+  if(!hechos.length) return "";
+  let html = `<details class="enc-hechos"><summary>✓ Pedidos ya hechos` +
+    `<small>${hechos.length} ${hechos.length === 1 ? "pedido" : "pedidos"} · toca para revisar</small></summary>` +
+    `<div class="enc-hechos-grupos">`;
+  TIPOS_ENCARGO.forEach(t=>{
+    const lista = hechos.filter(x => tipoDeEncargo(x.e) === t);
+    html += `<details class="enc-hecho-tipo${lista.length ? "" : " sin"}">` +
+      `<summary><b>${t}</b><span class="enc-hecho-cuenta">${lista.length}</span></summary>`;
+    if(lista.length){
+      lista.forEach(({e, para})=>{
+        const est = estadoEncargo(e, para);
+        const chip = est.entregado ? "Recogido" : (est.recibido ? "Recibido" : "Pedido");
+        html += `<div class="enc-hecho-linea">` +
+          `<span class="enc-hecho-fecha">${ddmm(para)}</span>` +
+          `<span class="enc-hecho-texto">${textoEncargo(e)}</span>` +
+          `<span class="enc-hecho-est">${chip}</span></div>`;
+      });
+    } else {
+      html += `<div class="enc-hecho-vacio">No hay pedidos ya hechos de ${t}.</div>`;
+    }
+    html += `</details>`;
+  });
+  return html + `</div></details>`;
+}
+function elegirTipoEncargo(t){
+  encTipoSel = encTipoSel === t ? "" : t;
+  pinta();
+}
+function bloqueTiposEncargos(){
+  const f = (encHoyFecha && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(encHoyFecha)) ? encHoyFecha : DIA;
+  const pend = encargosPendientesHoy(f);
+  const hechos = encargosPedidosHechos(f);
+  if(!pend.length && !hechos.length) return "";
+  const counts = {};
+  TIPOS_ENCARGO.forEach(t => { counts[t] = 0; });
+  pend.forEach(x => {
+    const t = tipoDeEncargo(x.e);
+    if(counts[t] === undefined) counts[t] = 0;
+    counts[t]++;
+  });
+  let html = `<div class="enc-tipos">`;
+  TIPOS_ENCARGO.forEach(t => {
+    const n = counts[t] || 0;
+    html += `<button type="button" class="enc-tipo ${n ? "rojo" : "verde"}${encTipoSel === t ? " activo" : ""}" ` +
+      `aria-pressed="${encTipoSel === t}" onclick="elegirTipoEncargo('${t}')">` +
+      `<b>${t}</b><span class="marca">${n}</span></button>`;
+  });
+  html += `</div>`;
+
+  if(encTipoSel){
+    const lista = pend.filter(x => tipoDeEncargo(x.e) === encTipoSel);
+    if(!lista.length){
+      html += `<div class="enc-tipo-vacio">No hay pendientes de <b>${escapaTexto(encTipoSel)}</b>.</div>`;
+    } else {
+      html += `<div class="enc-lista-tipo">`;
+      lista.forEach(x => {
+        html += x.tipoItem === "pedir" ? tarjetaPedidoHoy(x.e, x.fecha) :
+          `<div class="enc-lista-cal">${filaEncargoCal(x.e, x.fecha, "llega")}</div>`;
+      });
+      html += `</div>`;
+    }
+  }
+  html += htmlPedidosHechos(hechos);
   return html;
 }
 
@@ -3112,7 +3578,7 @@ function btnDeshacer(id, cual, fecha, texto){
 }
 
 /* ---------------------------------------------------- el alta de un encargo */
-let formEncargo = false, encEditando = "", encQue = "", encCliente = "", encTipo = "dia",
+let formEncargo = false, encEditando = "", encQue = "", encCliente = "", encTelefono = "", encTipo = "dia",
     encDesde = "", encHasta = "", encDias = [], encAntes = "1", encPide = "coordinacion";
 /* de quién es el encargo: "zuaza", "tahona", o "" cuando es uno cualquiera */
 let encProveedor = "";
@@ -3125,6 +3591,7 @@ let resumenEncargos = false;   // ¿se está mirando el resumen por días?
 function productosDeEncargo(){
   if(encProveedor === "zuaza") return PANES_ZUAZA.map(p => p[1]);
   if(encProveedor === "tahona") return PANES_TAHONA_DOS.map(p => p[1]);
+  if(encProveedor === "panmalato") return PANES_PANMALATO.map(p => p[1]);
   return [];
 }
 
@@ -3219,62 +3686,94 @@ const TELEFONOS_PROVEEDOR = {
 let panResumenMes = false;  /* ¿se está viendo el resumen mensual del pan? (D-352) */
 let panMes = "";           /* el mes del resumen ("" = el del día) */
 let HORA_PEDIDO_PAN = 14;      /* la hora del recordatorio (D-350: a las 14) */
-let pedidoPanAbierto = false;  /* el resumen abierto */
-let pedidoPanSnooze = 0;       /* «más tarde»: no molesta 30 minutos */
+let pedidoPanAbierto = false;  /* el resumen abierto (compatibilidad) */
+let pedidoPanSnooze = 0;       /* «más tarde»: no molesta 30 minutos (compatibilidad) */
+let pedidoAbierto = "";        /* proveedor con el resumen abierto */
+let pedidoSnooze = {};         /* «más tarde» por proveedor */
+let proveedoresConfig = {
+  zuaza: { hora: "14:00", telefono: "34635739926", contacto: "Patxi" },
+  tahona: { hora: "14:00", telefono: "34650160078", contacto: "Jon" }
+};
 
-function clavePanZuaza(nombre){
-  const x = PANES_ZUAZA.find(p => p[1] === String(nombre || "").trim());
+function nombreProveedorAviso(prov){
+  return prov === "tahona" ? "Tahona" : "Zuaza";
+}
+function tituloProveedorAviso(prov){
+  return prov === "tahona" ? "la Tahona" : "Zuaza";
+}
+function clavePanProveedor(prov, nombre){
+  const lista = prov === "tahona" ? PANES_TAHONA_DOS : PANES_ZUAZA;
+  const x = lista.find(p => p[1] === String(nombre || "").trim());
   return x ? x[0] : "";
 }
+function clavePanZuaza(nombre){ return clavePanProveedor("zuaza", nombre); }
 
-/* lo que hay que pedir para mañana, de los encargos de Zuaza */
-function resumenPedidoPan(){
+/* lo que hay que pedir para mañana, de los encargos de un proveedor */
+function resumenPedidoDiario(prov){
+  const nombre = nombreProveedorAviso(prov);
   const f = diaDeManana();
   const lista = (encargosFecha || []).filter(e =>
-    e.desde === f && productosDeE(e).length && (e.que || "") === "Zuaza");
+    e.desde === f && productosDeE(e).length && (e.que || "") === nombre);
   const lineas = [], valores = {};
   for(const e of lista){
     for(const p of productosDeE(e)){
       lineas.push({ nombre: p.nombre, cantidad: p.cantidad, nota: p.nota || "" });
-      const k = clavePanZuaza(p.nombre);
+      const k = clavePanProveedor(prov, p.nombre);
       const n = Number(p.cantidad);
       if(k && Number.isFinite(n) && n > 0) valores[k] = (valores[k] || 0) + n;
     }
     /* la observación se ve en el resumen, pero NO va en el WhatsApp (D-351) */
     if(e.nota) lineas.push({ nombre: "", cantidad: null, nota: e.nota, observacion: true });
   }
-  return { fecha: f, lineas, valores, hay: lineas.some(l => l.nombre) };
+  return { fecha: f, lineas, valores, hay: lineas.some(l => l.nombre), proveedor: prov };
 }
+function resumenPedidoPan(){ return resumenPedidoDiario("zuaza"); }
 
-/* ¿ya se apuntó el pedido de mañana? entonces no hay que recordarlo */
-function pedidoPanHecho(){
-  const d = (zuaza || {})[diaDeManana()] || {};
+/* ¿ya se apuntó el pedido diario de este proveedor? */
+function pedidoProveedorHecho(prov, fecha){
+  const estado = prov === "tahona" ? tahona : zuaza;
+  const d = (estado || {})[fecha] || {};
   return !!(d.pedido && Object.keys(d.pedido).length);
 }
+function pedidoDiarioHecho(prov){ return pedidoProveedorHecho(prov, diaDeManana()); }
+function pedidoPanHecho(){ return pedidoDiarioHecho("zuaza"); }
 
-function pedidoPanToca(){
-  if(pedidoPanHecho()) return false;
-  if(Date.now() < pedidoPanSnooze) return false;
-  /* solo sale si de verdad hay encargos de Zuaza para mañana (D-396) */
+function pedidoDiarioToca(prov){
+  if(pedidoDiarioHecho(prov)) return false;
+  if(Date.now() < ((pedidoSnooze && pedidoSnooze[prov]) || 0)) return false;
+  /* solo sale si de verdad hay encargos de ese proveedor para mañana (D-396) */
   let r = null;
-  try{ r = resumenPedidoPan(); }catch(e){ r = null; }
+  try{ r = resumenPedidoDiario(prov); }catch(e){ r = null; }
   if(!r || !r.hay) return false;
-  const ahora = new Date().getHours();
-  return ahora >= HORA_PEDIDO_PAN;
+  const cfg = proveedoresConfig[prov] || {};
+  const hora = String(cfg.hora || "14:00").split(":").map(Number);
+  const ahora = new Date();
+  return (ahora.getHours() * 60 + ahora.getMinutes()) >= (hora[0] * 60 + hora[1]);
 }
+function pedidoPanToca(){ return pedidoDiarioToca("zuaza"); }
 
-function abrirPedidoPan(){ pedidoPanAbierto = true; pinta(); }
-function cerrarPedidoPan(){ pedidoPanAbierto = false; pinta(); }
-function masTardePedidoPan(){
+function abrirPedidoPan(prov){
+  pedidoAbierto = (prov === "tahona") ? "tahona" : "zuaza";
+  pedidoPanAbierto = true;
+  pinta();
+}
+function cerrarPedidoPan(){
+  pedidoAbierto = "";
   pedidoPanAbierto = false;
-  pedidoPanSnooze = Date.now() + 30 * 60 * 1000;
+  pinta();
+}
+function masTardePedidoPan(prov){
+  const p = (prov === "tahona") ? "tahona" : "zuaza";
+  pedidoSnooze[p] = Date.now() + 30 * 60 * 1000;
+  pedidoAbierto = "";
+  pedidoPanAbierto = false;
   pinta();
   ponerSync("ok", "Te lo recuerdo en media hora");
 }
 
-/* el mensaje que se manda a Patxi, con lo que hay que pedir */
-function textoPedidoPan(){
-  const r = resumenPedidoPan();
+/* el mensaje que se manda al proveedor, con lo que hay que pedir */
+function textoPedidoDiario(prov){
+  const r = resumenPedidoDiario(prov);
   if(!r.hay) return "";
   const SALTO = String.fromCharCode(10);
   const partes = ["Kaixo, el pedido del pan para mañana:", ""];
@@ -3300,65 +3799,85 @@ function textoPedidoPan(){
   partes.push("", "Mila esker,", "Malato");
   return partes.join(SALTO);
 }
+function textoPedidoPan(){ return textoPedidoDiario("zuaza"); }
+
+function telefonoProveedor(prov){
+  const k = (prov === "Tahona" || prov === "tahona") ? "tahona" : "zuaza";
+  return String((proveedoresConfig[k] && proveedoresConfig[k].telefono) || "") ||
+    TELEFONOS_PROVEEDOR[prov] || "";
+}
 
 /* se apunta el pedido (para cuadrar y para que no vuelva a salir) y se abre
    el WhatsApp con el mensaje escrito */
-async function confirmarPedidoPan(){
-  const r = resumenPedidoPan();
+async function confirmarPedidoPan(prov){
+  const p = (prov === "tahona") ? "tahona" : "zuaza";
+  const nombre = nombreProveedorAviso(p);
+  const r = resumenPedidoDiario(p);
+  pedidoAbierto = "";
   pedidoPanAbierto = false;
   ponerSync("trabajando", "Apuntando el pedido…");
   try{
-    const resp = await fetch("/api/zuaza", {
+    const resp = await fetch(p === "tahona" ? "/api/tahona" : "/api/zuaza", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ fecha: r.fecha, cual: "pedido", quien: quien.id,
                              valores: r.valores || {} })
     });
     const d = await resp.json();
-    if(resp.ok && d.zuaza) zuaza = d.zuaza;
+    if(resp.ok && p === "tahona" && d.tahona) tahona = d.tahona;
+    if(resp.ok && p === "zuaza" && d.zuaza) zuaza = d.zuaza;
   }catch(e){}
-  const texto = textoPedidoPan();
-  const tel = TELEFONOS_PROVEEDOR["Zuaza"];
+  const texto = textoPedidoDiario(p);
+  const tel = telefonoProveedor(nombre);
   window.open("https://wa.me/" + tel + (texto ? "?text=" + encodeURIComponent(texto) : ""), "_blank");
   ponerSync("ok", "Pedido apuntado. Dale a enviar en WhatsApp");
   pinta();
 }
 
-/* el aviso (parpadeando) y, al abrirlo, el resumen con la confirmación */
+/* el aviso (parpadeando) y, al abrirlo, el resumen con la confirmación.
+   Si Zuaza y Tahona coinciden, salen los dos avisos apilados. */
 function pintaPedidoPan(){
-  let d = document.getElementById("pedido-pan");
-  if(!pedidoPanAbierto && !pedidoPanToca()){
+  const d = document.getElementById("pedido-pan");
+  const abierto = pedidoAbierto;
+  const deben = ["zuaza", "tahona"].filter(pedidoDiarioToca);
+  if(!abierto && !deben.length){
     if(d) d.remove();
     return;
   }
-  if(!d){
-    d = document.createElement("div");
-    d.id = "pedido-pan";
-    document.body.appendChild(d);
+  let caja = d;
+  if(!caja){
+    caja = document.createElement("div");
+    caja.id = "pedido-pan";
+    document.body.appendChild(caja);
   }
-  if(!pedidoPanAbierto){
-    const r = resumenPedidoPan();
-    d.innerHTML = `<button class="aviso-pan late" type="button" onclick="abrirPedidoPan()">
-        <span class="ap-tit">🕗 Pedido del pan de Zuaza</span>
-        <span class="ap-sub">${r.hay ? r.lineas.filter(l => l.nombre).length + " que pedir · falta mandarlo" : "toca para verlo"}</span>
-      </button>`;
-    return;
-  }
-  const r = resumenPedidoPan();
-  d.innerHTML = `<div class="conf-fondo" onclick="cerrarPedidoPan()">
-      <div class="conf-caja" style="max-width:430px" onclick="event.stopPropagation()">
-        <b class="conf-tit" style="color:#C62828">Pedido del pan de Zuaza</b>
-        <p class="conf-texto">Para mañana, <b>${bonito(r.fecha)}</b>:</p>
+  if(abierto){
+    const p = (abierto === "tahona") ? "tahona" : "zuaza";
+    const r = resumenPedidoDiario(p);
+    const cfg = proveedoresConfig[p] || {};
+    caja.innerHTML = `<div class="conf-fondo" onclick="cerrarPedidoPan()">
+      <div class="conf-caja pedido-pan-caja" style="max-width:430px" onclick="event.stopPropagation()">
+        <b class="conf-tit" style="color:#C62828">Pedido del pan de ${tituloProveedorAviso(p)}</b>
+        <p class="conf-texto">Para mañana, <b>${bonito(r.fecha)}</b>${cfg.contacto ? " · Aviso a " + escapaTexto(cfg.contacto) : ""}:</p>
         ${r.hay ? `<div class="ped-lista">` + r.lineas.filter(l => l.nombre).map(l =>
             `<div class="ped-linea"><b>${cantidadTexto(l)} ${escapaTexto(l.nombre)}</b>` +
             `${l.nota ? ` <small>(${escapaTexto(l.nota)})</small>` : ""}</div>`).join("") + `</div>`
-          : `<p class="conf-aviso">No hay encargos de Zuaza para mañana. Puedes escribir el mensaje a mano.</p>`}
+          : `<p class="conf-aviso">No hay encargos de ${nombreProveedorAviso(p)} para mañana. Puedes escribir el mensaje a mano.</p>`}
         <p class="conf-aviso">Al confirmar se abre el WhatsApp con el mensaje escrito: sólo hay que darle a enviar.</p>
         <div class="conf-botones">
           <button class="conf-si" type="button" style="background:#C62828"
-                  onclick="confirmarPedidoPan()">Confirmar y abrir WhatsApp</button>
-          <button class="conf-no" type="button" onclick="masTardePedidoPan()">Más tarde</button>
+                  onclick="confirmarPedidoPan('${p}')">Confirmar y abrir WhatsApp</button>
+          <button class="conf-no" type="button" onclick="masTardePedidoPan('${p}')">Más tarde</button>
         </div>
       </div></div>`;
+    return;
+  }
+  caja.innerHTML = deben.map(p => {
+    const r = resumenPedidoDiario(p);
+    const cfg = proveedoresConfig[p] || {};
+    return `<button class="aviso-pan late" type="button" onclick="abrirPedidoPan('${p}')">
+        <span class="ap-tit">🕗 Pedido del pan de ${tituloProveedorAviso(p)}</span>
+        <span class="ap-sub">${r.hay ? r.lineas.filter(l => l.nombre).length + " que pedir · falta mandarlo" + (cfg.contacto ? " a " + escapaTexto(cfg.contacto) : "") : "toca para verlo"}</span>
+      </button>`;
+  }).join("");
 }
 
 function diaDeManana(){
@@ -3404,7 +3923,7 @@ function mandarPedidoProveedor(prov){
     ponerSync("error", "No hay nada de " + prov + " para mañana");
     return;
   }
-  const tel = TELEFONOS_PROVEEDOR[prov];
+  const tel = telefonoProveedor(prov);
   if(!tel){
     ponerSync("error", "No hay teléfono de " + prov);
     return;
@@ -3468,7 +3987,10 @@ async function recuperarEncargo(id){
 function encargosDelDia(f){
   f = fechaBuena(f);
   const llegan = encargosParaRecibir(f);
-  const pedir = encargosParaPedir(f).filter(x => x.para === f);
+  /* Los que hay que pedir HOY, aunque se entreguen mañana o más adelante:
+     si no se incluyen, el botón de arriba dice «Todo entregado» mientras
+     siguen saliendo tarjetas de «PEDIR HOY». */
+  const pedir = encargosParaPedir(f);
   return { llegan, pedir };
 }
 
@@ -3628,6 +4150,13 @@ function bloqueParaHoyMenu(){
   return html;
 }
 
+function avisoTelEncargo(msg){
+  const a = document.getElementById("enc-tel-aviso");
+  if(a){ a.textContent = msg || ""; a.style.display = msg ? "block" : "none"; }
+  const i = document.getElementById("enc-tel");
+  if(i) i.style.borderColor = msg ? "#C62828" : "";
+}
+
 function bloqueFormEncargo(){
   if(resumenEncargos) return pintaResumenEncargos() || "";
   if(borradosVista) return pintaBorradosEncargos();
@@ -3639,6 +4168,7 @@ function bloqueFormEncargo(){
       <div class="nueva-nota fila-tarea">
         <button class="btn-add-2" type="button" onclick="abrirEncargoProveedor('zuaza')">Zuaza</button>
         <button class="btn-add-2" type="button" onclick="abrirEncargoProveedor('tahona')">Tahona</button>
+        <button class="btn-add-2" type="button" onclick="abrirEncargoProveedor('panmalato')">PanMalato</button>
         <button class="btn-add-2" type="button" onclick="abrirEncargoProveedor('')">Varios</button>
         <button class="btn-add-2" type="button" onclick="resumenEncargos=true; pinta();">📋 Resumen por días</button>
         <button class="btn-add-2" type="button" onclick="verBorradosEncargos()">🗑 Borrados${borradosEnc.length ? " (" + borradosEnc.length + ")" : ""}</button>
@@ -3651,6 +4181,7 @@ function bloqueFormEncargo(){
   }
   const deQuien = encEditando ? "Modificar encargo" : (encProveedor === "zuaza" ? "Pedido a Zuaza"
     : encProveedor === "tahona" ? "Pedido a la Tahona"
+    : encProveedor === "panmalato" ? "Encargo de PanMalato"
     : "Encargo");
   html += `<div class="lista" id="enc-form"><div class="nueva-nota">
       <span class="pista" style="font-weight:700;flex:1 0 100%">${deQuien}</span>
@@ -3682,6 +4213,14 @@ function bloqueFormEncargo(){
              oninput="encQue=this.value" value="${encQue}">`}
       <input type="text" id="enc-cli" maxlength="60" placeholder="Para quién"
              oninput="encCliente=this.value" value="${encCliente}" style="flex:0 1 130px">
+    </div>
+    <div class="nueva-nota">
+      <input type="tel" id="enc-tel" maxlength="15" inputmode="tel"
+             placeholder="Teléfono (9 números)"
+             oninput="encTelefono=this.value; avisoTelEncargo('')"
+             value="${escapaTexto(encTelefono)}">
+      <div id="enc-tel-aviso" class="aviso-mini"
+           style="display:none;color:#B03030;font-size:11px;flex:1 0 100%;margin-top:4px"></div>
     </div>
     ${encProveedor ? `<div class="nueva-nota">
       <input type="text" id="enc-nota" maxlength="300" placeholder="Observaciones del encargo (para todos)"
@@ -3728,12 +4267,12 @@ function bloqueFormEncargo(){
 }
 
 function abrirEncargoProveedor(c){
-  encProveedor = (c === "zuaza" || c === "tahona") ? c : "";
+  encProveedor = (c === "zuaza" || c === "tahona" || c === "panmalato") ? c : "";
   encQue = "";
   encLineas = [{ producto: "", cantidad: "", nota: "" }];
   encEditando = "";
-  encNota = ""; encCliente = ""; encTipo = "dia"; encDesde = ""; encHasta = "";
-  encDias = []; encAntes = "1"; encPide = "coordinacion";
+  encNota = ""; encCliente = ""; encTelefono = ""; encTipo = "dia"; encDesde = ""; encHasta = "";
+  encDias = []; encAntes = (encProveedor === "panmalato" ? "0" : "1"); encPide = "coordinacion";
   formEncargo = true;
   saltarAlCampo(c ? "#enc-prod-0" : "#enc-que");
   pinta();
@@ -3751,9 +4290,12 @@ function abrirEncargoEditar(id){
   const e = (encargosFecha || []).find(x => String(x.id) === String(id));
   if(!e) return;
   encEditando = e.id;
-  encProveedor = e.que === "Zuaza" ? "zuaza" : (e.que === "Tahona" ? "tahona" : "");
+  encProveedor = e.que === "Zuaza" ? "zuaza"
+    : e.que === "Tahona" ? "tahona"
+    : e.que === "PanMalato" ? "panmalato" : "";
   encQue = encProveedor ? "" : String(e.que || "");
   encCliente = String(e.cliente || "");
+  encTelefono = String(e.telefono || "");
   encTipo = ["dia", "rango", "semana"].includes(e.tipo) ? e.tipo : "dia";
   encDesde = String(e.desde || "");
   encHasta = String(e.hasta || "");
@@ -3814,7 +4356,8 @@ async function guardarEncargo(){
      productos van en su lista: uno o varios, cada uno con su cantidad.
      Un encargo con tres productos es UN encargo, no tres. */
   const nombreProveedor = encProveedor === "zuaza" ? "Zuaza"
-    : encProveedor === "tahona" ? "Tahona" : "";
+    : encProveedor === "tahona" ? "Tahona"
+    : encProveedor === "panmalato" ? "PanMalato" : "";
   let lineas = [];
   let que = "";
   if(nombreProveedor){
@@ -3830,9 +4373,17 @@ async function guardarEncargo(){
     que = String(valorDe("enc-que", encQue) || "").trim();
     if(!que){ ponerSync("error", "Escribe qué es"); return; }
   }
+  const telTexto = String(valorDe("enc-tel", encTelefono) || "").trim();
+  const telLimpio = telTexto.replace(/[\s.\-()]/g, "");
+  if(telTexto && !/^\d{9}$/.test(telLimpio)){
+    avisoTelEncargo("El teléfono debe tener 9 números");
+    const ti = document.getElementById("enc-tel"); if(ti) ti.focus();
+    return;
+  }
   const cuerpo = {
     quien: quien.id, que: (nombreProveedor || que),
     cliente: String(valorDe("enc-cli", encCliente) || "").trim(),
+    telefono: telLimpio || undefined,
     tipo: tipo,
     desde: d, hasta: tipo === "dia" ? d : hasta,
     dias: tipo === "semana" ? encDias : [],
@@ -3854,7 +4405,7 @@ async function guardarEncargo(){
     const res = await r.json();
     if(!r.ok) throw new Error(res.error || ("HTTP " + r.status));
     encargosFecha = res.encargosFecha || [];
-    formEncargo = false; encQue = ""; encCliente = "";
+    formEncargo = false; encQue = ""; encCliente = ""; encTelefono = "";
     encProveedor = ""; encLineas = [{ producto: "", cantidad: "", nota: "" }]; encNota = "";
     encEditando = "";
     ponerSync("ok", editando ? "Encargo modificado" : "Encargo añadido");
@@ -4111,7 +4662,69 @@ function esVerano(f){
   const m = Number(fecha.slice(5, 7)), d = Number(fecha.slice(8, 10));
   return m === 6 || m === 7 || m === 8 || (m === 9 && d <= 15);
 }
+/* ---------------------------------------- CUADRANTE 2026 Y EDICIONES PUBLICADAS
+   La app lleva incrustado el cuadrante base anual (rotación + verano real).
+   Encima se aplican las ediciones que la Jefa haya publicado. Los días fuera
+   de 2026 siguen usando la rotación base de siempre. */
+let TURNOS_PUBLICADOS = {};
+/* Novedades: noticias/promociones que da de alta la Jefa. */
+let NOVEDADES = [];
+let NOVEDADES_CARGADAS = false;
+let NOV_VISTA = "listado";
+let NOV_FORM = null;
+let NOV_BORRAR = "";
+const CUADRO = (DATOS.turnos && DATOS.turnos.cuadrante) || null;
+const CUADRO_DIAS = {};
+if (CUADRO && Array.isArray(CUADRO.semanas)){
+  for (const s of CUADRO.semanas){
+    const p = String(s.inicio || '').split('-').map(Number);
+    if (p.length !== 3) continue;
+    for (let i = 0; i < 7; i++){
+      const d = new Date(p[0], p[1] - 1, p[2] + i);
+      const f = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' +
+                String(d.getDate()).padStart(2, '0');
+      CUADRO_DIAS[f] = { semana: s, dia: i };
+    }
+  }
+}
+function personaDeCuadro(puesto, numero){
+  if (puesto === 'tienda') return 'OP ' + numero;
+  if (puesto === 'coordinacion') return 'COORD ' + numero;
+  if (puesto === 'gerencia') return 'YO';
+  return '';
+}
+function celdaCuadro(puesto, numero, fecha){
+  const ref = CUADRO_DIAS[fecha];
+  if (!ref) return null;
+  const persona = personaDeCuadro(puesto, numero);
+  if (!persona) return null;
+  const fila = (ref.semana.filas || []).find(f => f.persona === persona);
+  if (!fila || !Array.isArray(fila.dias)) return null;
+  const base = fila.dias[ref.dia] || null;
+  const semana = TURNOS_PUBLICADOS && TURNOS_PUBLICADOS[ref.semana.id];
+  const porPersona = semana && semana[persona];
+  const cambiada = porPersona && porPersona[ref.dia];
+  return cambiada || base;
+}
+function horaCuadro(h){
+  return String(h || '').replace(/^0/, '').replace(/:00$/, '');
+}
+function tramosCuadro(tramos){
+  return (tramos || []).map(tr => horaCuadro(tr.ini) + '–' + horaCuadro(tr.fin)).join(' · ');
+}
+async function cargarTurnosPublicados(){
+  try {
+    const r = await fetch('/api/turnos', { cache: 'no-store' });
+    if (!r.ok) return false;
+    const d = await r.json();
+    if (!d || !d.ok) return false;
+    TURNOS_PUBLICADOS = (d.publicado && d.publicado.ediciones) || {};
+    return true;
+  } catch (e) { return false; }
+}
+
 function tramoDe(puesto, t, fecha, numero){
+  if (t && t.usaCuadro) return tramosCuadro(t.tramos || []);
   const tabla = TRAMOS[puesto] || {};
   let tramo = (puesto === "tienda")
     ? ((tabla[t.clave] || {})[t.horas] || "")
@@ -4264,7 +4877,7 @@ function pintaLaboral(){
       const f = isoDe(cursor);
       const fuera = (cursor.getMonth() !== p[1] - 1);
       const t = turnoDe(yo.puesto, yo.numero, f);
-      const aus = ausenciaDe(yo.puesto, yo.numero, f);
+      const aus = vacacionDe(yo.puesto, yo.numero, f);
       if(aus) hayVac = true;
       const cerrado = diaCerrado(f);
       const fest = esFestivo(f);
@@ -4277,7 +4890,10 @@ function pintaLaboral(){
       if(aus) txt = "VAC";
       else if(cerrado){ /* limpio */ }
       else if(fest){
-        if(t.trabaja) txt2 = horarioFestivo(yo.puesto, tipoNormal);
+        if(t.trabaja) {
+          if(t.usaCuadro) txt = tramoDe(yo.puesto, t, f, yo.numero);
+          else txt2 = horarioFestivo(yo.puesto, tipoNormal);
+        }
       } else if(t.trabaja) txt = tramoDe(yo.puesto, t, f, yo.numero);
       /* si el horario trae dos tramos (el domingo), van en dos líneas */
       if(txt.indexOf(" · ") >= 0){ const p2 = txt.split(" · "); txt = p2[0]; txt2 = p2[1]; }
@@ -5252,7 +5868,7 @@ function pintaZuaza(){
     `🧾 Cotejar con la factura</button></div>`;
   /* pedir el pan de mañana desde aquí, sin esperar al aviso (D-350) */
   html += `<div class="nueva-nota fila-tarea">` +
-    `<button class="btn-add" type="button" onclick="abrirPedidoPan()">` +
+    `<button class="btn-add" type="button" onclick="abrirPedidoPan('zuaza')">` +
     `📞 Pedir el pan de mañana</button></div>`;
 
   if(quien.puesto !== "tienda"){
@@ -5295,6 +5911,7 @@ function pintaZuaza(){
 
     </div></div>`;
 
+  html += bloqueAjustesProveedor("zuaza");
   c.innerHTML = html;
 }
 
@@ -5337,6 +5954,17 @@ const PANES_TAHONA_DOS = [
   ["barra", "Barra de Pan", "1,50"],
   ["cuarto", "Cuarto de Pan", "1,20"],
   ["txoripan", "Txoripan Tahona", "1,80"]
+];
+
+/* PanMalato se hace en la tienda: sus productos no van a proveedor. */
+const PANES_PANMALATO = [
+  ["mediterranea", "Mediterránea"],
+  ["premiere", "Premiere"],
+  ["baguette", "Baguette"],
+  ["txapata_lena", "Txapata Leña"],
+  ["trainera_cereales", "Trainera Cereales"],
+  ["trainera_maiz", "Trainera Maíz"],
+  ["hogaza_sartaceno", "Hogaza Trigo Sartaceno"]
 ];
 
 /* LOS PRECIOS DE COMPRA DE LA TAHONA, sin IVA (D-369).
@@ -5756,6 +6384,9 @@ function pintaTahona(){
     `<div class="nueva-nota fila-tarea">` +
     `<button class="btn-add-2" type="button" onclick="panResumenMes=true; pinta()">` +
     `📊 Resumen del mes</button></div>` +
+    `<div class="nueva-nota fila-tarea">` +
+    `<button class="btn-add" type="button" onclick="abrirPedidoPan('tahona')">` +
+    `📞 Pedir el pan de mañana</button></div>` +
     `<h2 class="bloque">Tahona<small>${bonito(f)}</small></h2>` +
     `<div class="lista"><div class="item">
       <div class="cab-item"><span class="txt">
@@ -5789,6 +6420,7 @@ function pintaTahona(){
 
   /* el informe del pan, aquí (la Jefa), no en su día (D-357) */
   if(quien.puesto === "gerencia") html += bloqueTahonaResumen();
+  html += bloqueAjustesProveedor("tahona");
   c.innerHTML = html;
 }
 
@@ -6986,7 +7618,7 @@ async function darAltaOfertas(){
 }
 
 /* ---------------------------------------------------- los turnos */
-function turnoDe(puesto, numero, fecha){
+function turnoBaseDe(puesto, numero, fecha){
   const T = DATOS.turnos;
   fecha = fechaBuena(fecha);
   /* 25 de diciembre y 1 de enero: la tienda cierra, no trabaja nadie */
@@ -7020,6 +7652,26 @@ function turnoDe(puesto, numero, fecha){
            horas: horas, trabaja: horas > 0 };
 }
 
+
+function turnoDe(puesto, numero, fecha){
+  fecha = fechaBuena(fecha);
+  const c = celdaCuadro(puesto, numero, fecha);
+  if (c){
+    const base = turnoBaseDe(puesto, numero, fecha);
+    const trabaja = c.estado === 'turno' || c.estado === 'festivo';
+    return {
+      nombre: c.estado === 'vac' ? 'Vacaciones' : (c.estado === 'festivo' ? 'Festivo' : (base.nombre || (trabaja ? 'Turno' : 'Libre'))),
+      clave: base.clave || '',
+      horas: Number(c.horas) || 0,
+      trabaja: trabaja,
+      estado: c.estado,
+      tramos: Array.isArray(c.tramos) ? c.tramos : [],
+      usaCuadro: true
+    };
+  }
+  return turnoBaseDe(puesto, numero, fecha);
+}
+
 const GENTE = [
   { puesto: "tienda", numero: 1, nombre: "Tienda 1" },
   { puesto: "tienda", numero: 2, nombre: "Tienda 2" },
@@ -7035,6 +7687,16 @@ function ausenciaDe(puesto, numero, fecha){
     fecha >= a.desde && fecha <= a.hasta) || null;
 }
 
+function vacacionDe(puesto, numero, fecha){
+  const a = ausenciaDe(puesto, numero, fecha);
+  if (a) return a;
+  const c = celdaCuadro(puesto, numero, fecha);
+  if (c && c.estado === 'vac') {
+    return { puesto, numero, desde: fecha, hasta: fecha, cubre: '' };
+  }
+  return null;
+}
+
 /* engancha los clics de las tareas. Antes esto vivía solo dentro de
    pinta(), y la pantalla de la Jefa llamaba a un `enganchar()` que
    no existía: se cortaba y no se podía marcar nada. */
@@ -7046,6 +7708,23 @@ function ausenciaDe(puesto, numero, fecha){
 function origenDe(k){ return PAS[k] || null; }
 
 function atenderClic(e){
+  /* La casilla de una tarea madre marca o desmarca todas sus subtareas.
+     La madre se marca sola cuando están todas. */
+  const cajaPadre = e.target.closest ? e.target.closest(".caja") : null;
+  if(cajaPadre){
+    const itemPadre = cajaPadre.closest(".item.con-partes");
+    if(itemPadre && cajaPadre.parentElement &&
+       cajaPadre.parentElement.classList.contains("cab-item")){
+      e.stopPropagation();
+      const k = itemPadre.dataset.k;
+      const tg = REG[k];
+      if(tg && tg.partes && tg.partes.length){
+        const todas = tg.partes.every((_, j) => hecha(k + "." + j));
+        tg.partes.forEach((_, j) => tocar(k + "." + j, !todas));
+      }
+      return;
+    }
+  }
   /* LOS SUB-PASOS, PRIMERO.
      Antes se enganchaban dentro de pinta(), y esa función sale antes de
      llegar ahí cuando entras como Jefa: sus sub-pasos eran botones muertos.
@@ -7187,11 +7866,11 @@ function pintaTurnos(){
     `<div class="lista">`;
   GENTE.forEach(g=>{
     const t = turnoDe(g.puesto, g.numero, fechaSel);
-    const aus = ausenciaDe(g.puesto, g.numero, fechaSel);
+    const aus = vacacionDe(g.puesto, g.numero, fechaSel);
     const marca = aus ? `<span class="tag ausente">de vacaciones</span>`
       : (t.trabaja ? `<span class="tag">${t.horas} h</span>`
                    : `<span class="tag apagado">libre</span>`);
-    const quien = aus ? `lo cubre la ${aus.cubre}`
+    const quien = aus ? (aus.cubre ? `lo cubre la ${aus.cubre}` : "de vacaciones")
       : (t.trabaja ? t.nombre : "no trabaja");
     if(t.trabaja && !aus) cuantos++;
     html += `<div class="turno-fila ${(!t.trabaja || aus) ? "libre" : ""}">
@@ -7206,7 +7885,7 @@ function pintaTurnos(){
     const f = sumarDias(fechaSel, i);
     const w = semanaDe(f);
     const quien = GENTE.filter(g => turnoDe(g.puesto, g.numero, f).trabaja &&
-                                       !ausenciaDe(g.puesto, g.numero, f))
+                                       !vacacionDe(g.puesto, g.numero, f))
       .map(g => g.nombre.replace("Coordinadora ", "Coord. ").replace("Tienda ", "T."))
       .join(" · ");
     html += `<div class="turno-fila ${f === DIA ? "es-hoy" : ""}">
@@ -7224,11 +7903,14 @@ function pintaTurnos(){
 
 /* D-419 · NÓMINAS PARA LA ASESORÍA (Jefa → pestaña «Turno»): «Crear Excel» descarga
    resumen-mensual-horas.xlsx y «PDF del mes» descarga el PDF del mes elegido. Los ficheros
-   (el Excel y los 5 PDF de docs/turnos/pdf-nominas/) van incrustados en base64 en la app,
+   (el Excel y los 12 PDF de docs/turnos/pdf-nominas/) van incrustados en base64 en la app,
    en los bloques <script id="nominas-xlsx-b64"> y <script id="nomina-pdf-<mes>-b64">.
    Solo el equipo (OP 1–3 y COORD 1–2): la Jefa (YO) no entra en las nóminas. */
-const NOMINA_MESES = [["junio", "Junio 2026"], ["julio", "Julio 2026"], ["agosto", "Agosto 2026"],
-                      ["septiembre", "Septiembre 2026"], ["octubre", "Octubre 2026"]];
+const NOMINA_MESES = [["enero", "Enero 2026"], ["febrero", "Febrero 2026"], ["marzo", "Marzo 2026"],
+                      ["abril", "Abril 2026"], ["mayo", "Mayo 2026"], ["junio", "Junio 2026"],
+                      ["julio", "Julio 2026"], ["agosto", "Agosto 2026"],
+                      ["septiembre", "Septiembre 2026"], ["octubre", "Octubre 2026"],
+                      ["noviembre", "Noviembre 2026"], ["diciembre", "Diciembre 2026"]];
 const NOMINA_TIPO_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 /* El mes que se propone para el PDF: el de la semana que se está viendo en la tabla
@@ -7236,16 +7918,29 @@ const NOMINA_TIPO_XLSX = "application/vnd.openxmlformats-officedocument.spreadsh
 function nominaMesDeSemana(){
   try{
     const d = JSON.parse(localStorage.getItem("malato.turnos.diasA.v1") || "{}");
-    const w = (Number.isInteger(d.semana) && d.semana >= 0 && d.semana <= 15) ? d.semana : 0;
-    const ini = new Date(2026, 5, 15 + 7 * w);
+    const c = DATOS.turnos && DATOS.turnos.cuadrante;
+    if(!c || !Array.isArray(c.semanas) || !c.semanas.length) return "agosto";
+    let w = (Number.isInteger(d.semana) && d.semana >= 0 && d.semana < c.semanas.length) ? d.semana : -1;
+    if(w < 0){
+      const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+      w = c.semanas.findIndex(s => {
+        const ini = new Date(s.inicio + "T12:00:00");
+        const fin = new Date(ini); fin.setDate(fin.getDate() + 6); fin.setHours(23, 59, 59, 999);
+        return ini <= hoy && hoy <= fin;
+      });
+      if(w < 0) w = 0;
+    }
+    const ini = new Date(c.semanas[w].inicio + "T12:00:00");
     const cuenta = {};
     for(let i = 0; i < 7; i++){
       const f = new Date(ini.getFullYear(), ini.getMonth(), ini.getDate() + i);
       cuenta[f.getMonth()] = (cuenta[f.getMonth()] || 0) + 1;
     }
-    let mejor = 7, max = -1;
+    let mejor = 0, max = -1;
     Object.keys(cuenta).forEach(k => { if(cuenta[k] > max){ max = cuenta[k]; mejor = Number(k); } });
-    const mapa = {5: "junio", 6: "julio", 7: "agosto", 8: "septiembre", 9: "octubre"};
+    const mapa = {0: "enero", 1: "febrero", 2: "marzo", 3: "abril", 4: "mayo", 5: "junio",
+                  6: "julio", 7: "agosto", 8: "septiembre", 9: "octubre", 10: "noviembre",
+                  11: "diciembre"};
     return mapa[mejor] || "agosto";
   }catch(e){ return "agosto"; }
 }
@@ -7293,11 +7988,11 @@ function descargarPdfMes(){
 
 /* D-418 · LA PESTAÑA «TURNO» DE LA JEFA: la tabla semanal (Propuesta A), editable.
    La información antigua (quién trabaja hoy y los siete días siguientes) se retira:
-   la sustituye la tabla con las 16 semanas reales, el turno de cada semana, M / T / DyF,
+   la sustituye la tabla con el cuadrante 2026-2027, el turno de cada semana, M / T / DyF,
    el editor de casillas (entrada/salida con atajos, turno, libre/vacaciones/festivo,
    segundo tramo y nota) y el modo de varias semanas. Va incrustada en la propia app
-   (iframe srcdoc) y los cambios se guardan en este navegador:
-   localStorage «malato.turnos.diasA.v1». No se toca pintaTurnos de tienda/coordinación.
+   (iframe srcdoc): el borrador se guarda en el servidor y la Jefa lo publica desde la
+   propia tabla. No se toca pintaTurnos de tienda/coordinación.
    D-419: encima de la tabla van los botones de nóminas («Crear Excel» y «PDF del mes»). */
 function pintaTurnoJefa(){
   const c = document.getElementById("cuerpo");
@@ -7315,7 +8010,7 @@ function pintaTurnoJefa(){
   }
   const mesIni = nominaMesDeSemana();
   const opciones = NOMINA_MESES.map(x => `<option value="${x[0]}"${x[0] === mesIni ? " selected" : ""}>${x[1]}</option>`).join("");
-  c.innerHTML = `<div class="turno-papeles">
+  c.innerHTML = `<div class="turno-papeles" id="turno-papeles">
       <div class="tp-titulo"><b>Nóminas para la asesoría</b><span>Solo el equipo (OP 1–3 y COORD 1–2) · sin la Jefa</span></div>
       <div class="tp-botones">
         <button type="button" class="tp-btn" id="btn-nomina-excel" onclick="descargarExcelHoras()">Crear Excel</button>
@@ -7868,6 +8563,15 @@ function abrirSeccion(k){
   /* al salir de encargos, el formulario se cierra: al volver, los tres botones */
   /* cada vez que se entra, se empieza por los tres botones */
   formEncargo = false; encProveedor = ""; resumenEncargos = false;
+  /* Al entrar desde el menú se ven todos los bloques del tramo, no el que
+     quedó abierto la última vez. Así el contador del botón y lo que se ve
+     cuadran: El día = Rutina + Lo de hoy. */
+  if(k === "manana" || k === "tarde") bloquesAbierto["tienda-" + k] = "";
+  if(k === "apertura" || k === "dia" || k === "cierre") bloquesAbierto[k] = "";
+  if(k === "novedades"){
+    NOV_VISTA = "listado"; NOV_FORM = null; NOV_BORRAR = "";
+    cargarNovedades().then(() => pinta());
+  }
   pintaTabs();      /* sin esto no aparece el boton de volver */
   pinta();
   guardaVista();
@@ -7927,7 +8631,7 @@ function pintaMenu(){
   let html = bloqueParaHoyMenu() + bloqueRecuentoVer();
   /* los paneles de siempre y los pedidos que hay que hacer hoy (D-284) */
   html += panelPlantilla() + panelCascada() + panelEdicion() +
-    bloqueEncargosAviso(true);   /* las extra se ven entrando en su botón (D-392) */
+    bloqueTiposEncargos();       /* pendientes agrupados por tipo */
 
   const lista = MENU_POR_PUESTO[quien.puesto] || [];
   const fila = FILA_DIA[quien.puesto] || [];
@@ -7944,8 +8648,8 @@ function pintaMenu(){
     return `<button class="mn-card${esAgenda ? " mn-agenda" : ""}" type="button" ` +
       `onclick="abrirSeccion('${k}')">` +
       (esAgenda
-        ? `<span class="mn-fecha"><span class="mn-mes">${mes}</span><b>${numDia}</b>` +
-          (fechaSel === DIA ? `<span class="mn-hoy">HOY</span>` : "") + `</span>`
+        ? (fechaSel === DIA ? `<span class="mn-hoy">HOY</span>` : "") +
+          `<span class="mn-fecha"><span class="mn-mes">${mes}</span><b>${numDia}</b></span>`
         : `<span class="mn-dib">${dibujo || ""}</span>`) +
       `<b>${n}</b>` +
       (cuantas ? `<span class="mn-num">${cuantas}</span>` : "") +
@@ -7956,6 +8660,8 @@ function pintaMenu(){
   const tarjetaNotas = `<button class="mn-card" type="button" onclick="abrirSeccion('notas')">` +
     `<span class="mn-dib">📝</span><b>Notas</b>` +
     (notasPend ? `<span class="mn-num">${notasPend}</span>` : "") + `</button>`;
+  const tarjetaNovedades = `<button class="mn-card" type="button" onclick="abrirSeccion('novedades')">` +
+    `<img class="mn-novedad-ico" src="__NOVEDAD_ICONO__" alt=""><b>Novedades</b></button>`;
   html += `<div class="mn-fila">`;
   generales.forEach(x => {
     if(x[0] === "extra"){
@@ -7964,6 +8670,7 @@ function pintaMenu(){
       html += `<div class="mn-col2">` +
         tarjeta(x, extrasPendientes()) +
         tarjetaNotas +
+        tarjetaNovedades +
         `</div>`;
     } else {
       html += tarjeta(x, 0);
@@ -7971,7 +8678,7 @@ function pintaMenu(){
   });
   html += `</div>`;
 
-  /* ------------------------------- 2 · rutinas del día + bloques + cumplimiento */
+  /* ------------------------------- 2 · cumplimiento de la jornada + bloques */
   const BOTONES_OTRO = {
     coordinacion: [["apertura", "Apertura", "🔑"], ["dia", "El día", "📋"],
                    ["cierre", "Cierre", "🌙"], ["extra", "Tareas extra", "📌"]],
@@ -7985,41 +8692,24 @@ function pintaMenu(){
     if(quien.puesto === "coordinacion") return h < 8 ? "apertura" : (h < 14 ? "dia" : "cierre");
     return "general";
   })();
-  const rutinas = (() => {
-    if(quien.puesto === "gerencia") return "general";
-    if(quien.puesto === "tienda") return ahora === "cierre" ? "cierre" : ahora;
-    return "dia";
-  })();
 
-  html += `<div class="mn-rejilla${quien.puesto === "coordinacion" ? " rol-coordinacion" : ""}">` +
-    /* la tarjeta grande: las rutinas del día */
-    `<button class="mn-rutinas" type="button" onclick="abrirSeccion('${rutinas}')">` +
-    `<span class="mn-rutinas-tit">Rutinas<br>del día</span></button>` +
+  html += `<div class="mn-rejilla${quien.puesto === "coordinacion" ? " rol-coordinacion" : (quien.puesto === "gerencia" ? " rol-jefa" : "")}">` +
+    /* la tarjeta grande: el cumplimiento de la jornada en curso */
+    `<button class="mn-cumple" type="button" onclick="verCumplimiento()">` +
+    tarjetaCumplimiento() + `</button>` +
     /* la columna de bloques, con «Ahora» en el que toca */
     `<div class="mn-col">`;
   delDia.forEach(([k, n, dibujo])=>{
-
     const esAhora = (k === ahora);
+    const cuenta = cuentaBotonDia(k);
     html += `<button class="mn-bloque${esAhora ? " ahora" : ""}" type="button" ` +
       `onclick="abrirSeccion('${k}')">` +
-      `<span>${n}</span>${esAhora ? `<small>Ahora</small>` : ""}</button>`;
+      `<span class="mn-bloque-top"><span>${n}</span>` +
+      `<b class="mn-bloque-num">${cuenta.hec}/${cuenta.tot}</b></span>` +
+      `</button>`;
   });
   html += `</div>`;
-
-  /* el cumplimiento: hoy de verdad, y los últimos días de un vistazo */
-  const cump = cumplimientoHoy();
-  const barras = barrasUltimos5();
-  const alto = Math.max.apply(null, barras.concat([1]));
-  html += `<button class="mn-cump" type="button" onclick="verCumplimiento()">` +
-    `<span class="mn-cump-cab">CUMPLIMIENTO HOY</span>` +
-    `<b class="mn-cump-pct">${cump.pct}%</b>` +
-    `<span class="mn-barras">` +
-    barras.map((v, i) => `<i style="height:${Math.max(6, Math.round(24 * v / alto))}px"` +
-      `${i === barras.length - 1 ? ' class="hoy"' : ""}></i>`).join("") +
-    `</span>` +
-    `<span class="mn-cump-sub">Últimos 5 días</span>` +
-    `<span class="mn-cump-mas">Ampliar ▸</span></button>` +
-    `</div>`;
+  html += `</div>`;
   if(cumplimientoVer) html += bloqueCumplimiento();
 
   /* ------------------------------------- 3 · hacer de…: plegado, en una fila */
@@ -8092,6 +8782,126 @@ function cumplimientoHoy(){
   return { pct: pct, hec: hec, tot: tot };
 }
 
+/* Cumplimiento por perfil: tareas completas / previstas.
+   Se lee de las marcas del día (prefijo op = tienda, co = coordinación), igual
+   que el informe de actividades. Una tarea con subtareas solo cuenta hecha
+   cuando están todas sus subtareas. */
+function diaTareasDe(fecha){
+  const w = semanaDe(fecha);
+  return (w === "DOM" || esFestivo(fecha)) ? "DOM" : w;
+}
+function bloquesTiendaDia(fecha){
+  const W = diaTareasDe(fecha);
+  const salida = [];
+  ["manana", "tarde"].forEach(tab => {
+    const P = DATOS.tienda[tab];
+    if(!P) return;
+    const p = tab === "manana" ? "m" : "t";
+    salida.push({ k: tab, listas: [
+      [P.rutina || [], p + "r"],
+      [(P.porDia || {})[W] || [], p + "d"],
+      [P.antes || [], p + "a"]
+    ]});
+  });
+  salida.push({ k: "cierre", listas: (DATOS.tienda.cierre || []).map((s, i) =>
+    [s.tareas || [], i + "_"]) });
+  return salida;
+}
+function bloquesCoordDia(fecha){
+  const noLab = (semanaDe(fecha) === "DOM" || esFestivo(fecha));
+  const W = noLab ? "DOM" : semanaDe(fecha);
+  const pat = noLab ? "B" : "A";
+  const AP = (DATOS.coordinacion.apertura || {})[pat] || {};
+  const D = DATOS.coordinacion.dia || {};
+  return [
+    { k: "apertura", listas: (AP.bloques || []).map((b, i) =>
+      [b.tareas || [], pat + i + "_"]) },
+    { k: "dia", listas: [
+      [D.rutina || [], "dr"],
+      [(D.porDia || {})[W] || [], "dd"]
+    ]},
+    { k: "cierre", listas: (DATOS.coordinacion.cierre || []).map((s, i) =>
+      [s.tareas || [], "c" + i + "_"]) }
+  ];
+}
+function contarTareasLista(fecha, tareas, pre, prefP){
+  let tot = 0, hec = 0;
+  (tareas || []).forEach((t, i)=>{
+    if(!t || t.aviso || t.activa === false) return;
+    const partes = Array.isArray(t.partes) ? t.partes : [];
+    /* Si la tarea tiene subtareas, cuenta solo las subtareas; la madre es
+       un contenedor y se completa cuando lo están todas. */
+    if(partes.length){
+      tot += partes.length;
+      partes.forEach((_, j) => {
+        if(marcas[fecha + "|" + prefP + "|" + pre + i + "." + j]) hec++;
+      });
+    } else {
+      tot++;
+      if(marcas[fecha + "|" + prefP + "|" + pre + i]) hec++;
+    }
+  });
+  return {hec: hec, tot: tot};
+}
+function sumarCumplimiento(fecha, listas, prefP){
+  let hec = 0, tot = 0;
+  (listas || []).forEach(([tareas, pre])=>{
+    const x = contarTareasLista(fecha, tareas, pre, prefP);
+    hec += x.hec; tot += x.tot;
+  });
+  return {hec: hec, tot: tot, pct: tot ? Math.round(100 * hec / tot) : 0};
+}
+function cuentaPerfilDia(fecha, perfil){
+  const bloques = perfil === "tienda" ? bloquesTiendaDia(fecha) : bloquesCoordDia(fecha);
+  return sumarCumplimiento(fecha, bloques.flatMap(b => b.listas), perfil === "tienda" ? "op" : "co");
+}
+function diaCumplimientoCorto(fecha){
+  const d = new Date(fecha + "T12:00:00");
+  return ["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"][d.getDay()] + " " + d.getDate();
+}
+function historialCumplimiento(perfil, dias){
+  const salida = [];
+  dias = dias || 5;
+  for(let i = dias - 1; i >= 0; i--){
+    const f = sumarDias(DIA, -i);
+    const x = cuentaPerfilDia(f, perfil);
+    salida.push({fecha: f, label: diaCumplimientoCorto(f),
+                 pct: x.pct, hechas: x.hec, total: x.tot});
+  }
+  return salida;
+}
+function tarjetaCumplimiento(){
+  const ht = historialCumplimiento("tienda", 5);
+  const hc = historialCumplimiento("coordinacion", 5);
+  const t = ht[ht.length - 1] || {pct: 0};
+  const c = hc[hc.length - 1] || {pct: 0};
+  const barras = ht.map((x, i)=>{
+    const y = hc[i] || {pct: 0};
+    const hoy = i === ht.length - 1;
+    const th = Math.max(4, x.pct);
+    const ch = Math.max(4, y.pct);
+    return `<span class="mn-cumple-dia" title="${escapaTexto(x.label)} · Tienda ${x.pct}% · Coordinadoras ${y.pct}%">` +
+      `<i class="t${hoy ? " hoy" : ""}" style="height:${th}%"></i>` +
+      `<i class="c${hoy ? " hoy" : ""}" style="height:${ch}%"></i>` +
+      `</span>`;
+  }).join("");
+  return `<b class="mn-cumple-titulo">Cumplimiento rutinas del día</b>` +
+    `<span class="mn-cumple-pcts">` +
+    `<span class="mn-cumple-pct t"><b>${t.pct}%</b><em>Tienda</em></span>` +
+    `<span class="mn-cumple-pct c"><b>${c.pct}%</b><em>Coordinadoras</em></span>` +
+    `</span>` +
+    `<span class="mn-cumple-barras">${barras}</span>` +
+    `<span class="mn-cumple-pie"><span>Últimos 5 días</span>` +
+    `<span class="mn-cumple-mas">Ampliar ▸</span></span>`;
+}
+function cuentaBotonDia(k){
+  if(!quien || (quien.puesto !== "tienda" && quien.puesto !== "coordinacion")) return {hec: 0, tot: 0};
+  const bloque = (quien.puesto === "tienda" ? bloquesTiendaDia(fechaSel) : bloquesCoordDia(fechaSel))
+    .find(b => b.k === k);
+  if(!bloque) return {hec: 0, tot: 0};
+  return sumarCumplimiento(fechaSel, bloque.listas, quien.puesto === "tienda" ? "op" : "co");
+}
+
 /* las tareas hechas en los últimos 5 días, para las barritas */
 function barrasUltimos5(){
   const pref = prefijoPuesto();
@@ -8110,30 +8920,28 @@ function barrasUltimos5(){
 
 /* el detalle del cumplimiento, al pulsar «Ampliar» */
 function bloqueCumplimiento(){
-  const cump = cumplimientoHoy();
-  const barras = barrasUltimos5();
-  /* si el panel de actividades aporta el histórico por perfil, se usa (D-397) */
-  const perfil = {gerencia:"Jefa", coordinacion:"Coordinadoras general", tienda:"Tienda general"}[quien.puesto] || "";
-  let historial = [];
-  try{
-    if(perfil && typeof window.cumplimientoPerfilDias === "function") historial = window.cumplimientoPerfilDias(perfil, 5);
-  }catch(e){}
+  const ht = historialCumplimiento("tienda", 5);
+  const hc = historialCumplimiento("coordinacion", 5);
   let html = `<h2 class="bloque">Cumplimiento` +
-    `<small>${fechaSel === DIA ? "hoy" : "el " + ddmm(fechaSel)} ${cump.hec} de ${cump.tot} · ${cump.pct} %</small></h2>` +
-    `<div class="lista"><div class="rec-ver"><div class="mn-cump-dias">`;
-  for(let i = 4; i >= 0; i--){
-    const f = sumarDias(DIA, -i);
-    const n = barras[4 - i];
-    const info = historial[4 - i];
-    const hec = info ? info.hechas : n;
-    const tot = info ? info.total : null;
-    const pct = info ? info.pct : null;
-    const w = semanaDe(f);
-    html += `<span class="mn-cump-dia"><b>${pct !== null ? pct + "%" : n}</b>` +
-      `<em>${tot !== null ? hec + "/" + tot : "—"}</em>` +
-      `<small>${DIAS.find(x => x[0] === w)[1].slice(0, 3)} ${f.slice(8)}</small></span>`;
+    `<small>jornada en curso · tareas completas sobre las previstas</small></h2>` +
+    `<div class="lista"><div class="rec-ver"><div class="mn-cumple-dias">`;
+  for(let i = 0; i < ht.length; i++){
+    const t = ht[i] || {pct:0, hechas:0, total:0, label:""};
+    const c = hc[i] || {pct:0, hechas:0, total:0, label:""};
+    html += `<div class="mn-cumple-dcol">` +
+      `<div class="mn-cumple-bars-d">` +
+      `<span class="bar t" style="height:${Math.max(4, Math.round(72 * t.pct / 100))}px" title="Tienda ${t.pct}%"></span>` +
+      `<span class="bar c" style="height:${Math.max(4, Math.round(72 * c.pct / 100))}px" title="Coordinadoras ${c.pct}%"></span>` +
+      `</div>` +
+      `<b>${escapaTexto(t.label)}</b>` +
+      `<small>T ${t.hechas}/${t.total} · C ${c.hechas}/${c.total}</small>` +
+      `<em>T ${t.pct}% · C ${c.pct}%</em>` +
+      `</div>`;
   }
-  html += `</div><p class="pista">Tareas hechas cada uno de los últimos 5 días.</p>` +
+  html += `</div><div class="mn-cumple-leyenda" style="margin:4px 0 8px">` +
+    `<i class="t"></i> Tienda <i class="c" style="margin-left:8px"></i> Coordinadoras</div>` +
+    `<p class="pista">Tareas completas sobre las previstas en los últimos 5 días. ` +
+    `Una tarea con subtareas cuenta como completa cuando están todas.</p>` +
     `<button class="btn-add-2" type="button" onclick="cumplimientoVer=false; pinta()">` +
     `✕ cerrar</button></div></div>`;
   return html;
@@ -8285,6 +9093,7 @@ function pintaPantalla(){
   if(tab === "informes"){ pintaInformesJefa(); return; }
   if(tab === "historial"){ pintaHistorial(); return; }
   if(tab === "notas"){ pintaNotas(); return; }
+  if(tab === "novedades"){ pintaNovedades(); return; }
   /* la pestaña «General» es de tienda y coordinación; la Jefa tiene la suya */
   if(tab === "general" && quien.puesto !== "gerencia"){ pintaTurnos(); return; }
   if(tab === "calendario"){ pintaCalendario(); return; }
@@ -8481,6 +9290,241 @@ async function trasladar(claveCompleta, destino){
   }
 }
 
+/* ------------------------------------------------------------------ novedades
+   La Jefa crea, edita y consulta; tienda y coordinación solo las leen.
+   Una novedad se publica cuando llega su fecha de inicio. */
+async function cargarNovedades(){
+  try{
+    const r = await fetch("/api/novedades", {cache: "no-store"});
+    if(!r.ok) return false;
+    const d = await r.json();
+    NOVEDADES = (d && Array.isArray(d.items)) ? d.items : [];
+    NOVEDADES_CARGADAS = true;
+    return true;
+  }catch(e){
+    NOVEDADES_CARGADAS = true;
+    return false;
+  }
+}
+
+function novedadOrden(a, b){
+  return String(b.fechaInicio || "").localeCompare(String(a.fechaInicio || "")) ||
+    String(b.creadoEl || "").localeCompare(String(a.creadoEl || ""));
+}
+function novedadFecha(f){
+  const x = fechaBuena(f);
+  return x ? bonito(x) + " de " + x.slice(0, 4) : "";
+}
+function novedadesPublicadas(){
+  return (NOVEDADES || []).filter(n => String(n.fechaInicio || "") <= DIA).sort(novedadOrden);
+}
+function novCard(n, opciones){
+  opciones = opciones || {};
+  const futura = String(n.fechaInicio || "") > DIA;
+  const img = n.imagen
+    ? `<div class="nov-img"><img src="${escapaTexto(n.imagen)}" alt="Imagen de la novedad"></div>`
+    : "";
+  const badge = (opciones.verFuturas && futura)
+    ? `<span class="nov-badge">Programada</span>` : "";
+  const boton = opciones.editar
+    ? `<div class="nov-card-pie"><button class="nov-btn-editar" type="button" ` +
+      `onclick="novEditar('${escapaTexto(n.id)}')">✏️ Editar</button></div>`
+    : "";
+  return `<article class="nov-card">${img}<div class="nov-body">` +
+    `<div class="nov-meta"><span class="nov-fecha">${escapaTexto(novedadFecha(n.fechaInicio))}</span>${badge}</div>` +
+    `<h3>${escapaTexto(n.titulo || "Novedad")}</h3>` +
+    `<p class="nov-texto">${escapaTexto(n.texto || "")}</p>${boton}</div></article>`;
+}
+
+function pintaNovedades(){
+  const c = document.getElementById("cuerpo");
+  if(quien.puesto === "gerencia" && !prestado){ pintaNovedadesJefa(); return; }
+  const items = novedadesPublicadas();
+  let html = `<h2 class="bloque">Novedades<small>lo último de Malato</small></h2>`;
+  if(!items.length){
+    html += `<div class="lista"><div class="aviso-item">Todavía no hay novedades publicadas. ` +
+      `Cuando la Jefa publique alguna, aparecerá aquí.</div></div>`;
+  } else {
+    html += `<div class="nov-lista">` + items.map(n => novCard(n, {})).join("") + `</div>`;
+  }
+  c.innerHTML = html;
+}
+
+function pintaNovedadesJefa(){
+  const c = document.getElementById("cuerpo");
+  if(NOV_VISTA !== "form") NOV_FORM = null;
+  const creando = NOV_VISTA === "form" && NOV_FORM && !NOV_FORM.id;
+  const editando = NOV_VISTA === "form" && NOV_FORM && !!NOV_FORM.id;
+  let html = `<h2 class="bloque">Novedades<small>lo que se cuenta al equipo</small></h2>` +
+    `<div class="nov-acciones">` +
+    `<button class="nov-accion${creando ? " activo" : ""}" type="button" onclick="novAbrirCrear()">` +
+      `<span class="nov-accion-ico">✏️</span><b>Crear novedad</b></button>` +
+    `<button class="nov-accion${(NOV_VISTA === "editar" || editando) ? " activo" : ""}" type="button" onclick="novAbrirEditar()">` +
+      `<span class="nov-accion-ico">📝</span><b>Editar novedad</b></button>` +
+    `<button class="nov-accion${NOV_VISTA === "listado" ? " activo" : ""}" type="button" onclick="novVerListado()">` +
+      `<span class="nov-accion-ico">📋</span><b>Listado de novedades</b></button>` +
+    `</div>`;
+
+  if(NOV_VISTA === "listado"){
+    const items = (NOVEDADES || []).slice().sort(novedadOrden);
+    html += items.length
+      ? `<div class="nov-lista">` + items.map(n => novCard(n, {verFuturas: true})).join("") + `</div>`
+      : `<div class="lista"><div class="aviso-item">Todavía no hay novedades. Crea la primera ` +
+        `para que el equipo la vea.</div></div>`;
+  } else if(NOV_VISTA === "editar"){
+    const items = (NOVEDADES || []).slice().sort(novedadOrden);
+    html += items.length
+      ? `<div class="nov-lista">` + items.map(n => novCard(n, {verFuturas: true, editar: true})).join("") + `</div>`
+      : `<div class="lista"><div class="aviso-item">No hay novedades para editar.</div></div>`;
+  } else if(NOV_VISTA === "form" && NOV_FORM){
+    const f = NOV_FORM;
+    const img = f.imagen
+      ? `<img src="${escapaTexto(f.imagen)}" alt="Imagen de la novedad">`
+      : `<span class="nov-sin-img">Sin imagen</span>`;
+    html += `<div class="nov-form">` +
+      `<label>Título<input id="nov-titulo" type="text" maxlength="120" ` +
+        `value="${escapaTexto(f.titulo || "")}" placeholder="Ej.: Cesta de Navidad" ` +
+        `oninput="novCampo('titulo', this.value)"></label>` +
+      `<label>Texto descriptivo<textarea id="nov-texto" maxlength="5000" ` +
+        `placeholder="Cuenta la novedad con el detalle que quieras..." ` +
+        `oninput="novCampo('texto', this.value)">${escapaTexto(f.texto || "")}</textarea></label>` +
+      `<label>Fecha de inicio<input id="nov-fecha" type="date" value="${escapaTexto(f.fechaInicio || DIA)}" ` +
+        `onchange="novCampo('fechaInicio', this.value)"></label>` +
+      `<div class="nov-img-campo"><span class="nov-etiqueta">Imagen</span>` +
+        `<div class="nov-img-preview" id="nov-img-preview">${img}</div>` +
+        `<div class="nov-file-botones"><label class="nov-file-btn">${f.imagen ? "Cambiar imagen" : "Subir imagen"}` +
+          `<input type="file" accept="image/*" onchange="novLeerImagen(this)"></label>` +
+          (f.imagen ? `<button class="nov-btn-quitar" type="button" onclick="novQuitarImagen()">Quitar imagen</button>` : "") +
+        `</div></div>` +
+      `<div class="nov-form-botones">` +
+        `<button class="btn-add-2" type="button" onclick="novGuardar()">${f.id ? "Guardar cambios" : "Publicar novedad"}</button>` +
+        `<button class="btn-add-2" type="button" onclick="novCancelar()">Cancelar</button>` +
+        (f.id ? `<button class="nov-btn-quitar-novedad" type="button" onclick="novPedirQuitar()">Quitar novedad</button>` : "") +
+      `</div>` +
+      `<span class="nov-aviso" id="nov-aviso"></span>` +
+      `</div>`;
+  }
+  const modal = NOV_BORRAR
+    ? `<div class="conf-fondo" onclick="novCancelarQuitar()">` +
+        `<div class="conf-caja" onclick="event.stopPropagation()">` +
+          `<b class="conf-tit">¿Quitar esta novedad?</b>` +
+          `<p class="conf-texto">Vas a quitar <b>${escapaTexto((NOV_FORM && NOV_FORM.titulo) || "esta novedad")}</b>.</p>` +
+          `<p class="conf-aviso">No se puede deshacer.</p>` +
+          `<div class="conf-botones">` +
+            `<button class="conf-si" type="button" onclick="novConfirmarQuitar()">Sí, quitarla</button>` +
+            `<button class="conf-no" type="button" onclick="novCancelarQuitar()">No, dejarla</button>` +
+          `</div>` +
+        `</div>` +
+      `</div>`
+    : "";
+  c.innerHTML = html + modal;
+}
+
+function novAbrirCrear(){
+  NOV_VISTA = "form";
+  NOV_FORM = {id: "", titulo: "", texto: "", fechaInicio: DIA, imagen: ""};
+  pinta();
+}
+function novAbrirEditar(){ NOV_VISTA = "editar"; NOV_FORM = null; pinta(); }
+function novVerListado(){ NOV_VISTA = "listado"; NOV_FORM = null; pinta(); }
+function novEditar(id){
+  const n = (NOVEDADES || []).find(x => String(x.id) === String(id));
+  if(!n) return;
+  NOV_FORM = {id: n.id, titulo: n.titulo || "", texto: n.texto || "",
+              fechaInicio: n.fechaInicio || DIA, imagen: n.imagen || ""};
+  NOV_VISTA = "form";
+  pinta();
+}
+function novCampo(campo, valor){ if(NOV_FORM) NOV_FORM[campo] = valor; }
+function novCancelar(){ NOV_VISTA = "listado"; NOV_FORM = null; NOV_BORRAR = ""; pinta(); }
+function novPedirQuitar(){
+  if(!NOV_FORM || !NOV_FORM.id) return;
+  NOV_BORRAR = NOV_FORM.id;
+  pinta();
+}
+function novCancelarQuitar(){ NOV_BORRAR = ""; pinta(); }
+async function novConfirmarQuitar(){
+  const id = NOV_BORRAR || (NOV_FORM && NOV_FORM.id);
+  if(!id) return;
+  NOV_BORRAR = "";
+  try{
+    const r = await fetch("/api/novedades/borrar", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({quien: quien.id, id: id})
+    });
+    const d = await r.json();
+    if(!r.ok || !d.ok) throw new Error((d && d.error) || "No se pudo quitar");
+    await cargarNovedades();
+    NOV_VISTA = "listado"; NOV_FORM = null;
+    pinta();
+    ponerSync("ok", "Novedad quitada");
+  }catch(e){
+    pinta();
+    novAviso("No se pudo quitar: " + e.message, true);
+  }
+}
+function novAviso(msg, malo){
+  const a = document.getElementById("nov-aviso");
+  if(a){ a.textContent = msg || ""; a.classList.toggle("malo", !!malo); }
+}
+function novLeerImagen(input){
+  const file = input && input.files && input.files[0];
+  if(!file || !NOV_FORM) return;
+  if(!/^image\//.test(file.type)){ novAviso("El archivo no es una imagen.", true); input.value = ""; return; }
+  if(file.size > 12 * 1024 * 1024){ novAviso("La imagen es demasiado grande (máximo 12 MB).", true); input.value = ""; return; }
+  const lector = new FileReader();
+  lector.onload = function(){
+    const img = new Image();
+    img.onload = function(){
+      const max = 1200;
+      let w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+      if(w > max || h > max){ const k = Math.min(max / w, max / h); w = Math.round(w * k); h = Math.round(h * k); }
+      try{
+        const cv = document.createElement("canvas");
+        cv.width = w; cv.height = h;
+        const ctx = cv.getContext("2d");
+        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        NOV_FORM.imagen = cv.toDataURL("image/jpeg", 0.84);
+      }catch(e){ NOV_FORM.imagen = String(lector.result || ""); }
+      pinta();
+    };
+    img.onerror = function(){ novAviso("No se pudo leer la imagen.", true); };
+    img.src = String(lector.result || "");
+  };
+  lector.onerror = function(){ novAviso("No se pudo leer la imagen.", true); };
+  lector.readAsDataURL(file);
+}
+function novQuitarImagen(){
+  if(NOV_FORM){ NOV_FORM.imagen = ""; pinta(); }
+}
+async function novGuardar(){
+  if(!NOV_FORM) return;
+  const titulo = String(NOV_FORM.titulo || "").trim();
+  const texto = String(NOV_FORM.texto || "").trim();
+  const fechaInicio = String(NOV_FORM.fechaInicio || "").trim();
+  if(!titulo){ novAviso("Pon un título a la novedad.", true); return; }
+  if(!texto){ novAviso("Escribe el texto descriptivo.", true); return; }
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(fechaInicio)){ novAviso("Elige una fecha de inicio válida.", true); return; }
+  novAviso("Guardando...", false);
+  try{
+    const r = await fetch("/api/novedades", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({quien: quien.id, id: NOV_FORM.id || "", titulo, texto,
+                            fechaInicio, imagen: NOV_FORM.imagen || ""})
+    });
+    const d = await r.json();
+    if(!r.ok || !d.ok) throw new Error((d && d.error) || "No se pudo guardar");
+    await cargarNovedades();
+    NOV_VISTA = "listado";
+    NOV_FORM = null;
+    pinta();
+    ponerSync("ok", "Novedad guardada");
+  }catch(e){
+    novAviso("No se pudo guardar: " + e.message, true);
+  }
+}
+
 /* ------------------------------------------------------------------ arrancar */
 async function entrar(){
   document.getElementById("login").hidden = true;
@@ -8501,6 +9545,9 @@ async function entrar(){
   tab = "";
   prestado = "";
   await cargar();
+  await cargarConfigProveedores();
+  await cargarTurnosPublicados();
+  await cargarNovedades();
   fechaSel = DIA || new Date().toLocaleDateString("en-CA");   // se empieza en hoy
   pintaTabs();
   pinta();
@@ -8519,6 +9566,18 @@ window.addEventListener("error", e => ensenarFallo((e.message||"error") +
   (e.filename ? "  (linea " + e.lineno + ")" : "")));
 window.addEventListener("unhandledrejection", e =>
   ensenarFallo("promesa: " + (e.reason && e.reason.message || e.reason)));
+
+/* La tabla de la Jefa (iframe) avisa al publicar. El calendario recarga las
+   ediciones publicadas y se repinta; así no hace falta recargar la app. */
+window.addEventListener("message", (ev) => {
+  if (ev.data && ev.data.tipo === "turno-semana") {
+    const barra = document.getElementById("turno-papeles");
+    if (barra) barra.hidden = !String(ev.data.inicio || "").startsWith("2026");
+    return;
+  }
+  if (!ev.data || ev.data.tipo !== "turnos-publicados") return;
+  cargarTurnosPublicados().then(() => { if (typeof pinta === "function") pinta(); });
+});
 
 /* el escuchador de las tareas: se pone UNA vez y no se vuelve a tocar */
 document.getElementById("cuerpo").addEventListener("click", atenderClic);
@@ -8598,7 +9657,7 @@ document.addEventListener("keydown", function(ev){
 }, true);
 
 /* arranque */
-const VERSION = "v-2026-12-20-103";   /* D-419: botones de nóminas en la pestaña Turno de la Jefa */
+const VERSION = "v-2026-12-27-178";   /* HOY justo encima del bloque de fecha */
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();
@@ -8648,19 +9707,28 @@ try{
 
 _LOGO_VERDE = "data:image/png;base64," + __import__("base64").b64encode(
     open("docs/marca/logo-o-verde.png", "rb").read()).decode()
+_NOVEDAD_ICONO = "data:image/png;base64," + __import__("base64").b64encode(
+    open("docs/marca/novedades.png", "rb").read()).decode()
+# Cuadrante base de 2026 (rotación + verano real). La app lo usa para el calendario
+# y para aplicar encima las ediciones publicadas por la Jefa.
+_CUAD = json.loads(open("docs/turnos/datos-cuadrante-2026-2027.json", encoding="utf-8").read())
+DATOS["turnos"]["cuadrante"] = _CUAD
+
 html = (HTML.replace("__LOGO_VERDE__", _LOGO_VERDE)
             .replace("__LOGO__", LOGO)
+            .replace("__NOVEDAD_ICONO__", _NOVEDAD_ICONO)
             .replace("__DATOS__", json.dumps(DATOS, ensure_ascii=False)))
 # D-418: la tabla de turnos de la Jefa (Propuesta A, autónoma) va incrustada en el HTML
 with open("docs/turnos/propuesta-dias-A.html", "rb") as _ft:
     _turnos_b64 = base64.b64encode(_ft.read()).decode("ascii")
 html = html.replace("__TURNOS_A_B64__", _turnos_b64)
-# D-419: el Excel y los 5 PDF de nóminas para la asesoría van incrustados en la app
+# D-419: el Excel y los 12 PDF de nóminas para la asesoría van incrustados en la app
 # (botones «Crear Excel» y «PDF del mes» de la pestaña «Turno» de la Jefa). Se leen de
 # docs/turnos/; si faltan, para con un aviso claro. Orden para actualizarlos:
 #   generar-resumen-mensual.py -> generar-pdfs-nominas.py -> generar-nube.py -> subir-pi.ps1
 _NOMINAS_B64 = {"__NOMINAS_XLSX_B64__": "docs/turnos/resumen-mensual-horas.xlsx"}
-for _slug in ("junio", "julio", "agosto", "septiembre", "octubre"):
+for _slug in ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
+              "septiembre", "octubre", "noviembre", "diciembre"):
     _NOMINAS_B64["__NOMINA_%s_B64__" % _slug.upper()] = (
         "docs/turnos/pdf-nominas/resumen-nominas-%s-2026.pdf" % _slug)
 for _marca, _ruta in _NOMINAS_B64.items():
