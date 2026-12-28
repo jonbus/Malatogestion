@@ -225,6 +225,13 @@ Ejemplo validado por la dueña (semana real 21–27 dic 2026 de la Pi):
 | Txoripan | 25 | 31,25 € | 37,50 € |
 | **Total Coste** | | **377,76 €** | **412,77 €** |
 
+Capturas (28/12/2026): `docs/capturas/zuaza-resumen-coste.png` (diciembre
+de 2026 con los costes del mes, 2026), `zuaza-resumen-coste-semana-2026.png`
+(semana 21–27 dic, 377,76 €), `zuaza-resumen-coste-2027.png` (la misma semana
+con la última tarifa, 412,77 €) y `zuaza-resumen-coste-2027-botones.png` (con
+el botón ya en verde: «◀ Ver con costes del mes»). En Retirados, la captura
+del alta con los campos nuevos es `docs/capturas/retirados-alta-nueva.png`.
+
 ## Asador (la app de la Pi)
 
 - **Tabla y campo:** tabla `products` de `/home/malato/app-pedidos/data/app.db`.
