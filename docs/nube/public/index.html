@@ -4720,15 +4720,19 @@ async function guardarPlantilla(){
    y después la entrada —lo que llega—. Las dos en la misma pantalla. */
 let zuaza = {};
 
+/* TARIFA 2027 de Zuaza: el precio es el COSTE (base + IVA + recargo de
+   equivalencia), porque con recargo el IVA es parte del coste y no se separa.
+   IVA 4 % (RE 0,5 %) en todos menos el Txoripan, que lleva IVA 10 % (RE 1,4 %).
+   (Los tipos del recargo son los de la AEAT: 4 %→0,5 % · 10 %→1,4 % · 21 %→5,2 %.) */
 const PANES_ZUAZA = [
-  ["casero", "Casero", "2,80"],
-  ["pasas_nueces", "Pasas/Nueces", "3,41"],
-  ["integral", "Integral", "2,40"],
-  ["txoripan", "Txoripan", "1,25"],
-  ["molde", "Molde", "2,80"],
-  ["barra_casera", "Barra Casera", "1,56"],
-  ["cereales", "Cereales", "2,80"],
-  ["maiz", "Maíz", "2,80"]
+  ["casero", "Casero", "3,06"],
+  ["pasas_nueces", "Pasas/Nueces", "3,62"],
+  ["integral", "Integral", "2,68"],
+  ["txoripan", "Txoripan", "1,50"],
+  ["molde", "Molde", "3,06"],
+  ["barra_casera", "Barra Casera", "1,63"],
+  ["cereales", "Cereales", "3,09"],
+  ["maiz", "Maíz", "3,09"]
 ];
 
 /* COTEJAR LA FACTURA DE ZUAZA (D-395)
