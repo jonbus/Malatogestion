@@ -1480,7 +1480,6 @@ let retFotoQuitar = false;      // en edición: quitar la foto que ya tenía
 let retVerFoto = "";            // id cuya foto se está mirando en el listado
 let retAArchivar = "";          // id pendiente de confirmar el archivado
 let retAviso = "";              // aviso claro del formulario (errores del servidor incluidos)
-let retDia = "";                // filtro de día: "" = hoy · "ayer" · "AAAA-MM-DD"
 let retFiltroMotivo = "";       // "" = todos
 let retFiltroDestino = "";      // "" = todos
 let retGuardando = false;
@@ -10446,7 +10445,7 @@ function retEmpezarAlta(){
   retVerFoto = ""; retAArchivar = ""; retAQuitar = "";
   retRecAbierto = ""; retRecAviso = ""; retRecGuardando = false;
   retRecFecha = ""; retRecHechoPor = ""; retRecMotivo = ""; retRecRespuesta = ""; retRecPrevista = "";
-  retDia = ""; retFiltroMotivo = ""; retFiltroDestino = "";
+  retFiltroMotivo = ""; retFiltroDestino = "";
 }
 function retCampo(campo, valor){
   if(campo === "producto") retProducto = valor;
@@ -10628,51 +10627,33 @@ async function retConfirmarArchivar(){
 }
 
 /* ------------------------------------------------ listado: filtros y filas */
-function retDiaElegido(){
-  if(retDia === "ayer") return sumarDias(DIA, -1);
-  if(/^\d{4}-\d{2}-\d{2}$/.test(retDia || "")) return retDia;
-  return DIA;
+/* Los retirados se ordenan por el momento en que se apuntaron (fecha de
+   entrada): el más nuevo arriba. `creadoEl` es el momento exacto; si un
+   registro antiguo no lo tuviera, se usa la fecha y la hora. */
+function retOrdenEntrada(r){
+  const c = String((r && r.creadoEl) || "");
+  if(c) return c;
+  return String((r && r.fecha) || "") + "T" + String((r && r.hora) || "00:00") + ":00";
 }
-function retTituloDia(){
-  const d = retDiaElegido();
-  if(d === DIA) return "Retirados de hoy";
-  if(d === sumarDias(DIA, -1)) return "Retirados de ayer";
-  return "Retirados del " + d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(0, 4);
-}
-/* los del filtro de día (hoy por defecto) que NO están archivados, lo más
-   nuevo arriba. Las de tienda ven el día de hoy; la Jefa y coordinación, el
-   día, motivo y destino que elijan en los filtros. */
+/* Listado activo: todos los retirados activos (de cualquier día), sin
+   reclamar, ordenados por fecha de entrada (más nuevo arriba). */
 function retiradosVisibles(){
   const gestion = retiradosGestion();
-  const dia = retDiaElegido();
   return (retirados || []).filter(r => {
     if(!r || r.archivado === true) return false;
     if(r.reclamado === true) return false;   /* los reclamados van a su pestaña */
-    if(String(r.fecha || "") !== dia) return false;
     if(gestion){
       if(retFiltroMotivo && r.motivo !== retFiltroMotivo) return false;
       if(retFiltroDestino && r.destino !== retFiltroDestino) return false;
     }
     return true;
-  }).reverse();
+  }).sort((a, b) => retOrdenEntrada(b).localeCompare(retOrdenEntrada(a)));
 }
-/* Los reclamados salen de cualquier día (una reclamación puede tardar en
-   resolverse), lo más reciente arriba: por fecha de reclamación y, si
-   coinciden, por el momento en que se apuntó. */
+/* Reclamados: todos los reclamados (de cualquier día), también por fecha de
+   entrada, más nuevo arriba. */
 function retiradosReclamados(){
   return (retirados || []).filter(r => r && r.reclamado === true && r.archivado !== true)
-    .slice().sort((a, b) => {
-      const fa = String(a.recFecha || ""), fb = String(b.recFecha || "");
-      if(fa !== fb) return fb.localeCompare(fa);
-      return String(b.recEl || "").localeCompare(String(a.recEl || ""));
-    });
-}
-function retFiltroDia(v){
-  const s = String(v || "");
-  if(s === "ayer" || /^\d{4}-\d{2}-\d{2}$/.test(s)) retDia = (s === DIA) ? "" : s;
-  else retDia = "";
-  retVerFoto = ""; retAArchivar = "";
-  pinta();
+    .sort((a, b) => retOrdenEntrada(b).localeCompare(retOrdenEntrada(a)));
 }
 function retFiltroCampo(cual, v){
   if(cual === "motivo") retFiltroMotivo = RET_MOTIVOS.some(m => m[0] === v) ? v : "";
@@ -10685,21 +10666,11 @@ function retVerLaFoto(id){
   pinta();
 }
 function retFiltrosHtml(){
-  const dia = retDiaElegido();
-  const ayer = sumarDias(DIA, -1);
   const motivos = `<option value="">Todos los motivos</option>` +
     RET_MOTIVOS.map(m => `<option value="${m[0]}"${retFiltroMotivo === m[0] ? " selected" : ""}>${m[1]}</option>`).join("");
   const destinos = `<option value="">Dónde sea</option>` +
     RET_DESTINOS.map(d => `<option value="${d[0]}"${retFiltroDestino === d[0] ? " selected" : ""}>${d[1]}</option>`).join("");
   return `<div class="ret-filtros" id="ret-filtros">` +
-    `<div class="ret-filtro-fila">` +
-      `<button class="btn-add-2${dia === DIA ? " activo" : ""}" id="ret-dia-hoy" type="button" ` +
-        `onclick="retFiltroDia('')">Hoy</button>` +
-      `<button class="btn-add-2${dia === ayer ? " activo" : ""}" id="ret-dia-ayer" type="button" ` +
-        `onclick="retFiltroDia('ayer')">Ayer</button>` +
-      `<input type="date" id="ret-filtro-dia" value="${escapaTexto(dia)}" aria-label="Elegir día" ` +
-        `onchange="retFiltroDia(this.value)">` +
-    `</div>` +
     `<div class="ret-filtro-fila">` +
       `<select id="ret-filtro-motivo" aria-label="Filtrar por motivo" onchange="retFiltroCampo('motivo', this.value)">${motivos}</select>` +
       `<select id="ret-filtro-destino" aria-label="Filtrar por dónde se deja" onchange="retFiltroCampo('destino', this.value)">${destinos}</select>` +
@@ -11158,7 +11129,7 @@ async function retGuardar(){
     retPestana = volver;
     retVerFoto = ""; retAArchivar = ""; retAQuitar = "";
     retRecAbierto = ""; retRecAviso = "";
-    retDia = ""; retFiltroMotivo = ""; retFiltroDestino = "";
+    retFiltroMotivo = ""; retFiltroDestino = "";
     ponerSync("ok", editando ? "Cambios guardados" : "Retirado apuntado");
   }catch(e){
     retGuardando = false;
@@ -11213,29 +11184,24 @@ function pintaRetirados(){
         `${reclamados.length === 1 ? "reclamado" : "reclamados"} · <b>${retCantTxt(ru)}</b> ` +
         `${ru === 1 ? "unidad" : "unidades"} · <b>${euros(rc)}</b></div>`;
     }
-    html += `<p class="ret-nota">Aquí salen los retirados que ya se han reclamado, aunque sean de días anteriores. ` +
+    html += `<p class="ret-nota">Aquí salen todos los retirados que ya se han reclamado, de cualquier día, ` +
+      `ordenados por fecha de entrada (el más nuevo arriba). ` +
       `La casilla <b>Reclamado</b> del Listado activo abre la ficha; se puede cambiar mientras el retirado siga aquí. ` +
       `La Jefa y las coordinadoras pueden cambiar la ficha, quitar la reclamación o archivar el retirado.</p>`;
   } else {
-    /* Listado activo: los del día elegido, no archivados y sin reclamar */
+    /* Listado activo: todos los no archivados y sin reclamar, de cualquier día */
     if(retAviso) html += `<div id="ret-aviso" class="ret-aviso">${escapaTexto(retAviso)}</div>`;
     if(gestion) html += retFiltrosHtml();
     const unidades = activos.reduce((s, r) => s + (Number(r.cantidad) || 0), 0);
     const costeVisible = Math.round(activos.reduce((s, r) => s + (retCosteTotal(r) || 0), 0) * 100) / 100;
-    const diaElegido = retDiaElegido();
-    const recDia = (retirados || []).filter(r => r && r.reclamado === true &&
-      r.archivado !== true && String(r.fecha || "") === diaElegido).length;
-    html += `<h2 class="bloque">${retTituloDia()}<small>${cuantos} ` +
+    html += `<h2 class="bloque">Retirados activos<small>${cuantos} ` +
       `${cuantos === 1 ? "apunte" : "apuntes"}</small></h2>`;
     html += cuantos
-      ? `<div class="ret-lista">` + activos.map(r => retFila(r, false)).join("") + `</div>`
+      ? `<div class="ret-lista">` + activos.map(r => retFila(r, true)).join("") + `</div>`
       : `<div class="lista"><div class="aviso-item">` +
-        (recDia
-          ? `Todos los retirados de ${diaElegido === DIA ? "hoy" : "ese día"} ya están reclamados: ` +
-            `míralos en la pestaña <b>Reclamados</b>.`
-          : (diaElegido === DIA
-            ? "Todavía no hay retirados activos apuntados hoy."
-            : "No hay retirados activos apuntados ese día.")) + `</div></div>`;
+        (reclamados.length
+          ? `No hay retirados activos; los que ya están reclamados están en la pestaña <b>Reclamados</b>.`
+          : "Todavía no hay retirados activos.") + `</div></div>`;
     if(gestion){
       html += `<div class="ret-totales" id="ret-totales">Total: <b>${cuantos}</b> ` +
         `${cuantos === 1 ? "apunte" : "apuntes"} · <b>${retCantTxt(unidades)}</b> ` +
@@ -11246,14 +11212,15 @@ function pintaRetirados(){
         ? `La casilla <b>Reclamado</b> abre la ficha y pasa el retirado a la pestaña Reclamados. ` +
           `Los botones <b>Editar</b> y <b>Archivar</b> son de la Jefa y las coordinadoras; al archivar, el retirado sale de este listado y se borra su foto. `
         : `La reclamación la hacen la Jefa y las coordinadoras; en Tienda solo se apunta el retirado. `) +
-      `Todo el mundo puede apuntar. Aquí solo salen los retirados activos que no se han reclamado todavía ` +
-      `(los reclamados están en su pestaña; los archivados ya no salen).</p>`;
+      `Todo el mundo puede apuntar. Aquí salen todos los retirados activos que no se han reclamado todavía, ` +
+      `de cualquier día, ordenados por fecha de entrada (el más nuevo arriba); los reclamados están en su pestaña ` +
+      `y los archivados ya no salen.</p>`;
   }
   if(retAQuitar) html += retQuitarReclamoHtml();
   if(retAArchivar) html += retConfirmarArchivarHtml();
   c.innerHTML = html;
   const s = document.getElementById("sub");
-  if(s) s.textContent = "Retirados/Caducados · " + bonito(fechaSel);
+  if(s) s.textContent = "Retirados/Caducados";
 }
 
 /* ------------------------------------------------------------------ arrancar */
@@ -11388,7 +11355,7 @@ document.addEventListener("keydown", function(ev){
 }, true);
 
 /* arranque */
-const VERSION = "v-2026-12-29-182";   /* perfil Asador en Actividades (Jefa) */
+const VERSION = "v-2026-12-29-183";   /* perfil Asador en Actividades (Jefa) */
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();
