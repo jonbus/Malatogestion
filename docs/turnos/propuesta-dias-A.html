@@ -1054,6 +1054,34 @@
     return cambio;
   }
   function anioDeSemana(w){ return String(SEMANAS[w].inicio).slice(0, 4); }
+  /* Numeración real de las semanas: cada año reinicia la cuenta (la semana 1
+     de 2027 es la del 28/12/2026 y ya sale como Semana 53 de 2026). En los
+     rangos se indica el año para que no haya confusión al cambiar de año. */
+  function etiquetaSemana(w){
+    const s = SEMANAS[w];
+    return s ? 'Semana ' + s.numero : '';
+  }
+  /* Año al que pertenece la semana para mostrarla: la Semana 1 empieza en
+     diciembre del año anterior (29/12/2025 es la Semana 1 de 2026). */
+  function anioSemana(w){
+    const s = SEMANAS[w];
+    if (!s) return '';
+    const iso = String(s.inicio || '');
+    const y = Number(iso.slice(0, 4));
+    return String(s.numero === 1 && iso.slice(5, 7) === '12' ? y + 1 : y);
+  }
+  function etiquetaSemanaAnio(w){
+    const s = SEMANAS[w];
+    return s ? 'Semana ' + s.numero + ' de ' + anioSemana(w) : '';
+  }
+  function etiquetaRango(d, h){
+    const a = SEMANAS[d], b = SEMANAS[h];
+    if (!a || !b) return '';
+    const ya = anioSemana(d), yb = anioSemana(h);
+    if (d === h) return 'Semana ' + a.numero + ' de ' + ya;
+    if (ya === yb) return 'Semana ' + a.numero + ' a Semana ' + b.numero + ' de ' + ya;
+    return 'Semana ' + a.numero + ' de ' + ya + ' a Semana ' + b.numero + ' de ' + yb;
+  }
   function contratoDe(p, anio){
     if (!CONTRATO_PERSONAS.includes(p)) return null;
     const v = contratos[String(anio)] ? contratos[String(anio)][p] : null;
@@ -1889,7 +1917,7 @@
       esc('Ir a la Semana ' + SEMANAS[w].numero + ', ' + fmt2(comps[w].total) + ' horas') + '"><b>Semana ' + SEMANAS[w].numero + '</b> ' + fmt2(comps[w].total) + ' h</button>').join('');
     cont.innerHTML = '<section class="panel multi-barra" aria-label="Semanas seleccionadas">' +
       '<div class="mb-cab"><div class="mb-tit"><span class="mb-et">Varias semanas seguidas</span>' +
-      '<strong>Semana ' + (d + 1) + ' a Semana ' + (h + 1) + ' · ' + n + ' semanas</strong>' +
+      '<strong>' + etiquetaRango(d, h) + ' · ' + n + ' semanas</strong>' +
       '<span class="mb-sub">· ' + fmt2(total) + ' h en total' + (cambios ? ' · ' + cambios + (cambios === 1 ? ' cambio' : ' cambios') : '') + '</span></div>' +
       '<button type="button" class="btn-chip" id="btn-una-semana" title="Volver al modo de una sola semana">Volver a una semana</button></div>' +
       '<div class="mb-chips" aria-label="Ir a una semana">' + chips + '</div>' +
@@ -1967,7 +1995,7 @@
       const total = r2(weeks.reduce((a, w) => a + comps[w].total, 0));
       $('#total-et').textContent = 'Total de las ' + n + ' semanas';
       $('#total-semana').textContent = fmt2(total) + ' h';
-      $('#total-semana-sub').textContent = 'Semana ' + (d + 1) + ' a Semana ' + (h + 1) + ' · ' + n + ' semanas';
+      $('#total-semana-sub').textContent = etiquetaRango(d, h) + ' · ' + n + ' semanas';
       $('.total-semana').title = 'Suma de las horas de las ' + n + ' semanas mostradas';
       $('#prev').disabled = true;
       $('#next').disabled = true;
@@ -1977,7 +2005,7 @@
     const sel = $('#sel-semana');
     let opciones = '';
     if (!single){
-      opciones += '<option value="rango">Semana ' + (estado.rango.desde + 1) + ' a Semana ' + (estado.rango.hasta + 1) + ' · ' + weeks.length + ' semanas</option>';
+      opciones += '<option value="rango">' + etiquetaRango(estado.rango.desde, estado.rango.hasta) + ' · ' + weeks.length + ' semanas</option>';
     }
     opciones += SEMANAS.map((s, i) => '<option value="' + i + '">Semana ' + s.numero + ' · ' + esc(s.id.replace('-', ' – ')) + '</option>').join('');
     sel.innerHTML = opciones;
@@ -1996,7 +2024,7 @@
     let html = weeks.map(w => htmlPanelSemana(w, comps[w])).join('');
     if (!single){
       const d = estado.rango.desde, h = estado.rango.hasta, n = weeks.length;
-      html += '<div class="fin-varias">Has visto las <b>' + n + ' semanas</b> (Semana ' + (d + 1) + ' a Semana ' + (h + 1) + '). ' +
+      html += '<div class="fin-varias">Has visto las <b>' + n + ' semanas</b> (' + etiquetaRango(d, h) + '). ' +
         '<button type="button" data-volver-arriba>Volver arriba</button></div>';
     }
     $('#semanas').innerHTML = html;
@@ -2344,7 +2372,7 @@
     };
     const fecha = fechasDeSemana(semana.inicio)[di];
     $('#ed-titulo').textContent = persona + ' · ' + DIAS_MAY[di];
-    $('#ed-dia').textContent = capitalizar(DIAS_MAY[di].toLowerCase()) + ' ' + fecha.dia + ' de ' + fecha.mesLargo + ' de 2026 · Semana ' + semana.numero;
+    $('#ed-dia').textContent = capitalizar(DIAS_MAY[di].toLowerCase()) + ' ' + fecha.dia + ' de ' + fecha.mesLargo + ' de ' + fecha.iso.slice(0, 4) + ' · Semana ' + semana.numero;
     $('#ed-quitar').hidden = !esEditada(id, persona, di);
     pintarFormulario();
     abrirVelo('editor');
@@ -2473,8 +2501,8 @@
     const { desde: d, hasta: h } = leerVarioSel();
     const n = h - d + 1;
     $('#varias-resumen').innerHTML = n === 1
-      ? 'Se verá <b>1 semana</b>: <b>Semana ' + (d + 1) + '</b> (como hasta ahora, en el modo de una sola semana).'
-      : 'Se verán <b>' + n + ' semanas</b>: <b>Semana ' + (d + 1) + ' a Semana ' + (h + 1) + '</b>, apiladas de arriba abajo (' + (d + 1) + ' arriba, ' + (h + 1) + ' abajo).';
+      ? 'Se verá <b>1 semana</b>: <b>' + etiquetaSemanaAnio(d) + '</b> (como hasta ahora, en el modo de una sola semana).'
+      : 'Se verán <b>' + n + ' semanas</b>: <b>' + etiquetaRango(d, h) + '</b>, apiladas de arriba abajo (' + etiquetaSemanaAnio(d) + ' arriba, ' + etiquetaSemanaAnio(h) + ' abajo).';
     $('#varias-ver').textContent = n === 1 ? 'Ver 1 semana' : 'Ver ' + n + ' semanas';
   }
   function cerrarVarias(){ cerrarVelo(); }
@@ -2493,8 +2521,8 @@
       if (t){ const y = t.getBoundingClientRect().top + window.scrollY - 8; window.scrollTo(0, Math.max(0, y)); }
     }, 30);
     const n = h - d + 1;
-    if (estado.rango) toast('Mostrando Semana ' + (d + 1) + ' a Semana ' + (h + 1) + ' · ' + n + ' semanas');
-    else toast(habiaVarias ? 'Viendo solo la Semana ' + (d + 1) : 'Viendo la Semana ' + (d + 1));
+    if (estado.rango) toast('Mostrando ' + etiquetaRango(d, h) + ' · ' + n + ' semanas');
+    else toast(habiaVarias ? 'Viendo solo la ' + etiquetaSemana(d) : 'Viendo la ' + etiquetaSemana(d));
   }
   function volverAUnaSemana(){
     if (!estado.rango) return;
@@ -2509,7 +2537,7 @@
       const t = $('#semanas');
       if (t){ const y = t.getBoundingClientRect().top + window.scrollY - 8; window.scrollTo(0, Math.max(0, y)); }
     }, 30);
-    toast('Viendo solo la Semana ' + (d + 1));
+    toast('Viendo solo la ' + etiquetaSemana(d));
   }
 
   /* ======================================================================

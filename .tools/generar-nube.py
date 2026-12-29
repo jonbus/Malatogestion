@@ -1231,6 +1231,17 @@ HTML = """<!DOCTYPE html>
   .item.hecha .txt b{text-decoration:line-through; color:var(--gris)}
   .txt b{font-weight:500}
   .n{display:block; font-size:11.5px; color:var(--gris); margin-top:2px}
+  .trab-contrato{margin:0 14px 10px; padding:8px 10px; border-radius:10px;
+                 background:#F7FCF9; border:1px solid #E3F1E7; font-size:11.5px;
+                 line-height:1.5; color:var(--tinta)}
+  .trab-contrato .tc-fila{display:flex; gap:4px 10px; flex-wrap:wrap; align-items:center}
+  .trab-contrato .tc-ano{font-weight:800; color:#14532D; min-width:32px}
+  .trab-contrato b{color:#14532D}
+  .trab-contrato .tc-chip{font-weight:800; border-radius:999px; padding:1px 7px; font-size:10.5px}
+  .trab-contrato .tc-ok{background:#E7F7ED; color:#146B30}
+  .trab-contrato .tc-falta{background:#FFF4DC; color:#8A4B00}
+  .trab-contrato .tc-sobra{background:#E8F2FA; color:#14506F}
+  .trab-contrato .tc-pend{color:var(--gris); font-style:italic}
   .quien-marco{display:block; font-size:10.5px; color:var(--azul); margin-top:3px}
   .estado-linea{display:flex; align-items:center; gap:5px; margin-top:5px; flex-wrap:wrap}
   .estado-sel{font-size:10.5px; font-weight:800; border-radius:999px; padding:2px 5px;
@@ -1965,8 +1976,12 @@ let resumenVentasDatos = null;    /* productos entregados de Cocina */
 let resumenVentasCargando = false;
 let resumenVentasError = "";
 let resumenVentasBorrador = {};   /* clave de la tarea -> {nombre: {estado, contado}} */
-let trabEditando = "";            /* trabajador Asador que se está editando */
+let trabEditando = "";            /* id de la trabajadora que se está editando */
+let trabNuevoPuesto = "";         /* puesto del alta abierta ("" = cerrada) */
+let trabFormIni = "";             /* nombre que se está escribiendo en la ficha */
 let trabAviso = "";
+let RESUMEN_TURNO = null;         /* contratos y estimado anual leídos de Turno */
+let DATOS_TURNO_BASE = null;      /* cuadrante base de Turno para calcular el estimado */
 const NOMBRES_K = {};           /* el nombre de cada tarea, por su clave (D-401) */
 let registroActividades = [];   /* quién hizo qué y cuándo (D-401) */
 let registroVer = false;         /* la pantalla del historial (D-401) */
@@ -1995,8 +2010,8 @@ const PICK = {};  // qué menú está abierto
 const ENC = {};   // tareas extra en pantalla
 
 /* ------------------------------------------------------------------ entrar */
-const PUESTOS = [["tienda","Tienda",3],["coordinacion","Coordinación",2]];
-let selPuesto = null, selNumero = null, selAsadorId = null;
+const PUESTOS = [["tienda","Tienda"],["coordinacion","Coordinación"]];
+let selPuesto = null, selNumero = null, selAsadorId = null, selTrabajadorId = null;
 let errorPin = "";
 /* Los festivos que activan el Asador son los que da de alta la Jefa en la
    app del Asador (Cocina). Se piden al servidor al arrancar. */
@@ -2053,13 +2068,14 @@ function avisoDiaAsadorNoActivo(){
     `<button class="btn-add-2" type="button" onclick="abrirSeccion('calendario')">📅 Elegir en Agenda</button>` +
     `</div></div></div>`;
 }
-function asadoresLista(){
+function trabajadoresDe(puesto){
   return Object.keys(INICIALES || {})
-    .filter(id => (INICIALES[id] || {}).puesto === "asador")
-    .map(id => ({ id: id, ini: (INICIALES[id] || {}).ini || "",
+    .filter(id => (INICIALES[id] || {}).puesto === puesto)
+    .map(id => ({ id: id, ini: (INICIALES[id] || {}).ini || "", puesto: puesto,
       numero: Number((INICIALES[id] || {}).numero) || 0 }))
-    .sort((a, b) => a.numero - b.numero);
+    .sort((a, b) => (a.numero - b.numero) || String(a.id).localeCompare(String(b.id)));
 }
+function asadoresLista(){ return trabajadoresDe("asador"); }
 function avisarLogin(texto){
   document.querySelectorAll("#aviso-pin").forEach(a => { a.textContent = texto || ""; });
 }
@@ -2103,7 +2119,7 @@ function recordarGerencia(abrir){
 function pintarLogin(){
   const c1 = document.getElementById("op-puesto"); c1.innerHTML = "";
   const listaAsadores = asadoresLista();
-  const puestos = PUESTOS.slice();
+  const puestos = PUESTOS.map(([k, n]) => [k, n, trabajadoresDe(k).length]);
   /* El botón del Asador sale CUALQUIER día: puede querer adelantar trabajo
      del próximo día de Asador o completar lo que quedó pendiente del anterior. */
   if(listaAsadores.length){
@@ -2112,48 +2128,44 @@ function pintarLogin(){
   /* la Jefa NO está en la lista (entra por el logo): si el dispositivo se quedó
      con su sesión, «Salir» no puede reventar aquí (D-314) */
   const fila = puestos.find(p => p[0] === selPuesto) || null;
-  if(selPuesto && !fila){ selPuesto = ""; selNumero = null; selAsadorId = null; }
+  if(selPuesto && !fila){ selPuesto = ""; selTrabajadorId = null; selNumero = null; selAsadorId = null; }
   puestos.forEach(([k,n])=>{
     const b = document.createElement("button");
     b.className = "op"; b.type = "button"; b.textContent = n;
     b.setAttribute("aria-pressed", k === selPuesto);
-    b.addEventListener("click", ()=>{ selPuesto = k; selNumero = null; selAsadorId = null; pintarLogin(); });
+    b.addEventListener("click", ()=>{ selPuesto = k; selTrabajadorId = null; selNumero = null; selAsadorId = null; pintarLogin(); });
     c1.appendChild(b);
   });
   const c2 = document.getElementById("op-numero"); c2.innerHTML = "";
-  const cuantos = fila ? (fila[2] || 0) : 0;
-  if(!cuantos){
+  if(!selPuesto){
     c2.innerHTML = '<span class="aviso-mini" style="margin:0">Elige primero el puesto.</span>';
-  }
-  if(selPuesto === "asador"){
-    listaAsadores.forEach(p => {
+  } else {
+    const lista = selPuesto === "asador" ? listaAsadores : trabajadoresDe(selPuesto);
+    if(!lista.length){
+      c2.innerHTML = '<span class="aviso-mini" style="margin:0">No hay trabajadoras en este puesto.</span>';
+    }
+    /* si la persona elegida ya no está (alta/baja en otro sitio), se limpia */
+    if(selTrabajadorId && !lista.some(p => p.id === selTrabajadorId)){
+      selTrabajadorId = null; selNumero = null; selAsadorId = null;
+    }
+    lista.forEach(p => {
       const b = document.createElement("button");
       b.className = "op"; b.type = "button";
-      b.textContent = p.ini || ("Asador " + p.numero);
-      b.setAttribute("aria-pressed", p.id === selAsadorId);
-      b.addEventListener("click", ()=>{ selAsadorId = p.id; selNumero = p.numero; pintarLogin(); });
+      b.textContent = p.ini || (p.puesto === "tienda" ? ("Tienda " + p.numero)
+        : p.puesto === "coordinacion" ? ("Coordinación " + p.numero) : ("Asador " + p.numero));
+      b.setAttribute("aria-pressed", p.id === selTrabajadorId);
+      b.addEventListener("click", ()=>{ selTrabajadorId = p.id; selNumero = p.numero;
+        if(selPuesto === "asador") selAsadorId = p.id; pintarLogin(); });
       c2.appendChild(b);
     });
-  } else {
-    const prefijo = selPuesto === "tienda" ? "op" : "co";
-    for(let i = 1; i <= cuantos; i++){
-      const b = document.createElement("button");
-      b.className = "op"; b.type = "button";
-      b.textContent = (INICIALES[prefijo + i] || {}).ini || i;
-      b.setAttribute("aria-pressed", i === selNumero);
-      b.addEventListener("click", ()=>{ selNumero = i; pintarLogin(); });
-      c2.appendChild(b);
-    }
   }
   const c3 = document.getElementById("op-pin"); c3.hidden = true; c3.innerHTML = "";
-  const listo = selPuesto === "asador" ? !!selAsadorId : !!(selPuesto && selNumero);
+  const listo = !!selTrabajadorId;
   document.getElementById("btn-entrar").disabled = !listo;
 }
 document.getElementById("btn-entrar").addEventListener("click", async ()=>{
-  const id = selPuesto === "tienda" ? "op" + selNumero
-    : selPuesto === "coordinacion" ? "co" + selNumero
-    : selPuesto === "asador" ? selAsadorId
-    : "ge" + selNumero;
+  const id = selTrabajadorId || "";
+  if(!id){ avisarLogin("Elige primero quién eres."); return; }
   const clave = String((document.getElementById("clave-login") || {}).value || "").trim();
   avisarLogin("");
   try{
@@ -7380,27 +7392,28 @@ function notaDelDiaTexto(f){
    Crear nota · Ver notas (las que están sin hacer) · Histórico (las hechas).
    Personal: la ve solo su puesto (la Jefa, todas). General: la ve todo el mundo. */
 /* las personas, para las notas personales de uno en uno (D-319) */
-let GENTE_NOTAS = [
+const GENTE_NOTAS_BASE = [
   ["op1", "Tienda 1"], ["op2", "Tienda 2"], ["op3", "Tienda 3"],
   ["co1", "Coordinadora 1"], ["co2", "Coordinadora 2"],
   ["ge1", "Jefa"]
 ];
+let GENTE_NOTAS = GENTE_NOTAS_BASE.slice();
 function actualizarGenteNotas(){
-  /* quita l@s asadores/as que ya no estén dados de alta y añade los nuevos */
-  GENTE_NOTAS = GENTE_NOTAS.filter(x => {
-    const id = x[0];
-    if(/^(op|co|ge)/.test(id)) return true;
-    const p = (INICIALES || {})[id];
-    return !!(p && p.puesto === "asador");
-  });
-  const vistos = new Set(GENTE_NOTAS.map(x => x[0]));
-  Object.keys(INICIALES || {}).forEach(id=>{
+  /* La lista de personas sigue a las trabajadoras de alta: quita las que ya
+     no están y añade las nuevas (también fuera de las plazas de siempre). */
+  const ids = Object.keys(INICIALES || {});
+  if(!ids.length){ GENTE_NOTAS = GENTE_NOTAS_BASE.slice(); return; }
+  const orden = { tienda: 0, coordinacion: 1, gerencia: 2, asador: 3 };
+  GENTE_NOTAS = ids.map(id => {
     const p = INICIALES[id] || {};
-    if(p.puesto === "asador" && !vistos.has(id)){
-      GENTE_NOTAS.push([id, p.ini || id]);
-      vistos.add(id);
-    }
-  });
+    const et = p.puesto === "tienda" ? "Tienda " + p.numero
+      : p.puesto === "coordinacion" ? "Coordinadora " + p.numero
+      : p.puesto === "gerencia" ? "Jefa"
+      : (p.ini || ("Asador " + p.numero));
+    return { id: id, et: et, orden: orden[p.puesto] === undefined ? 9 : orden[p.puesto],
+      numero: Number(p.numero) || 0 };
+  }).sort((a, b) => (a.orden - b.orden) || (a.numero - b.numero) || a.id.localeCompare(b.id))
+    .map(x => [x.id, x.et]);
 }
 let notasTipo = "";
 let fechaNota = "";   /* la fecha de la nota nueva; vacía = hoy (D-409) */    /* "" = elegir · "personal" · "general" */
@@ -9202,7 +9215,7 @@ function volverAEnElAsador(){
 }
 
 
-/* ------------------------------------------------ Trabajadores (Jefa) */
+/* ------------------------------------------------ Trabajadoras (Jefa) */
 async function recargarTrabajadores(){
   try{
     const r = await fetch("api/trabajadores", { cache: "no-store" });
@@ -9214,21 +9227,37 @@ async function recargarTrabajadores(){
     }
   }catch(e){}
 }
-async function guardarTrabajadorAsador(editar){
+function nuevaTrabajadora(puesto){
+  trabEditando = ""; trabNuevoPuesto = puesto || "tienda";
+  trabFormIni = ""; trabAviso = ""; pinta();
+}
+function editarTrabajador(id){
+  const p = (INICIALES || {})[id];
+  if(!p) return;
+  trabEditando = id; trabNuevoPuesto = "";
+  trabFormIni = p.ini || ""; trabAviso = ""; pinta();
+}
+function cancelarTrabajador(){
+  trabEditando = ""; trabNuevoPuesto = ""; trabFormIni = ""; trabAviso = ""; pinta();
+}
+async function guardarTrabajador(editar){
   const ini = String(valorDe("trab-ini", "") || "").trim();
   const clave = String(valorDe("trab-clave", "") || "");
-  trabAviso = "";
+  const puesto = String(valorDe("trab-puesto", "") || "").trim();
+  trabAviso = ""; trabFormIni = ini;
   if(!ini){ trabAviso = "Escribe el nombre o las iniciales."; pinta(); return; }
   if(!editar && !clave){ trabAviso = "Pon una contraseña."; pinta(); return; }
   try{
-    const r = await fetch("/api/trabajadores", {
+    const r = await fetch("api/trabajadores", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: editar || "", ini: ini, clave: clave })
+      body: JSON.stringify({ id: editar || "", ini: ini, clave: clave, puesto: puesto })
     });
     const d = await r.json().catch(() => ({}));
     if(!r.ok || !d.ok) throw new Error(d.error || ("HTTP " + r.status));
-    trabEditando = "";
-    trabAviso = "Guardado. Ya puede entrar como Asador.";
+    trabEditando = ""; trabNuevoPuesto = ""; trabFormIni = "";
+    trabAviso = (d.trabajador && d.trabajador.puesto === "asador")
+      ? "Guardado. Ya puede entrar como Asador."
+      : "Guardado. La trabajadora ya puede entrar con su contraseña.";
     await recargarTrabajadores();
     pinta();
   }catch(e){
@@ -9236,52 +9265,245 @@ async function guardarTrabajadorAsador(editar){
     pinta();
   }
 }
-async function borrarTrabajadorAsador(id){
-  if(!confirm("¿Quitar a este Asador?")) return;
+async function borrarTrabajador(id){
+  const p = (INICIALES || {})[id] || {};
+  if(!p.puesto || p.puesto === "gerencia") return;
+  const nombre = p.ini || id;
+  if(!confirm("¿Dar de baja a " + nombre + "? Ya no podrá entrar; lo que haya apuntado se conserva.")) return;
   try{
-    const r = await fetch("/api/trabajadores/" + encodeURIComponent(id), { method: "DELETE" });
+    const r = await fetch("api/trabajadores/" + encodeURIComponent(id), { method: "DELETE" });
     const d = await r.json().catch(() => ({}));
     if(!r.ok || !d.ok) throw new Error(d.error || ("HTTP " + r.status));
-    trabEditando = "";
-    trabAviso = "Asador quitado.";
+    if(trabEditando === id) trabEditando = "";
+    trabNuevoPuesto = ""; trabFormIni = "";
+    trabAviso = "Baja hecha. La trabajadora ya no puede entrar.";
     await recargarTrabajadores();
     pinta();
   }catch(e){
-    trabAviso = "No se pudo quitar: " + (e.message || "");
+    trabAviso = "No se pudo dar de baja: " + (e.message || "");
     pinta();
   }
+}
+function etiquetaPuesto(p){
+  const x = p || {};
+  if(x.puesto === "tienda") return "Tienda " + (Number(x.numero) || 0);
+  if(x.puesto === "coordinacion") return "Coordinación " + (Number(x.numero) || 0);
+  if(x.puesto === "gerencia") return "Jefa";
+  if(x.puesto === "asador") return "Asador " + (Number(x.numero) || 0);
+  return String(x.puesto || "Trabajadora");
+}
+function horasTxt(n){
+  const x = Number(n);
+  if(!isFinite(x)) return "—";
+  return x.toFixed(2).replace(".", ",");
+}
+function balanceTrabHtml(dif){
+  const d = Math.round(Number(dif) * 100) / 100;
+  if(Math.abs(d) < 0.005) return '<span class="tc-chip tc-ok">✓ Cuadrado</span>';
+  if(d < 0) return '<span class="tc-chip tc-falta">Faltan ' + horasTxt(Math.abs(d)) + ' h</span>';
+  return '<span class="tc-chip tc-sobra">Sobran ' + horasTxt(Math.abs(d)) + ' h</span>';
+}
+/* La ficha de cada trabajadora enseña sus horas de contrato y el balance anual,
+   con la misma base y las mismas ediciones que la pestaña «Turno». */
+const TRAB_CONTRATO_PERSONA = { op1: "OP 1", op2: "OP 2", op3: "OP 3",
+  co1: "COORD 1", co2: "COORD 2", ge1: "YO" };
+/* Mismos valores por defecto que Turno (CONTRATO_DEF en propuesta-dias-A.html).
+   Si cambian allí, hay que cambiarlos aquí también. */
+const TRAB_CONTRATO_DEF = {
+  2026: { "OP 1": 938.5, "OP 2": 938.5, "OP 3": 938.5, "COORD 1": 1396.8, "COORD 2": 938.5, "YO": 2060 },
+  2027: {}
+};
+/* Igual que Turno: por defecto; luego lo guardado en este navegador; y por
+   encima lo que venga del servidor (si un año viene vacío, se queda vacío). */
+function contratosEfectivosTurno(d){
+  const out = JSON.parse(JSON.stringify(TRAB_CONTRATO_DEF));
+  try{
+    const raw = localStorage.getItem("malato.turnos.contratos.v1");
+    if(raw){
+      const l = JSON.parse(raw);
+      if(l && typeof l === "object"){
+        for(const y of Object.keys(l)){
+          if(l[y] && typeof l[y] === "object") out[y] = Object.assign({}, l[y]);
+        }
+      }
+    }
+  }catch(e){}
+  const srv = (d && d.contratos && typeof d.contratos === "object") ? d.contratos : {};
+  for(const y of Object.keys(srv)){
+    if(srv[y] && typeof srv[y] === "object") out[y] = Object.assign({}, srv[y]);
+  }
+  return out;
+}
+function datosTurnoBase(){
+  if(DATOS_TURNO_BASE) return DATOS_TURNO_BASE;
+  try{
+    const html = String(TURNOS_A_HTML || "");
+    const p0 = html.indexOf('id="datos-reales"');
+    const ini = p0 >= 0 ? html.indexOf(">", p0) : -1;
+    const fin = ini >= 0 ? html.indexOf("<" + "/scr" + "ipt>", ini) : -1;
+    if(ini >= 0 && fin > ini){
+      const txt = html.slice(ini + 1, fin);
+      DATOS_TURNO_BASE = JSON.parse(txt);
+    }
+  }catch(e){ DATOS_TURNO_BASE = null; }
+  return DATOS_TURNO_BASE;
+}
+function edicionesResumenTurno(d){
+  if(d && d.borrador && d.borrador.ediciones) return d.borrador.ediciones;
+  if(d && d.publicado && d.publicado.ediciones) return d.publicado.ediciones;
+  try{
+    const raw = localStorage.getItem("malato.turnos.diasA.v1");
+    if(raw){
+      const l = JSON.parse(raw);
+      if(l && l.ediciones) return l.ediciones;
+    }
+  }catch(e){}
+  return {};
+}
+function horasAnualesTurno(persona, anio, datos, ediciones){
+  let total = 0;
+  for(const s of (datos.semanas || [])){
+    if(String(s.inicio || "").slice(0, 4) !== String(anio)) continue;
+    const fila = (s.filas || []).find(f => f.persona === persona);
+    if(!fila) continue;
+    for(let di = 0; di < 7; di++){
+      let h = Number((fila.dias && fila.dias[di] || {}).horas) || 0;
+      const ed = ediciones && ediciones[s.id] && ediciones[s.id][persona] && ediciones[s.id][persona][di];
+      if(ed && isFinite(Number(ed.horas))) h = Number(ed.horas);
+      total += h;
+    }
+  }
+  return Math.round(total * 100) / 100;
+}
+async function cargarResumenTurno(){
+  try{
+    const r = await fetch("api/turnos", { cache: "no-store" });
+    if(!r.ok) throw new Error("HTTP " + r.status);
+    const d = await r.json();
+    const datos = datosTurnoBase();
+    if(!datos) throw new Error("sin cuadrante");
+    const ediciones = edicionesResumenTurno(d);
+    const contratos = contratosEfectivosTurno(d);
+    const anios = (datos.meta && Array.isArray(datos.meta.anios))
+      ? datos.meta.anios.map(String) : ["2026", "2027"];
+    const estimados = {};
+    anios.forEach(anio => {
+      estimados[anio] = {};
+      Object.entries(TRAB_CONTRATO_PERSONA).forEach(([id, persona]) => {
+        estimados[anio][id] = horasAnualesTurno(persona, anio, datos, ediciones);
+      });
+    });
+    RESUMEN_TURNO = { ok: true, contratos: contratos, estimados: estimados, anios: anios };
+  }catch(e){
+    RESUMEN_TURNO = { ok: false, error: (e && e.message) || "sin conexión" };
+  }
+}
+function resumenContratoFichaHtml(p){
+  const persona = TRAB_CONTRATO_PERSONA[p.id];
+  if(!persona){
+    return '<div class="trab-contrato"><span class="tc-pend">' +
+      (p.puesto === "asador"
+        ? "Sin horas de contrato en Turno: el Asador no va en el cuadrante."
+        : "Sin horas de contrato en Turno: esta plaza no está en el cuadrante.") +
+      '</span></div>';
+  }
+  if(!RESUMEN_TURNO){
+    return '<div class="trab-contrato"><span class="tc-pend">Cargando horas de contrato de Turno…</span></div>';
+  }
+  if(!RESUMEN_TURNO.ok){
+    return '<div class="trab-contrato"><span class="tc-pend">No se han podido leer las horas de Turno' +
+      (RESUMEN_TURNO.error ? " (" + escapaTexto(RESUMEN_TURNO.error) + ")" : "") + '.</span></div>';
+  }
+  let html = '<div class="trab-contrato">';
+  for(const anio of RESUMEN_TURNO.anios){
+    const c = (RESUMEN_TURNO.contratos[anio] || {})[persona];
+    const est = (RESUMEN_TURNO.estimados[anio] || {})[p.id];
+    const tieneC = c !== null && c !== undefined && c !== "" && isFinite(Number(c));
+    const tieneE = est !== null && est !== undefined && isFinite(Number(est));
+    html += '<div class="tc-fila"><span class="tc-ano">' + escapaTexto(anio) + '</span>';
+    if(tieneC){
+      html += '<span>Contrato <b>' + horasTxt(c) + ' h/año</b></span>' +
+        '<span>Estimado <b>' + (tieneE ? horasTxt(est) + ' h' : '—') + '</b></span>' +
+        '<span>Balance: ' + (tieneE ? balanceTrabHtml(Number(est) - Number(c)) : '—') + '</span>';
+    } else {
+      html += '<span>Contrato <span class="tc-pend">pendiente</span></span>' +
+        '<span>Estimado <b>' + (tieneE ? horasTxt(est) + ' h' : '—') + '</b></span>' +
+        '<span class="tc-pend">Balance: falta el contrato</span>';
+    }
+    html += '</div>';
+  }
+  html += '</div>';
+  return html;
 }
 function pintaTrabajadoresJefa(){
   const c = document.getElementById("cuerpo");
   const s = document.getElementById("sub");
-  if(s) s.textContent = "Trabajadores · Jefa";
-  const as = asadoresLista();
-  if(trabEditando && !as.some(x => x.id === trabEditando)) trabEditando = "";
-  const edit = trabEditando ? as.find(x => x.id === trabEditando) : null;
-  let html = `<h2 class="bloque">Trabajadores del Asador<small>${as.length}</small></h2>` +
+  if(s) s.textContent = "Trabajadoras · Jefa";
+  const todos = Object.keys(INICIALES || {}).map(id => Object.assign({ id: id }, INICIALES[id] || {}));
+  if(trabEditando && !todos.some(x => x.id === trabEditando)) trabEditando = "";
+  const edit = trabEditando ? todos.find(x => x.id === trabEditando) : null;
+  const nuevo = !edit && !!trabNuevoPuesto;
+  const formAbierto = !!edit || nuevo;
+  let html = `<h2 class="bloque">Trabajadoras<small>${todos.length}</small></h2>` +
     `<div class="lista"><div class="item"><div class="cab-item" style="cursor:default"><span class="txt">` +
-    `<b>Altas y contraseñas del Asador</b>` +
-    `<span class="n">La Jefa da de alta a l@s asadores/as. Tienda, Coordinación y Jefa se gestionan como siempre.</span>` +
+    `<b>Altas, cambios y bajas</b>` +
+    `<span class="n">Todas las trabajadoras por puesto. Solo la Jefa puede cambiar esta lista. ` +
+    `Al editar, deja la contraseña vacía si no quieres cambiarla. Las horas de contrato y el balance salen de Turno.</span>` +
     `</span></div></div></div>`;
   if(trabAviso) html += `<div class="lista"><div class="aviso-item">${escapaTexto(trabAviso)}</div></div>`;
-  html += `<h2 class="bloque">${edit ? "Cambiar Asador" : "Dar de alta un Asador"}<small>${edit ? escapaTexto(edit.ini) : "nuevo"}</small></h2>` +
-    `<div class="nueva-nota">` +
-    `<input type="text" id="trab-ini" maxlength="40" placeholder="Nombre o iniciales" value="${escapaTexto(edit ? edit.ini : "")}">` +
-    `<input type="password" id="trab-clave" autocomplete="new-password" placeholder="${edit ? "Nueva contraseña (opcional)" : "Contraseña"}">` +
-    `<button class="btn-add" type="button" onclick="guardarTrabajadorAsador('${edit ? edit.id : ""}')">${edit ? "Guardar" : "Dar de alta"}</button>` +
-    (edit ? `<button class="btn-add-2" type="button" onclick="trabEditando='';trabAviso='';pinta()">Cancelar</button>` : "") +
-    `</div>`;
-  html += `<h2 class="bloque">Asadores<small>${as.length}</small></h2>`;
-  if(!as.length){
-    html += `<div class="lista"><div class="aviso-item">Todavía no hay nadie dado de alta como Asador.</div></div>`;
-  }else{
-    html += `<div class="lista">` + as.map(p =>
-      `<div class="item"><div class="cab-item" style="cursor:default"><span class="txt">` +
-      `<b>${escapaTexto(p.ini || ("Asador " + p.numero))}</b><span class="n">Asador</span></span></div>` +
-      `<div style="padding:0 14px 10px;display:flex;gap:6px;flex-wrap:wrap">` +
-      `<button class="btn-add-2" type="button" onclick="trabEditando='${p.id}';trabAviso='';pinta()">Editar</button>` +
-      `<button class="btn-add-2" type="button" onclick="borrarTrabajadorAsador('${p.id}')">Quitar</button>` +
-      `</div></div>`).join("") + `</div>`;
+  if(!formAbierto){
+    html += `<div class="nueva-nota"><button class="btn-add" type="button" onclick="nuevaTrabajadora('tienda')">＋ Nueva trabajadora</button></div>`;
+  } else {
+    const esJefa = edit && edit.puesto === "gerencia";
+    const puesto = edit ? edit.puesto : (trabNuevoPuesto || "tienda");
+    html += `<h2 class="bloque">${edit ? "Editar trabajadora" : "Dar de alta una trabajadora"}` +
+      `<small>${edit ? escapaTexto(edit.ini || edit.id) : "nueva"}</small></h2>` +
+      `<div class="nueva-nota">`;
+    if(!edit){
+      html += `<select id="trab-puesto" aria-label="Puesto" onchange="trabNuevoPuesto=this.value">` +
+        `<option value="tienda"${puesto === "tienda" ? " selected" : ""}>Tienda</option>` +
+        `<option value="coordinacion"${puesto === "coordinacion" ? " selected" : ""}>Coordinación</option>` +
+        `<option value="asador"${puesto === "asador" ? " selected" : ""}>Asador</option>` +
+        `</select>`;
+    }
+    html += `<input type="text" id="trab-ini" maxlength="40" placeholder="Nombre o iniciales" ` +
+      `value="${escapaTexto(trabFormIni || (edit ? edit.ini : ""))}" oninput="trabFormIni=this.value">`;
+    if(!esJefa){
+      html += `<input type="password" id="trab-clave" autocomplete="new-password" ` +
+        `placeholder="${edit ? "Nueva contraseña (opcional)" : "Contraseña"}">`;
+    }
+    html += `<button class="btn-add" type="button" onclick="guardarTrabajador('${edit ? edit.id : ""}')">` +
+      `${edit ? "Guardar" : "Dar de alta"}</button>` +
+      `<button class="btn-add-2" type="button" onclick="cancelarTrabajador()">Cancelar</button>` +
+      `</div>`;
+    if(esJefa){
+      html += `<p class="pista">La clave de acceso de la Jefa (la del logo) se cambia en el servidor; aquí solo se cambia el nombre que se muestra.</p>`;
+    } else if(edit){
+      html += `<p class="pista">Deja la contraseña vacía para conservar la que tenía.</p>`;
+    } else {
+      html += `<p class="pista">La contraseña es obligatoria al dar de alta. Se pide al entrar.</p>`;
+    }
+  }
+  const secciones = [["tienda", "Tienda"], ["coordinacion", "Coordinación"],
+    ["gerencia", "Jefa"], ["asador", "Asadores"]];
+  for(const [puesto, nombre] of secciones){
+    const lista = trabajadoresDe(puesto);
+    if(puesto === "gerencia" && !lista.length) continue;
+    html += `<h2 class="bloque">${nombre}<small>${lista.length}</small></h2>`;
+    if(!lista.length){
+      html += `<div class="lista"><div class="aviso-item">No hay nadie en ${nombre}.</div></div>`;
+      continue;
+    }
+    html += `<div class="lista">` + lista.map(p => {
+      const esJefaP = p.puesto === "gerencia";
+      return `<div class="item"><div class="cab-item" style="cursor:default"><span class="txt">` +
+        `<b>${escapaTexto(p.ini || "Sin nombre")}</b><span class="n">${escapaTexto(etiquetaPuesto(p))}</span></span></div>` +
+        resumenContratoFichaHtml(p) +
+        `<div style="padding:0 14px 10px;display:flex;gap:6px;flex-wrap:wrap">` +
+        `<button class="btn-add-2" type="button" onclick="editarTrabajador('${p.id}')">Editar</button>` +
+        (esJefaP ? "" : `<button class="btn-add-2" type="button" onclick="borrarTrabajador('${p.id}')">Baja</button>`) +
+        `</div></div>`;
+    }).join("") + `</div>`;
   }
   html += `<h2 class="bloque">Festivos del Asador<small>app del Asador</small></h2>` +
     `<div class="lista"><div class="item"><div class="cab-item" style="cursor:default"><span class="txt">` +
@@ -9613,7 +9835,7 @@ const MENU_POR_PUESTO = {
     ["actividades", "Actividades", "🧩"],
     ["informes", "Informes", "📊"],
     ["historial", "Historial", "🕘"],
-    ["trabajadores", "Trabajadores", "👥"],
+    ["trabajadores", "Trabajadoras", "👥"],
     ["general", "El día", "📋"],
     ["turno", "Turno", "📅"],
     ["laboral", "Calendario laboral", "🗓"]
@@ -9685,7 +9907,12 @@ function abrirSeccion(k){
   /* Retirados/Caducados (D-424): al entrar, siempre «Nueva alta» y el
      formulario limpio (los filtros del listado vuelven a hoy / todos). */
   if(k === "retirados") retEmpezarAlta();
-  if(k === "trabajadores"){ trabEditando = ""; trabAviso = ""; }
+  if(k === "trabajadores"){
+    trabEditando = ""; trabNuevoPuesto = ""; trabFormIni = ""; trabAviso = "";
+    Promise.all([recargarTrabajadores(), cargarResumenTurno()]).then(() => {
+      if(tab === "trabajadores" && !trabEditando && !trabNuevoPuesto) pinta();
+    });
+  }
   pintaTabs();      /* sin esto no aparece el boton de volver */
   pinta();
   guardaVista();
@@ -11695,7 +11922,7 @@ document.addEventListener("keydown", function(ev){
 }, true);
 
 /* arranque */
-const VERSION = "v-2026-12-29-183";   /* perfil Asador en Actividades (Jefa) */
+const VERSION = "v-2026-12-29-186";   /* Trabajadoras: altas, edición, bajas y horas de contrato */
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();
@@ -11760,6 +11987,7 @@ setInterval(() => { if(!quien) refrescarTrabajadoresLogin(); }, 12000);
         localStorage.removeItem("tienda-quien");
       } else if(q && q.puesto){
         selPuesto = q.puesto; selNumero = q.numero;
+        selTrabajadorId = q.id || null;
         if(q.puesto === "asador") selAsadorId = q.id;
         if(q.puesto === "asador" && festivosAsadorListos) await festivosAsadorListos;
         pintarLogin(); quien = q; entrar();

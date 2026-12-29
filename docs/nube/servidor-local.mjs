@@ -656,7 +656,7 @@ const servidor = http.createServer(async (req, res) => {
     }
     return responderJson(res, 200, { ok: true, trabajadores: salida });
   }
-  /* Altas y contraseñas de l@s asadores/as: solo la Jefa. */
+  /* Altas, cambios y bajas de trabajadoras: solo la Jefa. */
   if (url.pathname === '/api/trabajadores' && req.method === 'POST') {
     if (!gerenciaValida(req)) return responderJson(res, 401, { ok: false, error: 'solo Jefa' });
     try {
@@ -666,37 +666,67 @@ const servidor = http.createServer(async (req, res) => {
       const ini = String(d.ini || '').trim().slice(0, 40);
       const clave = String(d.clave || '');
       if (!ini) return responderJson(res, 400, { ok: false, error: 'falta el nombre' });
+      if (!normIni(ini)) {
+        return responderJson(res, 400, { ok: false, error: 'el nombre necesita alguna letra o número' });
+      }
       for (const id of Object.keys(claves)) {
         if (id === idPedido) continue;
-        if (normIni(claves[id].ini) === normIni(ini)) {
+        if (normIni((claves[id] || {}).ini) === normIni(ini)) {
           return responderJson(res, 400, { ok: false, error: 'ya hay alguien con ese nombre' });
         }
       }
       if (idPedido) {
         const x = claves[idPedido];
-        if (!x || x.puesto !== 'asador') {
-          return responderJson(res, 400, { ok: false, error: 'ese trabajador no es del Asador' });
+        if (!x) return responderJson(res, 400, { ok: false, error: 'no existe esa trabajadora' });
+        const puestoPedido = String(d.puesto || '').trim();
+        if (puestoPedido && puestoPedido !== x.puesto) {
+          return responderJson(res, 400, { ok: false,
+            error: 'el puesto no se cambia; da de baja y vuelve a dar de alta' });
         }
         x.ini = ini;
-        if (clave) x.pw = clave;
+        /* La clave de acceso de la Jefa (la del logo) se cambia en el servidor;
+           aquí solo se cambia su nombre. */
+        if (clave && x.puesto !== 'gerencia') x.pw = clave;
         guardarClaves(claves);
         return responderJson(res, 200, { ok: true, id: idPedido,
           trabajador: { ini: x.ini, puesto: x.puesto, numero: x.numero } });
       }
-      if (!clave) return responderJson(res, 400, { ok: false, error: 'falta la contraseña' });
-      let numero = 1;
-      for (const id of Object.keys(claves)) {
-        const x = claves[id] || {};
-        if (x.puesto === 'asador') numero = Math.max(numero, (Number(x.numero) || 0) + 1);
+      /* Sin `puesto`, se mantiene el comportamiento anterior: alta de Asador. */
+      const puesto = String(d.puesto || 'asador').trim();
+      if (!['tienda', 'coordinacion', 'asador'].includes(puesto)) {
+        return responderJson(res, 400, { ok: false, error: 'puesto no válido' });
       }
-      /* El id del Asador tiene la forma as1, as2… (como op1, co2, ge1):
+      if (!clave) return responderJson(res, 400, { ok: false, error: 'falta la contraseña' });
+      const prefijo = puesto === 'tienda' ? 'op' : (puesto === 'coordinacion' ? 'co' : 'as');
+      /* Tienda y Coordinación ocupan plazas fijas (1–3 y 1–2): si una queda
+         libre por una baja, la siguiente alta ocupa esa plaza para que su
+         fila del cuadrante y su contrato de Turno sigan cuadrando. Los
+         Asadores y las plazas por encima de las fijas van al siguiente número. */
+      let numero = 0;
+      if (puesto === 'tienda' || puesto === 'coordinacion') {
+        const maxPlazas = puesto === 'tienda' ? 3 : 2;
+        for (let n = 1; n <= maxPlazas; n++) {
+          const idCand = prefijo + n;
+          const ocupado = Object.keys(claves).some(id => id === idCand ||
+            ((claves[id] || {}).puesto === puesto && Number((claves[id] || {}).numero) === n));
+          if (!ocupado) { numero = n; break; }
+        }
+      }
+      if (!numero) {
+        numero = 1;
+        for (const id of Object.keys(claves)) {
+          const x = claves[id] || {};
+          if (x.puesto === puesto) numero = Math.max(numero, (Number(x.numero) || 0) + 1);
+        }
+      }
+      /* El id tiene la forma de su puesto: op1, co2, as3… (como ge1):
          así el núcleo lo reconoce como persona y puede validar quién apunta. */
-      let id = 'as' + numero;
-      while (claves[id]) { numero++; id = 'as' + numero; }
-      claves[id] = { ini: ini, puesto: 'asador', numero: numero, pw: clave };
+      let id = prefijo + numero;
+      while (claves[id]) { numero++; id = prefijo + numero; }
+      claves[id] = { ini: ini, puesto: puesto, numero: numero, pw: clave };
       guardarClaves(claves);
       return responderJson(res, 200, { ok: true, id: id,
-        trabajador: { ini: ini, puesto: 'asador', numero: numero } });
+        trabajador: { ini: ini, puesto: puesto, numero: numero } });
     } catch (e) {
       return responderJson(res, 400, { ok: false, error: e.message || 'no se pudo guardar' });
     }
@@ -708,8 +738,9 @@ const servidor = http.createServer(async (req, res) => {
     catch (e) { id = ''; }
     const claves = leerClaves();
     const x = claves[id];
-    if (!x || x.puesto !== 'asador') {
-      return responderJson(res, 400, { ok: false, error: 'ese trabajador no es del Asador' });
+    if (!x) return responderJson(res, 400, { ok: false, error: 'no existe esa trabajadora' });
+    if (x.puesto === 'gerencia') {
+      return responderJson(res, 400, { ok: false, error: 'a la Jefa no se le puede dar de baja' });
     }
     delete claves[id];
     guardarClaves(claves);
