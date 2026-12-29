@@ -8967,6 +8967,33 @@ function balanceTrabHtml(dif){
    con la misma base y las mismas ediciones que la pestaña «Turno». */
 const TRAB_CONTRATO_PERSONA = { op1: "OP 1", op2: "OP 2", op3: "OP 3",
   co1: "COORD 1", co2: "COORD 2", ge1: "YO" };
+/* Mismos valores por defecto que Turno (CONTRATO_DEF en propuesta-dias-A.html).
+   Si cambian allí, hay que cambiarlos aquí también. */
+const TRAB_CONTRATO_DEF = {
+  2026: { "OP 1": 938.5, "OP 2": 938.5, "OP 3": 938.5, "COORD 1": 1396.8, "COORD 2": 938.5, "YO": 2060 },
+  2027: {}
+};
+/* Igual que Turno: por defecto; luego lo guardado en este navegador; y por
+   encima lo que venga del servidor (si un año viene vacío, se queda vacío). */
+function contratosEfectivosTurno(d){
+  const out = JSON.parse(JSON.stringify(TRAB_CONTRATO_DEF));
+  try{
+    const raw = localStorage.getItem("malato.turnos.contratos.v1");
+    if(raw){
+      const l = JSON.parse(raw);
+      if(l && typeof l === "object"){
+        for(const y of Object.keys(l)){
+          if(l[y] && typeof l[y] === "object") out[y] = Object.assign({}, l[y]);
+        }
+      }
+    }
+  }catch(e){}
+  const srv = (d && d.contratos && typeof d.contratos === "object") ? d.contratos : {};
+  for(const y of Object.keys(srv)){
+    if(srv[y] && typeof srv[y] === "object") out[y] = Object.assign({}, srv[y]);
+  }
+  return out;
+}
 function datosTurnoBase(){
   if(DATOS_TURNO_BASE) return DATOS_TURNO_BASE;
   try{
@@ -9016,7 +9043,7 @@ async function cargarResumenTurno(){
     const datos = datosTurnoBase();
     if(!datos) throw new Error("sin cuadrante");
     const ediciones = edicionesResumenTurno(d);
-    const contratos = (d && d.contratos) || {};
+    const contratos = contratosEfectivosTurno(d);
     const anios = (datos.meta && Array.isArray(datos.meta.anios))
       ? datos.meta.anios.map(String) : ["2026", "2027"];
     const estimados = {};
