@@ -51,7 +51,33 @@ function estadoVacio() {
    (la base no viaja aquí). Así el KV no duplica las 53 semanas y se puede
    auditar qué celdas cambian en cada publicación. */
 function turnosVacio() {
-  return { version: 0, borrador: null, publicado: null, historial: [] };
+  return { version: 0, borrador: null, publicado: null, historial: [], contratos: {} };
+}
+
+/* Horas de contrato por persona y año (las fija la gestoría). Se guardan
+   dentro del estado de turnos, aparte del borrador/publicado, y solo la Jefa
+   puede cambiarlas. Estructura: { '2026': { 'OP 1': 938.5, ..., 'YO': 2060 },
+   '2027': { ... } }. Los años vacíos se conservan como {} para poder borrar
+   todas las horas de un año. */
+const CONTRATO_PERSONAS_TURNO = ['OP 1', 'OP 2', 'OP 3', 'COORD 1', 'COORD 2', 'YO'];
+function normalizarContratosTurno(raw) {
+  const salida = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return salida;
+  for (const anio of Object.keys(raw).slice(0, 4)) {
+    if (!/^20\d{2}$/.test(anio)) continue;
+    const y = raw[anio];
+    if (!y || typeof y !== 'object' || Array.isArray(y)) continue;
+    const horas = {};
+    for (const persona of CONTRATO_PERSONAS_TURNO) {
+      if (!Object.prototype.hasOwnProperty.call(y, persona)) continue;
+      const v = y[persona];
+      if (v === null || v === '' || v === undefined) continue;
+      const n = Number(v);
+      if (Number.isFinite(n) && n >= 0 && n <= 3000) horas[persona] = Math.round(n * 100) / 100;
+    }
+    salida[anio] = horas;
+  }
+  return salida;
 }
 
 function celdaTurnoNormalizada(raw) {
@@ -122,6 +148,7 @@ function turnosNormalizados(raw) {
   salida.historial = Array.isArray(raw.historial)
     ? raw.historial.filter(x => x && typeof x === 'object').slice(-TURNOS_HISTORIAL_MAX)
     : [];
+  salida.contratos = normalizarContratosTurno(raw.contratos);
   return salida;
 }
 
@@ -152,6 +179,7 @@ function respuestaTurnos(t) {
     version: t.version,
     borrador: t.borrador,
     publicado: t.publicado,
+    contratos: t.contratos || {},
     historial: t.historial.slice(-12).map(h => {
       const copia = Object.assign({}, h);
       delete copia.ediciones;
@@ -170,15 +198,16 @@ function respuestaTurnos(t) {
    · `quien` es la persona que la escribió (op1, co1, ge1), como en todo lo
      demás; `para` es el PUESTO destinatario (tienda · coordinacion ·
      gerencia), igual que el `p` de los encargos. */
-const PUESTOS_VALIDOS = ['tienda', 'coordinacion', 'gerencia'];
-/* una PERSONA concreta: op1, co2, ge1 (D-319) */
-const esPersona = (x) => /^(op|co|ge)\d+$/.test(String(x || ''));
+const PUESTOS_VALIDOS = ['tienda', 'coordinacion', 'gerencia', 'asador'];
+/* una PERSONA concreta: op1, co2, ge1, as1 (D-319; el Asador usa as1, as2...) */
+const esPersona = (x) => /^(op|co|ge|as)\d+$/.test(String(x || ''));
 
 function puestoDeId(id) {
   const s = String(id || '');
   if (/^ge/.test(s)) return 'gerencia';
   if (/^co/.test(s)) return 'coordinacion';
   if (/^op/.test(s)) return 'tienda';
+  if (/^as/.test(s)) return 'asador';
   return '';
 }
 
@@ -251,6 +280,15 @@ function normalizaNotas(x) {
        creadoEl: '2026-12-28T20:30:00.000Z' (momento exacto, automático)
        foto:     'data:image/jpeg;base64,...' (opcional; viaja dentro del registro)
        qEdit, hEdit, fEdit, editadoEl (solo si se ha editado: quién, hora, día y momento)
+       reclamado: true                (marcado como reclamado; ausente = no)
+       recFecha: '2026-12-29'         (fecha de la reclamación, la pone quien la apunta)
+       recHechoPor: 'Jefa'            (quién realizó la reclamación; texto libre)
+       recMotivo: '...'               (breve descripción del motivo)
+       recRespuesta: '...'            (respuesta del proveedor; puede ir vacía)
+       recPrevista: '2027-01-05'      (fecha prevista de cobro/devolución; puede ir vacía)
+       recPor: 'co1'                  (id de quien apuntó la reclamación en la app)
+       recDia, recHora, recEl         (cuándo se apuntó; automático)
+       recEditadoPor, recEditadoEl    (si se cambió después: quién y momento)
      }
 
    · CUALQUIER trabajador puede apuntar un retirado (alta).
@@ -263,7 +301,16 @@ function normalizaNotas(x) {
      apunta qArchivo/hArchivo/fArchivo/archivadoEl y BORRA la foto. El registro
      sigue en `retirados` (GET /api/estado los devuelve todos); el «Listado
      activo» de la app filtra los que no están archivados. Mismos permisos
-     que editar/borrar.
+       que editar/borrar.
+   · RECLAMAR (D-428): `/api/retirado-reclamar` marca `reclamado: true` y
+     guarda la ficha (fecha, quién la realizó, motivo, respuesta del
+     proveedor y fecha prevista de cobro/devolución). La casilla «Reclamado»
+     del Listado activo abre esa ficha; al guardarla, el retirado pasa a la
+     pestaña «Reclamados». La reclamación es de gestión: solo la Jefa o
+     coordinación pueden apuntarla, cambiarla o quitarla. Tienda solo apunta
+     el retirado (alta), no ve la casilla Reclamado.
+     `/api/retirado-desreclamar` la quita y devuelve el retirado al Listado
+     activo (mismos permisos).
    · El `quien` del registro es quien lo apuntó y NO se toca al editar; las
      ediciones se anotan aparte en qEdit/hEdit/fEdit.
    · Se guardan 400 días y como mucho 500 registros (ver podar).
@@ -277,6 +324,9 @@ const RETIRADO_PRODUCTO_MAX = 120;
 const RETIRADO_CI_MAX = 40;
 const RETIRADO_OBS_MAX = 500;
 const RETIRADO_PROVEEDOR_MAX = 60;
+const RETIRADO_REC_HECHO_POR_MAX = 80;
+const RETIRADO_REC_MOTIVO_MAX = 300;
+const RETIRADO_REC_RESPUESTA_MAX = 300;
 /* Una foto se acepta si la imagen YA DECODIFICADA ocupa 1,5 MB o menos; en
    el dataURL en base64 eso son ~2 MB de texto. Por encima se rechaza (413). */
 const RETIRADO_FOTO_MAX_BYTES = Math.floor(1.5 * 1024 * 1024);
@@ -310,6 +360,40 @@ function costeRetirado(x) {
   const n = Number(s);
   if (!Number.isFinite(n) || n < 0) return { error: true };
   return { valor: Math.round(n * 100) / 100 };
+}
+
+/* Una fecha AAAA-MM-DD de verdad (no vale 2026-13-40). Devuelve '' si no. */
+function fechaRetiradoValida(x) {
+  const s = String(x === undefined || x === null ? '' : x).trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return '';
+  const d = new Date(s + 'T12:00:00Z');
+  if (Number.isNaN(d.getTime())) return '';
+  if (d.toISOString().slice(0, 10) !== s) return '';
+  return s;
+}
+
+/* Los campos de la ficha de reclamación (D-428): fecha, quién la realizó,
+   motivo, respuesta del proveedor y fecha prevista de cobro/devolución.
+   La fecha, quién y el motivo son obligatorios; la respuesta y la prevista
+   pueden ir vacías (a veces el proveedor todavía no ha contestado). */
+function camposReclamacion(c) {
+  const fecha = fechaRetiradoValida(c.fecha);
+  if (!fecha) return { error: 'la fecha de la reclamación no es válida' };
+  const hechoPor = String(c.hechoPor === undefined || c.hechoPor === null ? '' : c.hechoPor)
+    .trim().slice(0, RETIRADO_REC_HECHO_POR_MAX);
+  if (!hechoPor) return { error: 'falta quién realizó la reclamación' };
+  const motivo = String(c.motivo === undefined || c.motivo === null ? '' : c.motivo)
+    .trim().slice(0, RETIRADO_REC_MOTIVO_MAX);
+  if (!motivo) return { error: 'falta el motivo de la reclamación' };
+  const respuesta = String(c.respuesta === undefined || c.respuesta === null ? '' : c.respuesta)
+    .trim().slice(0, RETIRADO_REC_RESPUESTA_MAX);
+  let prevista = '';
+  if (c.prevista !== undefined && c.prevista !== null && String(c.prevista).trim() !== '') {
+    prevista = fechaRetiradoValida(c.prevista);
+    if (!prevista) return { error: 'la fecha prevista de cobro/devolución no es válida' };
+  }
+  return { campos: { fecha: fecha, hechoPor: hechoPor, motivo: motivo,
+                     respuesta: respuesta, prevista: prevista } };
 }
 
 /* La foto que llega en el cuerpo: dataURL JPEG o PNG en base64. Devuelve
@@ -422,6 +506,25 @@ function normalizaRetirados(x) {
          Al archivar se quita la foto, así que un archivado no la trae. */
       archivado: r.archivado === true
     };
+    /* La reclamación (D-428). Solo se conserva si el retirado está reclamado;
+       si no, los campos rec* sueltos se ignoran. */
+    if (r.reclamado === true) {
+      limpio.reclamado = true;
+      const rec = {
+        recFecha: fechaRetiradoValida(r.recFecha),
+        recHechoPor: String(r.recHechoPor || '').trim().slice(0, RETIRADO_REC_HECHO_POR_MAX),
+        recMotivo: String(r.recMotivo || '').trim().slice(0, RETIRADO_REC_MOTIVO_MAX),
+        recRespuesta: String(r.recRespuesta || '').trim().slice(0, RETIRADO_REC_RESPUESTA_MAX),
+        recPrevista: fechaRetiradoValida(r.recPrevista),
+        recPor: String(r.recPor || '').trim().slice(0, 20),
+        recDia: String(r.recDia || '').slice(0, 10),
+        recHora: String(r.recHora || '').slice(0, 5),
+        recEl: String(r.recEl || '').slice(0, 40),
+        recEditadoPor: String(r.recEditadoPor || '').trim().slice(0, 20),
+        recEditadoEl: String(r.recEditadoEl || '').slice(0, 40)
+      };
+      for (const k of Object.keys(rec)) if (rec[k]) limpio[k] = rec[k];
+    }
     const coste = costeRetirado(r.costeUnitario);
     if (!coste.error && coste.valor !== undefined) limpio.costeUnitario = coste.valor;
     if (typeof r.foto === 'string' && r.foto) limpio.foto = r.foto;
@@ -718,7 +821,24 @@ function crearManejador(opciones) {
       if (!/^\d{4}-\d{2}-\d{2}\|/.test(clave)) continue;   /* tiene que llevar fecha */
       const valor = cambios[clave];
       if (valor) {
-        estado.marcas[clave] = { q: marca, h: hora };
+        const m = { q: marca, h: hora };
+        /* El resumen de ventas del Asador guarda el OK/No OK por producto
+           dentro de la propia marca. Solo se copian esos dos campos. */
+        const res = (valor && typeof valor === 'object') ? valor.resumen : null;
+        if (res && typeof res === 'object' && !Array.isArray(res)) {
+          const limpio = {};
+          for (const k of Object.keys(res).slice(0, 80)) {
+            const x = res[k];
+            if (!x || typeof x !== 'object') continue;
+            if (x.estado === 'ok') limpio[k] = { estado: 'ok' };
+            else if (x.estado === 'no') {
+              limpio[k] = { estado: 'no',
+                contado: String(x.contado == null ? '' : x.contado).slice(0, 20) };
+            }
+          }
+          if (Object.keys(limpio).length) m.resumen = limpio;
+        }
+        estado.marcas[clave] = m;
         n++;
       } else {
         if (estado.marcas[clave]) { delete estado.marcas[clave]; n++; }
@@ -783,6 +903,27 @@ function crearManejador(opciones) {
         ediciones
       });
       turnos.historial = turnos.historial.slice(-TURNOS_HISTORIAL_MAX);
+      await escribirTurnos(turnos);
+      return { status: 200, body: respuestaTurnos(turnos) };
+    }
+    /* Horas de contrato por persona y año: solo la Jefa. El servidor local
+       exige además la cookie de gerencia; aquí se comprueba que `quien` sea
+       de gerencia para que el núcleo también lo proteja. */
+    if (ruta.endsWith('/turnos/contratos') && metodo === 'POST') {
+      if (!cuerpo || typeof cuerpo !== 'object' || Array.isArray(cuerpo)) {
+        return { status: 400, body: { ok: false, error: 'faltan los datos' } };
+      }
+      if (!esQuienValido(marca) || puestoDeId(marca) !== 'gerencia') {
+        return { status: 403, body: { ok: false, error: 'solo la Jefa puede cambiar las horas de contrato' } };
+      }
+      const anio = String(cuerpo.anio || '').trim();
+      if (!/^20(26|27)$/.test(anio)) {
+        return { status: 400, body: { ok: false, error: 'año no válido (2026 o 2027)' } };
+      }
+      const turnos = await leerTurnos();
+      if (!turnos.contratos || typeof turnos.contratos !== 'object') turnos.contratos = {};
+      const horas = normalizarContratosTurno({ [anio]: cuerpo.horas || {} })[anio] || {};
+      turnos.contratos[anio] = horas;
       await escribirTurnos(turnos);
       return { status: 200, body: respuestaTurnos(turnos) };
     }
@@ -982,6 +1123,95 @@ function crearManejador(opciones) {
       await escribir(podado);
       return { status: 200, body: { ok: true, version: podado.version,
                                     retirado: retirado, retirados: podado.retirados } };
+    }
+
+    /* -------- reclamar un retirado (D-428): guarda o cambia la ficha de
+       reclamación y lo pasa a la pestaña «Reclamados». Solo la Jefa y las
+       coordinadoras: Tienda apunta el retirado, pero no reclama. */
+    if (ruta.endsWith('/retirado-reclamar') && metodo === 'POST') {
+      if (!cuerpo || typeof cuerpo !== 'object' || Array.isArray(cuerpo)) {
+        return { status: 400, body: { ok: false, error: 'faltan los datos' } };
+      }
+      const id = String(cuerpo.id || '').trim().slice(0, 40);
+      if (!id) return { status: 400, body: { ok: false, error: 'falta el id' } };
+      if (!marca) return { status: 400, body: { ok: false, error: 'falta quién' } };
+      if (!esQuienValido(marca)) {
+        return { status: 400, body: { ok: false, error: 'quién no válido' } };
+      }
+      if (!puedeGestionarRetirados(marca)) {
+        return { status: 403, body: { ok: false,
+          error: 'solo la Jefa y las coordinadoras pueden reclamar' } };
+      }
+      const campos = camposReclamacion(cuerpo);
+      if (campos.error) return { status: 400, body: { ok: false, error: campos.error } };
+      const estado = await leer();
+      const lista = normalizaRetirados(estado.retirados);
+      const retirado = lista.find(x => x.id === id);
+      if (!retirado) return { status: 404, body: { ok: false, error: 'no existe ese retirado' } };
+      if (retirado.archivado === true) {
+        return { status: 400, body: { ok: false, error: 'ese retirado está archivado' } };
+      }
+      const yaReclamado = retirado.reclamado === true;
+      retirado.reclamado = true;
+      retirado.recFecha = campos.campos.fecha;
+      retirado.recHechoPor = campos.campos.hechoPor;
+      retirado.recMotivo = campos.campos.motivo;
+      retirado.recRespuesta = campos.campos.respuesta;
+      if (campos.campos.prevista) retirado.recPrevista = campos.campos.prevista;
+      else delete retirado.recPrevista;
+      if (!yaReclamado) {
+        retirado.recPor = marca;
+        retirado.recDia = dia;
+        retirado.recHora = hora;
+        retirado.recEl = new Date().toISOString();
+      } else {
+        retirado.recEditadoPor = marca;
+        retirado.recEditadoEl = new Date().toISOString();
+      }
+      estado.retirados = lista;
+      const podado = podar(estado, zona);
+      if (bytesEstado(podado) > RETIRADO_ESTADO_MAX) {
+        return { status: 413, body: { ok: false,
+          error: 'demasiado grande: el estado pasaría de 25 MB; quita alguna foto o registro' } };
+      }
+      await escribir(podado);
+      return { status: 200, body: { ok: true, version: podado.version,
+                                    retirado: podado.retirados.find(x => x.id === id) || retirado,
+                                    retirados: podado.retirados } };
+    }
+
+    /* -------- quitar la reclamación (D-428): vuelve al Listado activo.
+       Mismos permisos que cambiarla: solo Jefa y coordinación. */
+    if (ruta.endsWith('/retirado-desreclamar') && metodo === 'POST') {
+      if (!cuerpo || typeof cuerpo !== 'object' || Array.isArray(cuerpo)) {
+        return { status: 400, body: { ok: false, error: 'faltan los datos' } };
+      }
+      const id = String(cuerpo.id || '').trim().slice(0, 40);
+      if (!id) return { status: 400, body: { ok: false, error: 'falta el id' } };
+      if (!marca) return { status: 400, body: { ok: false, error: 'falta quién' } };
+      if (!esQuienValido(marca)) {
+        return { status: 400, body: { ok: false, error: 'quién no válido' } };
+      }
+      if (!puedeGestionarRetirados(marca)) {
+        return { status: 403, body: { ok: false,
+          error: 'solo la Jefa y las coordinadoras pueden quitar la reclamación' } };
+      }
+      const estado = await leer();
+      const lista = normalizaRetirados(estado.retirados);
+      const retirado = lista.find(x => x.id === id);
+      if (!retirado) return { status: 404, body: { ok: false, error: 'no existe ese retirado' } };
+      if (retirado.reclamado !== true) {
+        return { status: 400, body: { ok: false, error: 'ese retirado no está reclamado' } };
+      }
+      for (const k of Object.keys(retirado)) {
+        if (k === 'reclamado' || k.indexOf('rec') === 0) delete retirado[k];
+      }
+      estado.retirados = lista;
+      const podado = podar(estado, zona);
+      await escribir(podado);
+      return { status: 200, body: { ok: true, version: podado.version,
+                                    retirado: podado.retirados.find(x => x.id === id) || retirado,
+                                    retirados: podado.retirados } };
     }
 
     /* -------- borrar un retirado: solo Jefa y coordinación. Borrar siempre

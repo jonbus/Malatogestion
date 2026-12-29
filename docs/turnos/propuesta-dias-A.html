@@ -603,6 +603,71 @@
   #turnos-historial[hidden]{display:none}
   #turnos-historial ul{margin:4px 0 0; padding-left:18px}
   #turnos-historial li{margin:2px 0}
+
+  /* ================================================================
+     CONTRATO Y SALDO (columna al final de cada fila + panel)
+     ================================================================ */
+  .tabla{min-width:1300px}
+  .tabla col.c-contrato{width:134px}
+  .tabla thead th.c-contrato{background:#EEF7F1; border-left:1px solid #D8EEE0; border-right:1px solid #D8EEE0}
+  .tabla thead th.c-contrato .res-et{color:#14532D}
+  .tabla thead th.c-contrato .res-sub{color:#1B5E37; white-space:normal}
+  .tabla tbody td.c-contrato{background:#F7FCF9; border-left:1px solid #E3F1E7; border-right:1px solid #E3F1E7;
+       text-align:center; padding:5px 4px}
+  .tabla tbody td.c-contrato.ct-pend{background:#FAFBFC}
+  .ct-line{display:flex; align-items:baseline; justify-content:center; gap:3px; white-space:nowrap}
+  .ct-line b{font-size:13.5px; font-weight:900; color:#13251A}
+  .ct-line span{font-size:8.5px; font-weight:700; color:#7A8B80}
+  .ct-est{font-size:9px; font-weight:700; color:#7A8B80; margin-top:1px; white-space:nowrap}
+  .ct-chip{display:inline-block; margin-top:3px; padding:2px 7px; border-radius:999px; font-size:10px;
+       font-weight:900; line-height:1.3; white-space:nowrap; border:1px solid transparent}
+  .ct-chip.sobra{background:#E8F3FB; color:#145A82; border-color:#B4D8F2}
+  .ct-chip.falta{background:#FFF0D9; color:#8A4B00; border-color:#F0D39D}
+  .ct-chip.ok{background:#E4F7EB; color:#1B5E37; border-color:#B7E6C7}
+  .ct-chip.pend{background:#EEF2F6; color:#52606D; border-color:#CBD5E1}
+  .ct-mini{display:block; font-size:8.5px; color:#83948A; margin-top:2px; line-height:1.25; white-space:normal}
+  .tabla tfoot td.c-contrato{background:#EAF4EC; border-left:1px solid #D8EEE0; border-right:1px solid #D8EEE0;
+       text-align:center; padding:6px 4px; font-weight:800}
+  .tabla tfoot td.c-contrato .ct-line b{font-size:13px}
+
+  /* panel de horas de contrato (solo Jefa) */
+  .contrato-panel{border:1.5px solid #B7E6C7; background:#F8FCF9; padding:0; overflow:hidden}
+  .contrato-panel > summary{display:flex; align-items:center; gap:7px; cursor:pointer; list-style:none;
+       padding:10px 12px; font-size:12.5px; font-weight:900; color:#14532D; flex-wrap:wrap}
+  .contrato-panel > summary::-webkit-details-marker{display:none}
+  .contrato-panel > summary::before{content:"▸"; font-size:11px; transition:transform .12s}
+  .contrato-panel[open] > summary::before{transform:rotate(90deg)}
+  .contrato-panel > summary small{font-size:10px; font-weight:700; color:#5E6E63; margin-left:auto}
+  .cp-body{padding:0 12px 12px; border-top:1px solid #D8EEE0}
+  .cp-aviso{font-size:10.5px; color:#5E6E63; margin:9px 0 8px; line-height:1.45}
+  .cp-anios{display:flex; gap:6px; align-items:center; margin:9px 0 8px; flex-wrap:wrap}
+  .cp-et{font-size:10.5px; font-weight:800; color:#5E6E63}
+  .cp-yr{border:1.5px solid #CFE3D7; background:#fff; color:#2C4A38; border-radius:999px; padding:5px 12px;
+       font:inherit; font-size:11px; font-weight:800; cursor:pointer}
+  .cp-yr.activo{background:#1E9A45; border-color:#1E9A45; color:#fff}
+  .cp-filas{display:grid; grid-template-columns:1fr 1fr; gap:6px 12px}
+  @media(max-width:720px){ .cp-filas{grid-template-columns:1fr} }
+  .cp-fila{display:flex; align-items:center; gap:6px; background:#fff; border:1px solid var(--borde);
+       border-radius:10px; padding:5px 8px; margin:0}
+  .cp-fila .cp-nom{display:flex; align-items:center; gap:5px; font-size:11.5px; font-weight:800; color:#233A2C; min-width:96px}
+  .cp-fila .cp-nom small{font-size:9px; font-weight:700; color:#7A8B80}
+  .cp-fila .cp-inp{margin-left:auto; display:flex; align-items:center; gap:4px}
+  .cp-fila input{width:96px; border:1px solid #CFE3D7; border-radius:7px; padding:5px 6px; font:inherit;
+       font-size:12px; font-weight:800; text-align:right; color:#13251A; background:#fff}
+  .cp-fila input:focus{outline:none; border-color:#2EC258; box-shadow:0 0 0 3px rgba(46,194,88,.12)}
+  .cp-fila .cp-un{font-size:9.5px; font-weight:700; color:#7A8B80}
+  .cp-pie{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:9px}
+  .cp-estado{font-size:10.5px; color:#5E6E63; line-height:1.4}
+  .cp-estado b{color:#14532D}
+  .cp-guardar{border-color:#1E9A45; background:#1E9A45; color:#fff}
+  .cp-guardar:hover{background:#187F39; border-color:#187F39}
+  .cp-nota{font-size:10px; color:#7A8B80; margin:8px 0 0; line-height:1.45}
+
+  /* saldo de contrato en las tarjetas móviles */
+  .rc-contrato{margin-top:6px; padding-top:5px; border-top:1px dashed #E3F1E7; font-size:10px;
+       color:#5E6E63; line-height:1.4; display:flex; align-items:center; gap:5px; flex-wrap:wrap}
+  .rc-contrato b{color:#14532D}
+  .rc-contrato .ct-chip{margin-top:0; font-size:9px; padding:1px 6px}
 </style>
 </head>
 <body>
@@ -674,6 +739,26 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>
     <span><b>Solo lectura.</b> La tabla se ve pero no se puede editar. Pulsa «Solo lectura» otra vez para volver a editar.</span>
   </div>
+
+  <!-- ============================ HORAS DE CONTRATO (JEFA) ============================ -->
+  <details class="panel contrato-panel" id="contrato-panel" open>
+    <summary>Horas de contrato <small id="cp-resumen">—</small></summary>
+    <div class="cp-body">
+      <p class="cp-aviso">Horas anuales que fija la gestoría para cada puesto, <b>incluida la Jefa (YO)</b>. <b>Solo la Jefa</b> puede cambiarlas desde aquí; al guardar, la columna <b>CONTRATO</b> se recalcula en todas las semanas del año.</p>
+      <div class="cp-anios" role="group" aria-label="Año de las horas de contrato">
+        <span class="cp-et">Año:</span>
+        <button type="button" class="cp-yr" data-anio="2026">2026</button>
+        <button type="button" class="cp-yr" data-anio="2027">2027</button>
+        <span class="cp-estado" id="cp-estado"></span>
+      </div>
+      <div class="cp-filas" id="cp-filas"></div>
+      <div class="cp-pie">
+        <button type="button" class="btn-chip cp-guardar" id="cp-guardar">Guardar horas</button>
+        <span class="cp-estado" id="cp-guardado"></span>
+      </div>
+      <p class="cp-nota">La columna <b>CONTRATO</b> compara el <b>total estimado del año</b> (suma de todas las semanas del año, con los cambios que hagas en la tabla) con estas horas de contrato. La columna <b>TOTAL</b> de al lado sigue siendo la semana. Si un año aún no tiene horas, la columna sale <b>Pendiente</b>.</p>
+    </div>
+  </details>
 
   <!-- ============================ LEYENDA ============================ -->
   <section class="panel leyenda-panel" aria-label="Leyenda de colores">
@@ -911,6 +996,226 @@
   const clavePersona = p => String(p).replace(/\s+/g, '').toUpperCase();   /* 'OP1', 'COORD1', 'YO' */
   const PERSONA_POR_CLAVE = new Map(PERSONAS.map(p => [clavePersona(p), p]));
 
+  /* ================================================================
+     HORAS DE CONTRATO POR PUESTO Y AÑO
+     (el contrato es anual; el saldo compara el total estimado del año)
+     ================================================================ */
+  const CONTRATO_PERSONAS = ['OP 1', 'OP 2', 'OP 3', 'COORD 1', 'COORD 2', 'YO'];
+  const CONTRATO_DEF = {
+    /* 2026: horas anuales de convenio que ya conocemos. La Jefa (YO) va con
+       la referencia de ~2.060 h/año de nuestros documentos; se puede cambiar. */
+    2026: { 'OP 1': 938.5, 'OP 2': 938.5, 'OP 3': 938.5, 'COORD 1': 1396.8, 'COORD 2': 938.5, 'YO': 2060 },
+    2027: {}
+  };
+  const CLAVE_CONTRATOS = 'malato.turnos.contratos.v1';
+  let contratos = JSON.parse(JSON.stringify(CONTRATO_DEF));
+  let contratoAnio = null;
+  let contratoAnioSemana = null;
+  let anualCache = {};
+
+  function normalizarContratosAnio(src){
+    const out = {};
+    if (!src || typeof src !== 'object') return out;
+    CONTRATO_PERSONAS.forEach(p => {
+      if (!Object.prototype.hasOwnProperty.call(src, p)) return;
+      const v = src[p];
+      if (v === null || v === '' || v === undefined) return;
+      const n = Number(v);
+      if (isFinite(n) && n >= 0 && n <= 3000) out[p] = r2(n);
+    });
+    return out;
+  }
+  function cargarContratos(){
+    try {
+      const raw = localStorage.getItem(CLAVE_CONTRATOS);
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      if (!d || typeof d !== 'object') return;
+      for (const y of ['2026', '2027']){
+        if (!d[y] || typeof d[y] !== 'object') continue;
+        contratos[y] = normalizarContratosAnio(d[y]);
+      }
+    } catch (e) { /* */ }
+  }
+  function guardarContratosLocal(){
+    try { localStorage.setItem(CLAVE_CONTRATOS, JSON.stringify(contratos)); } catch (e) { /* */ }
+  }
+  /* Aplica las horas que vienen del servidor (solo los años que traiga).
+     Devuelve true si ha cambiado algo. */
+  function aplicarContratosServidor(raw){
+    if (!raw || typeof raw !== 'object') return false;
+    let cambio = false;
+    for (const y of ['2026', '2027']){
+      if (!raw[y] || typeof raw[y] !== 'object' || Array.isArray(raw[y])) continue;
+      contratos[y] = normalizarContratosAnio(raw[y]);
+      cambio = true;
+    }
+    if (cambio){ guardarContratosLocal(); anualCache = {}; }
+    return cambio;
+  }
+  function anioDeSemana(w){ return String(SEMANAS[w].inicio).slice(0, 4); }
+  function contratoDe(p, anio){
+    if (!CONTRATO_PERSONAS.includes(p)) return null;
+    const v = contratos[String(anio)] ? contratos[String(anio)][p] : null;
+    return (v === null || v === undefined || v === '' || !isFinite(Number(v))) ? null : r2(Number(v));
+  }
+  function totalAnualPersona(p, anio){
+    const y = String(anio);
+    if (!anualCache[y]){
+      const map = {};
+      PERSONAS.forEach(pp => { map[pp] = 0; });
+      SEMANAS.forEach(s => {
+        if (String(s.inicio).slice(0, 4) !== y) return;
+        PERSONAS.forEach(pp => {
+          let t = 0;
+          for (let di = 0; di < 7; di++) t += Number(celdaActual(s.id, pp, di).horas) || 0;
+          map[pp] = r2(map[pp] + t);
+        });
+      });
+      anualCache[y] = map;
+    }
+    return anualCache[y][p] || 0;
+  }
+  function chipSaldo(dif){
+    const d = r2(dif);
+    if (Math.abs(d) < 0.005) return '<span class="ct-chip ok">✓ Cuadrado</span>';
+    if (d < 0) return '<span class="ct-chip falta">Faltan ' + fmt2(Math.abs(d)) + ' h</span>';
+    return '<span class="ct-chip sobra">Sobran ' + fmt2(Math.abs(d)) + ' h</span>';
+  }
+  function celdaContratoHtml(p, anio){
+    const c = contratoDe(p, anio);
+    if (c === null){
+      if (!CONTRATO_PERSONAS.includes(p)) return '<td class="res c-contrato ct-pend"><span class="ct-mini">—</span></td>';
+      return '<td class="res c-contrato ct-pend"><span class="ct-chip pend">Pendiente</span><span class="ct-mini">sin horas de contrato</span></td>';
+    }
+    const est = totalAnualPersona(p, anio);
+    const dif = r2(est - c);
+    return '<td class="res c-contrato">' +
+      '<div class="ct-line"><b>' + fmt2(c) + '</b><span>h/año</span></div>' +
+      '<div class="ct-est">Estimado ' + fmt2(est) + ' h</div>' +
+      chipSaldo(dif) + '</td>';
+  }
+  function resumenContratoHtml(p, anio){
+    const c = contratoDe(p, anio);
+    if (c === null) return CONTRATO_PERSONAS.includes(p) ? '<span>Contrato <b>pendiente</b></span>' : '';
+    const est = totalAnualPersona(p, anio);
+    return '<span>Contrato <b>' + fmt2(c) + ' h/año</b></span><span>Estimado <b>' + fmt2(est) + ' h</b></span>' + chipSaldo(r2(est - c));
+  }
+  function totalEquipoContrato(anio, soloVisibles){
+    const lista = soloVisibles ? personasVisibles() : CONTRATO_PERSONAS;
+    let cont = 0, est = 0, todos = true;
+    lista.forEach(p => {
+      if (!CONTRATO_PERSONAS.includes(p)) return;
+      const c = contratoDe(p, anio);
+      if (c === null){ todos = false; return; }
+      cont = r2(cont + c); est = r2(est + totalAnualPersona(p, anio));
+    });
+    return { cont: cont, est: est, todos: todos, dif: r2(est - cont) };
+  }
+  function pintarContratoPanel(){
+    const filas = $('#cp-filas');
+    if (!filas) return;
+    if (contratoAnio === null) contratoAnio = anioDeSemana(estado.semana);
+    $$('.cp-yr').forEach(b => {
+      const on = String(b.dataset.anio) === String(contratoAnio);
+      b.classList.toggle('activo', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    filas.innerHTML = CONTRATO_PERSONAS.map(p => {
+      const v = contratoDe(p, contratoAnio);
+      return '<label class="cp-fila"><span class="cp-nom"><i class="pd t-' + GRUPO[p] + '"></i>' + esc(p) +
+        ' <small>' + esc(ROL[p] || '') + '</small></span>' +
+        '<span class="cp-inp"><input type="number" inputmode="decimal" min="0" step="0.1" data-persona="' + esc(p) +
+        '" aria-label="' + esc('Horas de contrato de ' + p + ' en ' + contratoAnio) + '" placeholder="Pendiente" value="' +
+        (v === null ? '' : esc(String(v))) + '">' +
+        '<span class="cp-un">h/año</span></span></label>';
+    }).join('');
+    const t = totalEquipoContrato(contratoAnio, false);
+    const estadoEl = $('#cp-estado');
+    if (estadoEl){
+      estadoEl.innerHTML = (t.todos && t.cont > 0)
+        ? 'Año <b>' + contratoAnio + '</b> · equipo: contrato <b>' + fmt2(t.cont) + ' h</b> · estimado <b>' + fmt2(t.est) + ' h</b> · ' + chipSaldo(t.dif)
+        : 'Año <b>' + contratoAnio + '</b> · ' + (contratoAnio === '2027' && !Object.keys(contratos['2027'] || {}).length
+            ? 'pendiente de las horas de la gestoría' : 'faltan horas por poner');
+    }
+    const res = $('#cp-resumen');
+    if (res){
+      const ys = anioDeSemana(estado.semana);
+      const t2 = totalEquipoContrato(ys, false);
+      res.textContent = 'Año ' + ys + (t2.todos && t2.cont > 0
+        ? ' · contrato ' + fmt2(t2.cont) + ' h · estimado ' + fmt2(t2.est) + ' h'
+        : ' · pendiente de horas');
+    }
+  }
+  function conectarContrato(){
+    const panel = $('#contrato-panel');
+    if (!panel) return;
+    panel.addEventListener('click', e => {
+      const b = e.target.closest('.cp-yr');
+      if (b){
+        contratoAnio = String(b.dataset.anio);
+        const g = $('#cp-guardado'); if (g) g.textContent = '';
+        pintarContratoPanel();
+      }
+    });
+    panel.addEventListener('input', e => {
+      if (e.target.closest('#cp-filas input')){
+        const g = $('#cp-guardado'); if (g) g.textContent = 'Cambios sin guardar.';
+      }
+    });
+    const guardarBtn = $('#cp-guardar');
+    if (guardarBtn){
+      guardarBtn.disabled = !servidorTurnos.comprobado;
+      guardarBtn.addEventListener('click', async () => {
+      if (!servidorTurnos.comprobado){
+        const gg = $('#cp-guardado'); if (gg) gg.textContent = 'Espera a que cargue el servidor…';
+        return;
+      }
+      const anio = String(contratoAnio);
+      const nuevo = {};
+      let mal = false;
+      $$('#cp-filas input').forEach(inp => {
+        const raw = String(inp.value || '').trim().replace(',', '.');
+        if (!raw) return;
+        const n = Number(raw);
+        if (!isFinite(n) || n < 0){ mal = true; return; }
+        nuevo[inp.dataset.persona] = r2(n);
+      });
+      const g = $('#cp-guardado');
+      if (mal){ if (g) g.textContent = 'Revisa las horas: tienen que ser números (0 o más).'; return; }
+      guardarBtn.disabled = true;
+      if (g) g.textContent = 'Guardando…';
+      if (servidorTurnos.disponible){
+        try {
+          const r = await fetch('api/turnos/contratos', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ anio: anio, horas: nuevo, quien: 'ge1', autor: 'Jefa' })
+          });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok || !d || !d.ok) throw new Error((d && d.error) || 'el servidor no guardó las horas');
+          aplicarTurnos(d);
+          anualCache = {};
+          render();
+          if (g) g.textContent = '✓ Guardado. La columna CONTRATO ya usa estas horas.';
+          toast('Horas de contrato guardadas.');
+        } catch (e) {
+          if (g) g.textContent = 'No se pudo guardar: ' + (e && e.message ? e.message : 'error');
+          toast('No se pudo guardar: ' + (e && e.message ? e.message : 'error'), true);
+        } finally {
+          guardarBtn.disabled = !servidorTurnos.comprobado;
+        }
+      } else {
+        contratos[anio] = nuevo;
+        guardarContratosLocal();
+        anualCache = {};
+        render();
+        if (g) g.textContent = '✓ Guardado en este navegador.';
+      }
+      });
+    }
+  }
+
   const BASE = new Map(SEMANAS.map(s => [s.id, new Map(s.filas.map(f => [f.persona, f.dias]))]));
   const MARCA = new Map(SEMANAS.map(s => [s.id, new Map(s.filas.map(f => [f.persona, f.marca || '']))]));
 
@@ -998,7 +1303,7 @@
      ====================================================================== */
   const estado = { semana: indiceSemanaActual(), incluirYo: false, soloLectura: false, ediciones: {}, rango: null };
   let almacenOk = true;
-  const servidorTurnos = { disponible: false, version: 0, borrador: null, publicado: null, historial: [] };
+  const servidorTurnos = { disponible: false, comprobado: false, version: 0, borrador: null, publicado: null, historial: [] };
   let temporizadorRemoto = 0;
   let guardandoRemoto = false;
   let publicandoRemoto = false;
@@ -1116,6 +1421,7 @@
     servidorTurnos.borrador = d.borrador || null;
     servidorTurnos.publicado = d.publicado || null;
     servidorTurnos.historial = Array.isArray(d.historial) ? d.historial : [];
+    return aplicarContratosServidor(d.contratos || {});
   }
   function actualizarBarra(extra){
     const barra = $('#turnos-sync');
@@ -1224,17 +1530,24 @@
       '<li>v' + esc(h.version) + ' · ' + esc(fechaTurno(h.fecha)) + ' · ' + esc(h.autor || 'Jefa') +
       ' · ' + esc(h.cambios || 0) + ' celdas</li>').join('') + '</ul>';
   }
+  function habilitarGuardarContrato(){
+    servidorTurnos.comprobado = true;
+    const b = $('#cp-guardar');
+    if (b) b.disabled = false;
+  }
   async function cargarRemoto(){
     actualizarBarra('Comprobando el servidor…');
     const d = await traerTurnos();
     if (!d){
       servidorTurnos.disponible = false;
+      habilitarGuardarContrato();
       actualizarNotaAlmacen();
       actualizarBarra('Sin servidor de turnos');
       return;
     }
     servidorTurnos.disponible = true;
-    aplicarTurnos(d);
+    habilitarGuardarContrato();
+    const contratosCambiados = aplicarTurnos(d);
     const tieneRemoto = !!(d.borrador || d.publicado);
     const fuente = d.borrador ? d.borrador.ediciones : (d.publicado ? d.publicado.ediciones : null);
     if (fuente !== null){
@@ -1246,6 +1559,7 @@
     } else {
       actualizarNotaAlmacen();
       actualizarBarra();
+      if (contratosCambiados) render();
       if (contarEdiciones() > 0){
         actualizarBarra('Subiendo los cambios locales como borrador…');
         await guardarBorradorRemoto(true);
@@ -1451,8 +1765,9 @@
   function htmlTabla(w, comp, festivos, fecha){
     const semana = SEMANAS[w];
     const id = semana.id;
+    const anio = String(semana.inicio).slice(0, 4);
     let cols = '<colgroup><col class="c-persona">' + '<col class="c-dia">'.repeat(7) +
-      '<col class="c-m"><col class="c-t"><col class="c-dyf"><col class="c-tot"></colgroup>';
+      '<col class="c-m"><col class="c-t"><col class="c-dyf"><col class="c-tot"><col class="c-contrato"></colgroup>';
 
     let thead = '<thead><tr><th class="col-persona" scope="col">TRABAJADORA</th>';
     for (let di = 0; di < 7; di++){
@@ -1465,7 +1780,8 @@
     thead += '<th class="col-res c-m" scope="col"><span class="res-et">M</span> <span class="res-sub">mañana L–S</span></th>' +
       '<th class="col-res c-t" scope="col"><span class="res-et">T</span> <span class="res-sub">tarde L–S</span></th>' +
       '<th class="col-res c-dyf" scope="col"><span class="res-et">DyF</span> <span class="res-sub">dom · fest</span></th>' +
-      '<th class="col-res c-tot" scope="col"><span class="res-et">TOTAL</span> <span class="res-sub">semana</span></th></tr></thead>';
+      '<th class="col-res c-tot" scope="col"><span class="res-et">TOTAL</span> <span class="res-sub">semana</span></th>' +
+      '<th class="col-res c-contrato" scope="col"><span class="res-et">CONTRATO</span> <span class="res-sub">global año</span></th></tr></thead>';
 
     let tbody = '<tbody>';
     personasVisibles().forEach(p => {
@@ -1490,7 +1806,8 @@
         '<td class="res c-m">' + fmt2(pp.m) + '</td>' +
         '<td class="res c-t">' + fmt2(pp.t) + '</td>' +
         '<td class="res c-dyf">' + fmt2(pp.dyf) + '</td>' +
-        '<td class="res c-tot">' + fmt2(pp.total) + ' h</td></tr>';
+        '<td class="res c-tot">' + fmt2(pp.total) + ' h</td>' +
+        celdaContratoHtml(p, anio) + '</tr>';
     });
     tbody += '</tbody>';
 
@@ -1501,10 +1818,15 @@
       tfoot += '<td class="' + tdc + '"><span class="dia-h">' + fmt2(comp.diasHoras[di]) + ' h</span> ' +
         '<span class="dia-p">' + n + (n === 1 ? ' persona' : ' personas') + '</span></td>';
     }
+    const tc = totalEquipoContrato(anio, true);
+    const pieContrato = (tc.todos && tc.cont > 0)
+      ? '<td class="res c-contrato"><div class="ct-line"><b>' + fmt2(tc.cont) + '</b><span>h/año</span></div>' +
+        '<div class="ct-est">Estimado ' + fmt2(tc.est) + ' h</div>' + chipSaldo(tc.dif) + '</td>'
+      : '<td class="res c-contrato ct-pend"><span class="ct-chip pend">Pendiente</span></td>';
     tfoot += '<td class="res c-m">' + fmt2(comp.m) + '</td>' +
       '<td class="res c-t">' + fmt2(comp.t) + '</td>' +
       '<td class="res c-dyf">' + fmt2(comp.dyf) + '</td>' +
-      '<td class="res c-tot">' + fmt2(comp.total) + ' h</td></tr></tfoot>';
+      '<td class="res c-tot">' + fmt2(comp.total) + ' h</td>' + pieContrato + '</tr></tfoot>';
 
     return '<table class="tabla" aria-label="' + esc('Turnos de la Semana ' + semana.numero + ' (' + semana.id.replace('-', ' – ') + ')') + '">' +
       cols + thead + tbody + tfoot + '</table>';
@@ -1577,6 +1899,7 @@
 
   function renderResumen(comp){
     const filas = personasVisibles();
+    const anio = anioDeSemana(estado.semana);
     $('#res-total').innerHTML = 'Total <b>' + fmt2(comp.total) + ' h</b>';
     $('#res-cards').innerHTML = filas.map(p => {
       const pp = comp.porPersona[p];
@@ -1592,7 +1915,9 @@
         '<div class="rc-bar" aria-hidden="true">' + barra + '</div>' +
         '<div class="rc-datos"><span><i class="lp t-manana"></i>M ' + fmt2(pp.m) + '</span>' +
         '<span><i class="lp t-tarde"></i>T ' + fmt2(pp.t) + '</span>' +
-        '<span><i class="lp t-finde"></i>DyF ' + fmt2(pp.dyf) + '</span></div></div>';
+        '<span><i class="lp t-finde"></i>DyF ' + fmt2(pp.dyf) + '</span></div>' +
+        (function(){ const rc = resumenContratoHtml(p, anio); return rc ? '<div class="rc-contrato">' + rc + '</div>' : ''; })() +
+        '</div>';
     }).join('');
     $('#res-nota').innerHTML = 'M <b>' + fmt2(comp.m) + '</b> · T <b>' + fmt2(comp.t) + '</b> · DyF <b>' + fmt2(comp.dyf) +
       '</b> = <b>' + fmt2(comp.total) + ' h</b> · ' + filas.length + ' filas visibles' +
@@ -1618,6 +1943,7 @@
 
   function render(opts){
     opts = opts || {};
+    anualCache = {};
     const weeks = semanasVisibles();
     const filas = personasVisibles();
     const comps = {};
@@ -1694,6 +2020,9 @@
     engancharScrolls();
     actualizarDiasActivos(true);
     actualizarNotaAlmacen();
+    const ySem = anioDeSemana(estado.semana);
+    if (contratoAnioSemana !== ySem){ contratoAnioSemana = ySem; contratoAnio = ySem; }
+    pintarContratoPanel();
     try {
       if (window.parent && window.parent !== window) {
         const w = SEMANAS[estado.semana] || SEMANAS[0];
@@ -2447,11 +2776,14 @@
   function iniciar(){
     /* incrustada en la app (pestaña «Turno» de la Jefa): sin cabecera, notas ni pie de demo */
     try { if (window.parent && window.parent !== window) document.body.classList.add('embed'); } catch (e) { /* */ }
+    try { if (new URLSearchParams(String(location.search || '')).get('embed') === '1') document.body.classList.add('embed'); } catch (e) { /* */ }
     cargarEstado();
+    cargarContratos();
     const hash = leerHash();
     construirSelectTurnos();
     conectarEventos();
     conectarTurnos();
+    conectarContrato();
     actualizarBarra();
     render();
     cargarRemoto();

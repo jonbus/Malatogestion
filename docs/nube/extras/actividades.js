@@ -6,6 +6,7 @@
     { id:"t2", nombre:"Tienda 2", tipo:"tienda", generico:false },
     { id:"t3", nombre:"Tienda 3", tipo:"tienda", generico:false },
     { id:"g-coord", nombre:"Coordinación genérico", tipo:"coordinacion", generico:true, nota:"aplica a 2 coordinadoras" },
+    { id:"g-asador", nombre:"Asador", tipo:"asador", generico:true, nota:"solo sábados, domingos y festivos" },
     { id:"c1", nombre:"Coordinación 1", tipo:"coordinacion", generico:false },
     { id:"c2", nombre:"Coordinación 2", tipo:"coordinacion", generico:false },
     { id:"jefa", nombre:"Jefa", tipo:"gerencia", generico:false }
@@ -27,9 +28,9 @@
   const esc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
   const clone=o=>JSON.parse(JSON.stringify(o||{}));
 
-  function snapshot(){ return { tienda:clone(DATOS.tienda), coordinacion:clone(DATOS.coordinacion), gerencia:clone(DATOS.gerencia) }; }
-  function asegurar(){ if(!ACT||typeof ACT!=="object") ACT=snapshot(); ACT.tienda=ACT.tienda||clone(DATOS.tienda); ACT.coordinacion=ACT.coordinacion||clone(DATOS.coordinacion); ACT.gerencia=ACT.gerencia||clone(DATOS.gerencia); }
-  function aplicar(){ if(!ACT) return; try{ if(ACT.tienda) DATOS.tienda=ACT.tienda; if(ACT.coordinacion) DATOS.coordinacion=ACT.coordinacion; if(ACT.gerencia) DATOS.gerencia=ACT.gerencia; }catch(e){} }
+  function snapshot(){ return { tienda:clone(DATOS.tienda), coordinacion:clone(DATOS.coordinacion), gerencia:clone(DATOS.gerencia), asador:clone(DATOS.asador) }; }
+  function asegurar(){ if(!ACT||typeof ACT!=="object") ACT=snapshot(); ACT.tienda=ACT.tienda||clone(DATOS.tienda); ACT.coordinacion=ACT.coordinacion||clone(DATOS.coordinacion); ACT.gerencia=ACT.gerencia||clone(DATOS.gerencia); ACT.asador=ACT.asador||clone(DATOS.asador); }
+  function aplicar(){ if(!ACT) return; try{ if(ACT.tienda) DATOS.tienda=ACT.tienda; if(ACT.coordinacion) DATOS.coordinacion=ACT.coordinacion; if(ACT.gerencia) DATOS.gerencia=ACT.gerencia; if(ACT.asador) DATOS.asador=ACT.asador; }catch(e){} }
   window.aplicarActividades=aplicar;
   async function cargarConfig(){
     try{
@@ -44,7 +45,7 @@
 
   function perfil(id){ return PERFILES.find(p=>p.id===id); }
   function genericoDe(tipo){ return PERFILES.find(p=>p.generico&&p.tipo===tipo); }
-  function dataDe(p){ if(p.tipo==="tienda") return ACT.tienda; if(p.tipo==="coordinacion") return ACT.coordinacion; return ACT.gerencia; }
+  function dataDe(p){ if(p.tipo==="tienda") return ACT.tienda; if(p.tipo==="coordinacion") return ACT.coordinacion; if(p.tipo==="asador") return ACT.asador; return ACT.gerencia; }
 
   function limpiarSec(v){ return String(v || "").replace(/^(?:L-S|DyF)\s*·\s*/i, "").replace(/^BLOQUE\s*\d+\s*·\s*/i, "").trim(); }
   function nombreDe(D,key,def){ return (D.nombres && D.nombres[key]) || def; }
@@ -64,6 +65,22 @@
         out.push({id:t+":antes", nombre:nombreDe(D[t],"antes","Antes de irse"), momento:n, arr:D[t].antes, pre:t[0]+"a", setNombre:v=>ponerNombre(D[t],"antes",v)});
       });
       (D.cierre||[]).forEach((s,i)=>out.push({id:"cierre:"+i, nombre:String(s.sec||""), momento:"Cierre", arr:s.tareas, pre:i+"_", cierre:true, idx:i, setNombre:v=>s.sec=String(v||"").trim()}));
+      return out;
+    }
+    if(p.tipo==="asador"){
+      const out=[];
+      ["sabado","domingo"].forEach(d=>{
+        const x=(D.inicio||{})[d];
+        if(!x) return;
+        out.push({id:"asador:inicio:"+d, nombre:x.titulo || ("Tareas ordinarias de "+d),
+          momento:"Inicio de jornada", arr:x.tareas||[], pre:d==="sabado"?"is":"id",
+          setNombre:v=>{x.titulo=String(v||"").trim()||x.titulo;}});
+      });
+      (D.enAsador||[]).forEach((b,i)=>{
+        out.push({id:"asador:en:"+i, nombre:b.titulo || ("Bloque "+(i+1)),
+          momento:"En el Asador", arr:b.tareas||[], pre:"e"+i+"_",
+          setNombre:v=>{b.titulo=String(v||"").trim()||b.titulo;}});
+      });
       return out;
     }
     if(p.tipo==="coordinacion"){
@@ -101,7 +118,7 @@
   }
 
   function inherited(p){ return p.generico?null:genericoDe(p.tipo); }
-  function nActs(p){ if(p.tipo==="gerencia") return bloquesDe(p).reduce((s,b)=>s+(b.arr||[]).length,0); const g=inherited(p); const gg=g?bloquesDe(g):[]; return gg.reduce((s,b)=>s+(b.arr||[]).length,0); }
+  function nActs(p){ if(p.tipo==="gerencia"||p.tipo==="asador") return bloquesDe(p).reduce((s,b)=>s+(b.arr||[]).length,0); const g=inherited(p); const gg=g?bloquesDe(g):[]; return gg.reduce((s,b)=>s+(b.arr||[]).length,0); }
   function totalDefiniciones(){ const count=(p)=>bloquesDe(p).reduce((s,b)=>s+(b.arr||[]).length,0); return count(PERFILES.find(p=>p.id==="g-tienda"))+count(PERFILES.find(p=>p.id==="g-coord"))+count(PERFILES.find(p=>p.id==="jefa")); }
   function totalBloques(){ return bloquesDe(PERFILES.find(p=>p.id==="g-tienda")).length+bloquesDe(PERFILES.find(p=>p.id==="g-coord")).length+bloquesDe(PERFILES.find(p=>p.id==="jefa")).length; }
   function totalActivas(){ let n=0; ["g-tienda","g-coord","jefa"].forEach(id=>{ const p=perfil(id); bloquesDe(p).forEach(b=>n+=(b.arr||[]).filter(t=>t.activa!==false).length); }); return n; }
@@ -134,19 +151,23 @@
   }
   function nBloquesPerfil(p){
     if(p.tipo==="gerencia") return bloquesDe(p).length;
+    if(p.tipo==="asador") return bloquesDe(p).length;
     const g=inherited(p); return g?bloquesDe(g).length:0;
   }
   function nActsPerfil(p){
     if(p.tipo==="gerencia") return bloquesDe(p).reduce((s,b)=>s+b.arr.length,0);
+    if(p.tipo==="asador") return bloquesDe(p).reduce((s,b)=>s+(b.arr||[]).length,0);
     const g=inherited(p); return g?bloquesDe(g).reduce((s,b)=>s+b.arr.length,0):0;
   }
   function progresoBloque(b){
     let tot=0, hec=0;
+    const esAsador=String(b.id||"").startsWith("asador:");
+    const marca=(f,k)=>esAsador && typeof hechaRolEn==="function" ? hechaRolEn(f,"as",k) : hechaEn(f,k);
     (b.arr||[]).forEach((t,i)=>{
       if(t.aviso) return;
       const partes=Array.isArray(t.partes)?t.partes:[];
-      if(partes.length){ tot+=partes.length; partes.forEach((_,j)=>{ if(hechaEn(fechaSel,b.pre+i+"."+j)) hec++; }); }
-      else { tot++; if(hechaEn(fechaSel,b.pre+i)) hec++; }
+      if(partes.length){ tot+=partes.length; partes.forEach((_,j)=>{ if(marca(fechaSel,b.pre+i+"."+j)) hec++; }); }
+      else { tot++; if(marca(fechaSel,b.pre+i)) hec++; }
     });
     return {tot,hec,pct:tot?Math.round(100*hec/tot):0};
   }
@@ -158,6 +179,7 @@
     const activa=t.activa!==false;
     if(!editable){
       return `<div class="tarea ro"><span class="dot ${activa?"on":""}"></span><span class="t-read">${esc(t.t)}</span>${partes.length?`<span class="cuenta">${partes.length} sub</span>`:""}</div>` +
+        (t.n?`<span class="t-n-ro">${esc(t.n)}</span>`:"") +
         (partes.length?`<div class="subpanel ro"><div class="sub-lista">${partes.map(s=>`<div class="sub-fila"><span class="sub-bullet">↳</span><span>${esc(s)}</span></div>`).join("")}</div></div>`:"");
     }
     return `<div class="tarea ${activa?"":"inactiva"}">
@@ -166,6 +188,7 @@
       <button class="sub-toggle" type="button" data-act-toggle-sub data-key="${esc(key)}">${abierto?"▾":"▸"} ${partes.length} subtarea${partes.length===1?"":"s"}</button>
       <button class="switch ${activa?"on":""}" type="button" data-act-switch data-b="${esc(b.id)}" data-i="${i}" aria-label="Activa"><span></span></button>
       <button class="mini-del" type="button" data-act-del-t data-b="${esc(b.id)}" data-i="${i}">Quitar</button>
+      <input class="t-n" data-act-n data-b="${esc(b.id)}" data-i="${i}" value="${esc(t.n||"")}" placeholder="Observación (opcional)" maxlength="300">
     </div>` +
     (abierto?`<div class="subpanel"><div class="sub-lista">
       ${partes.map((sub,j)=>`<div class="sub-fila"><span class="sub-bullet">↳</span><input class="sub-input" value="${esc(sub)}" data-act-sub data-b="${esc(b.id)}" data-i="${i}" data-j="${j}" maxlength="200"><button class="sub-x" type="button" data-act-del-sub data-b="${esc(b.id)}" data-i="${i}" data-j="${j}">×</button></div>`).join("")}
@@ -183,9 +206,10 @@
     if(!tabs.includes(fTab)) fTab=tabs[0];
     const bloques=bloquesDe(base).filter(b=>b.momento===fTab);
     const grupos=[
-      {t:"Genéricos", ps:PERFILES.filter(x=>x.generico)},
+      {t:"Genéricos", ps:PERFILES.filter(x=>x.generico && x.tipo!=="asador")},
       {t:"Tiendas", ps:PERFILES.filter(x=>x.tipo==="tienda"&&!x.generico)},
       {t:"Coordinación", ps:PERFILES.filter(x=>x.tipo==="coordinacion"&&!x.generico)},
+      {t:"Asador", ps:PERFILES.filter(x=>x.tipo==="asador")},
       {t:"Jefatura", ps:PERFILES.filter(x=>x.tipo==="gerencia")}
     ];
     let html=`<style>
@@ -229,7 +253,10 @@
       .bcab .prog{width:72px;height:6px;border-radius:99px;background:#E9F2EC;overflow:hidden;flex:0 1 auto;min-width:38px}.bcab .prog span{display:block;height:100%;background:#1E9A45;border-radius:99px}
       .bcab .acciones-b{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;flex:0 0 auto;max-width:150px}
       .tareas{display:none;border-top:1px solid #F0F6F2;padding:2px 9px 7px}.bloque.abierto .tareas{display:block}
-      .tarea{display:flex;align-items:center;gap:5px;padding:6px 1px;border-bottom:1px solid #F5FAF7;min-height:36px}
+      .tarea{display:flex;align-items:center;gap:5px;padding:6px 1px;border-bottom:1px solid #F5FAF7;min-height:36px;flex-wrap:wrap}
+      .t-n{flex:1 1 100%;margin:2px 0 1px 18px;border:1px solid transparent;background:transparent;border-radius:5px;padding:2px 4px;font:inherit;font-size:9.5px;color:#5E6E63;width:calc(100% - 18px)}
+      .t-n:hover{border-color:#D6EDDD;background:#fff}.t-n:focus{outline:none;border-color:#2EC258;background:#fff;box-shadow:0 0 0 3px rgba(46,194,88,.12)}
+      .t-n-ro{flex:1 1 100%;margin:0 0 3px 22px;font-size:9.5px;color:#7A877D}
       .tarea .dot{width:7px;height:7px;border-radius:50%;background:#D9E7DE;flex:0 0 auto}.tarea .dot.on{background:#1E9A45}
       .t-input{border:1px solid transparent;background:transparent;border-radius:5px;padding:3px 4px;font:inherit;font-size:11px;color:#13251A;flex:1;min-width:100px;width:100%}
       .t-input:hover{border-color:#D6EDDD;background:#fff}.t-input:focus{outline:none;border-color:#2EC258;background:#fff;box-shadow:0 0 0 3px rgba(46,194,88,.12)}
@@ -265,8 +292,8 @@
           return `<div class="act-grupo"><span>${g.t}</span><span>${ps.length}</span></div>` + ps.map(x=>{
             const gen=x.generico;
             return `<button class="pick ${gen?"gen":""} ${x.id===perfilSel?"on":""}" type="button" data-pick="${x.id}">
-              <span class="ini">${gen?(x.tipo==="tienda"?"T":"C"):(x.id==="jefa"?"J":(x.tipo==="coordinacion"?"C":"")+x.nombre.replace(/\D/g,""))}</span>
-              <span class="txt"><b>${esc(x.nombre)}</b><small>${gen?(x.tipo==="tienda"?"Aplica a 3 tiendas":"Aplica a 2 coordinadoras"):(x.id==="jefa"?"Solo Jefa":"Hereda de "+esc(genericoDe(x.tipo)?.nombre||""))}</small></span>
+              <span class="ini">${gen?(x.tipo==="tienda"?"T":x.tipo==="asador"?"A":"C"):(x.id==="jefa"?"J":(x.tipo==="coordinacion"?"C":"")+x.nombre.replace(/\D/g,""))}</span>
+              <span class="txt"><b>${esc(x.nombre)}</b><small>${gen?(x.tipo==="tienda"?"Aplica a 3 tiendas":x.tipo==="asador"?"Puesto de fin de semana":"Aplica a 2 coordinadoras"):(x.id==="jefa"?"Solo Jefa":"Hereda de "+esc(genericoDe(x.tipo)?.nombre||""))}</small></span>
               <span class="num">${nBloquesPerfil(x)}</span>
             </button>`;
           }).join("");
@@ -275,12 +302,12 @@
       <main class="act-main">
         <div class="detalle">
           <div class="miga">Perfiles / <b>${esc(p.nombre)}</b></div>
-          <div class="det-head"><div><h2>${esc(p.nombre)}</h2>${p.generico?`<span class="det-tag">${p.tipo==="tienda"?"Aplica a 3 tiendas":"Aplica a 2 coordinadoras"}</span>`:p.id==="jefa"?`<span class="det-tag">Solo Jefa</span>`:`<span class="det-tag">Hereda de ${esc(base.nombre)}</span>`}</div>
+          <div class="det-head"><div><h2>${esc(p.nombre)}</h2>${p.generico?`<span class="det-tag">${p.tipo==="tienda"?"Aplica a 3 tiendas":p.tipo==="asador"?"Puesto de fin de semana":"Aplica a 2 coordinadoras"}</span>`:p.id==="jefa"?`<span class="det-tag">Solo Jefa</span>`:`<span class="det-tag">Hereda de ${esc(base.nombre)}</span>`}</div>
             <div class="det-acciones">
-              ${(p.generico&&p.tipo!=="gerencia")||p.id==="jefa"?`<button class="act-btn" type="button" data-act-add-bloque="${p.id}">+ Bloque</button>`:""}
+              ${(p.generico&&p.tipo!=="gerencia"&&p.tipo!=="asador")||p.id==="jefa"?`<button class="act-btn" type="button" data-act-add-bloque="${p.id}">+ Bloque</button>`:""}
               ${p.id==="jefa"&&Object.keys(ACT.gerencia.ocultos||{}).filter(k=>ACT.gerencia.ocultos[k]).length?`<button class="act-btn" type="button" data-restaurar-bloques>Restaurar bloques (${Object.keys(ACT.gerencia.ocultos||{}).filter(k=>ACT.gerencia.ocultos[k]).length})</button>`:""}
-              <button class="act-btn" type="button" data-estado-perfil>Estado de este perfil</button>
-              <button class="act-btn primary" type="button" data-act-ver-estado>Ver estado</button>
+              ${p.tipo!=="asador"?`<button class="act-btn" type="button" data-estado-perfil>Estado de este perfil</button>
+              <button class="act-btn primary" type="button" data-act-ver-estado>Ver estado</button>`:""}
             </div>
           </div>
           <div class="tabs">${tabs.map(t=>`<button class="tab ${t===fTab?"on":""}" type="button" data-tab="${esc(t)}">${esc(t)} <span style="opacity:.65">${bloquesDe(base).filter(b=>b.momento===t).length}</span></button>`).join("")}</div>
@@ -304,13 +331,16 @@
             </div>`;
           }).join(""):`<div class="vacio">No hay bloques en este momento.</div>`}
         </div>
-        <div class="act-foot"><span class="pista">${editable?"Los cambios del genérico se aplican a todos los del mismo tipo.":"Vista heredada · solo lectura"}</span><div class="acc"><button class="act-btn" type="button" data-act-ver-estado>Ver estado</button><button class="act-save" type="button" data-act-save>Guardar cambios</button></div></div>
+        <div class="act-foot"><span class="pista">${editable?"Los cambios del genérico se aplican a todos los del mismo tipo.":"Vista heredada · solo lectura"}</span><div class="acc">${p.tipo!=="asador"?`<button class="act-btn" type="button" data-act-ver-estado>Ver estado</button>`:""}<button class="act-save" type="button" data-act-save>Guardar cambios</button></div></div>
       </main>
     </div>`;
-    /* la barra de días: se puede mirar cualquier día, no solo el de hoy (D-413) */
-    html = `<div class="act-dias" style="display:flex;gap:5px;flex-wrap:wrap;justify-content:center;margin:6px 0 8px">` +
-      DIAS.map(([k, n]) => `<button type="button" data-dia-act="${k}" style="font:800 12px/1 system-ui;padding:7px 10px;border-radius:999px;cursor:pointer;border:1px solid ${diaAct === k ? "#1E7A3C" : "#DDE3DF"};background:${diaAct === k ? "#1E7A3C" : "#fff"};color:${diaAct === k ? "#fff" : "#4B5A50"}">${n}</button>`).join("") +
-      `</div>` + html;
+    /* la barra de días: se puede mirar cualquier día, no solo el de hoy (D-413).
+       El Asador tiene sábado y domingo en el mismo perfil, así que no la necesita. */
+    if(p.tipo !== "asador"){
+      html = `<div class="act-dias" style="display:flex;gap:5px;flex-wrap:wrap;justify-content:center;margin:6px 0 8px">` +
+        DIAS.map(([k, n]) => `<button type="button" data-dia-act="${k}" style="font:800 12px/1 system-ui;padding:7px 10px;border-radius:999px;cursor:pointer;border:1px solid ${diaAct === k ? "#1E7A3C" : "#DDE3DF"};background:${diaAct === k ? "#1E7A3C" : "#fff"};color:${diaAct === k ? "#fff" : "#4B5A50"}">${n}</button>`).join("") +
+        `</div>` + html;
+    }
     const c=document.getElementById("cuerpo"); c.innerHTML=html;
     c.querySelectorAll("[data-dia-act]").forEach(x => x.addEventListener("click", ()=>{
       diaAct = x.dataset.diaAct; pintar();
@@ -332,6 +362,7 @@
     c.querySelectorAll("[data-act-add-sub]").forEach(x=>x.addEventListener("click",()=>{const b=bDe(x),i=Number(x.dataset.i),t=b&&b.arr[i];if(t){t.partes=Array.isArray(t.partes)?t.partes:[];t.partes.push("Nueva subtarea");tareasAbiertas.add(b.id+"|"+i);pintaActividades();}}));
     c.querySelectorAll("[data-act-del-sub]").forEach(x=>x.addEventListener("click",()=>{const b=bDe(x),i=Number(x.dataset.i),j=Number(x.dataset.j),t=b&&b.arr[i];if(t&&Array.isArray(t.partes)&&confirm("¿Quitar la subtarea?")){t.partes.splice(j,1);pintaActividades();}}));
     c.querySelectorAll("[data-act-t]").forEach(inp=>inp.addEventListener("input",()=>{const b=bDe(inp),i=Number(inp.dataset.i);if(b&&b.arr[i])b.arr[i].t=inp.value;}));
+    c.querySelectorAll("[data-act-n]").forEach(inp=>inp.addEventListener("input",()=>{const b=bDe(inp),i=Number(inp.dataset.i);if(b&&b.arr[i])b.arr[i].n=inp.value;}));
     c.querySelectorAll("[data-act-sub]").forEach(inp=>inp.addEventListener("input",()=>{const b=bDe(inp),i=Number(inp.dataset.i),j=Number(inp.dataset.j),t=b&&b.arr[i];if(t&&Array.isArray(t.partes))t.partes[j]=inp.value;}));
     c.querySelectorAll("[data-act-switch]").forEach(x=>x.addEventListener("click",()=>{const b=bDe(x),i=Number(x.dataset.i),t=b&&b.arr[i];if(t){t.activa=!t.activa;pintaActividades();}}));
     c.querySelectorAll("[data-act-save]").forEach(x=>x.addEventListener("click",guardar));
@@ -343,6 +374,7 @@
 
   function addBloque(id){
     const p=perfil(id); if(!p) return;
+    if(p.tipo==="asador") return;
     if(p.id==="jefa"){
       ACT.gerencia.extra=Array.isArray(ACT.gerencia.extra)?ACT.gerencia.extra:[];
       ACT.gerencia.extra.push({nombre:"Bloque nuevo",momento:"Día",tareas:[{t:"Nueva actividad",n:"",partes:[]}]});
@@ -356,6 +388,7 @@
   }
   function delBloque(key){
     const p=perfil(perfilAbierto);
+    if(p.tipo==="asador") return;
     const b=bloquesDe(p).find(x=>x.id===key); if(!b) return;
     if(!confirm("¿Quitar el bloque «"+b.nombre+"»?")) return;
     if(b.extra!==undefined){
