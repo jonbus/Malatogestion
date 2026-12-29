@@ -9098,13 +9098,13 @@ function resumenContratoFichaHtml(p){
 function pintaTrabajadoresJefa(){
   const c = document.getElementById("cuerpo");
   const s = document.getElementById("sub");
-  if(s) s.textContent = "TrabajadorAs · Jefa";
+  if(s) s.textContent = "Trabajadoras · Jefa";
   const todos = Object.keys(INICIALES || {}).map(id => Object.assign({ id: id }, INICIALES[id] || {}));
   if(trabEditando && !todos.some(x => x.id === trabEditando)) trabEditando = "";
   const edit = trabEditando ? todos.find(x => x.id === trabEditando) : null;
   const nuevo = !edit && !!trabNuevoPuesto;
   const formAbierto = !!edit || nuevo;
-  let html = `<h2 class="bloque">TrabajadorAs<small>${todos.length}</small></h2>` +
+  let html = `<h2 class="bloque">Trabajadoras<small>${todos.length}</small></h2>` +
     `<div class="lista"><div class="item"><div class="cab-item" style="cursor:default"><span class="txt">` +
     `<b>Altas, cambios y bajas</b>` +
     `<span class="n">Todas las trabajadoras por puesto. Solo la Jefa puede cambiar esta lista. ` +
@@ -9495,7 +9495,7 @@ const MENU_POR_PUESTO = {
     ["actividades", "Actividades", "🧩"],
     ["informes", "Informes", "📊"],
     ["historial", "Historial", "🕘"],
-    ["trabajadores", "TrabajadorAs", "👥"],
+    ["trabajadores", "Trabajadoras", "👥"],
     ["general", "El día", "📋"],
     ["turno", "Turno", "📅"],
     ["laboral", "Calendario laboral", "🗓"]
@@ -11582,7 +11582,7 @@ document.addEventListener("keydown", function(ev){
 }, true);
 
 /* arranque */
-const VERSION = "v-2026-12-29-185";   /* TrabajadorAs: altas, edición, bajas y horas de contrato */
+const VERSION = "v-2026-12-29-186";   /* Trabajadoras: altas, edición, bajas y horas de contrato */
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();
