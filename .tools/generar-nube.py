@@ -11058,8 +11058,8 @@ function retFechaTxt(f){
 }
 function retPuedeEditarReclamo(r){
   if(!r || r.reclamado !== true) return false;
-  if(retiradosGestion()) return true;
-  return !!(quien && r.recPor && String(r.recPor) === String(quien.id));
+  /* La reclamación es de gestión: Jefa o coordinación. Tienda solo apunta. */
+  return retiradosGestion();
 }
 function retRecMarcaHtml(r){
   const abierta = String(retRecAbierto) === String(r.id);
@@ -11124,6 +11124,7 @@ function retRecFormHtml(r){
   `</div>`;
 }
 function retAbrirReclamo(id, abierto){
+  if(!retiradosGestion()) return;
   const r = (retirados || []).find(x => String(x.id) === String(id));
   if(!r || r.archivado === true || r.reclamado === true){
     retRecAbierto = ""; pinta(); return;
@@ -11155,6 +11156,7 @@ function retCampoRec(campo, valor){
 }
 async function retGuardarReclamo(){
   if(retRecGuardando || !quien) return;
+  if(!retiradosGestion()){ toast("Solo la Jefa y las coordinadoras pueden reclamar.", true); return; }
   const id = retRecAbierto;
   const r = (retirados || []).find(x => String(x.id) === String(id));
   if(!r){ retRecAbierto = ""; pinta(); return; }
@@ -11324,7 +11326,8 @@ function retFila(r, conFecha){
               `onclick="retPedirQuitarReclamo(this.dataset.id)">↩ Quitar reclamación</button>` +
           `</div>`
         : "");
-  } else {
+  } else if(gestion){
+    /* La casilla Reclamado solo la ven y la usan Jefa y coordinación. */
     reclamo = retRecMarcaHtml(r) + (recAbierta ? retRecFormHtml(r) : "");
   }
   const cuando = (conFecha && r.fecha ? retFechaTxt(r.fecha) + " · " : "") +
@@ -11552,7 +11555,7 @@ function pintaRetirados(){
     }
     html += `<p class="ret-nota">Aquí salen los retirados que ya se han reclamado, aunque sean de días anteriores. ` +
       `La casilla <b>Reclamado</b> del Listado activo abre la ficha; se puede cambiar mientras el retirado siga aquí. ` +
-      `La Jefa y las coordinadoras pueden archivar o quitar la reclamación; quien la apuntó también puede cambiarla o quitarla.</p>`;
+      `La Jefa y las coordinadoras pueden cambiar la ficha, quitar la reclamación o archivar el retirado.</p>`;
   } else {
     /* Listado activo: los del día elegido, no archivados y sin reclamar */
     if(retAviso) html += `<div id="ret-aviso" class="ret-aviso">${escapaTexto(retAviso)}</div>`;
@@ -11579,11 +11582,11 @@ function pintaRetirados(){
         `${unidades === 1 ? "unidad" : "unidades"} · <b>${euros(costeVisible)}</b></div>`;
     }
     html += `<p class="ret-nota">` +
-      `La casilla <b>Reclamado</b> abre la ficha y pasa el retirado a la pestaña Reclamados. ` +
       (gestion
-        ? `Los botones <b>Editar</b> y <b>Archivar</b> son de la Jefa y las coordinadoras; al archivar, el retirado sale de este listado y se borra su foto. `
-        : `Solo la Jefa y las coordinadoras pueden editar o archivar. `) +
-      `Todo el mundo puede apuntar y reclamar. Aquí solo salen los retirados activos que no se han reclamado todavía ` +
+        ? `La casilla <b>Reclamado</b> abre la ficha y pasa el retirado a la pestaña Reclamados. ` +
+          `Los botones <b>Editar</b> y <b>Archivar</b> son de la Jefa y las coordinadoras; al archivar, el retirado sale de este listado y se borra su foto. `
+        : `La reclamación la hacen la Jefa y las coordinadoras; en Tienda solo se apunta el retirado. `) +
+      `Todo el mundo puede apuntar. Aquí solo salen los retirados activos que no se han reclamado todavía ` +
       `(los reclamados están en su pestaña; los archivados ya no salen).</p>`;
   }
   if(retAQuitar) html += retQuitarReclamoHtml();
@@ -11725,7 +11728,7 @@ document.addEventListener("keydown", function(ev){
 }, true);
 
 /* arranque */
-const VERSION = "v-2026-12-29-181";   /* perfil Asador en Actividades (Jefa) */
+const VERSION = "v-2026-12-29-182";   /* perfil Asador en Actividades (Jefa) */
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();
@@ -11744,6 +11747,27 @@ festivosAsadorListos = cargarFestivosAsador();
     }
   }catch(e){}
 })();
+/* Si se da de alta un Asador mientras el login está abierto (en otro
+   dispositivo o en otra pestaña), el botón aparece sin recargar: se refresca
+   la lista al volver a la página y cada 12 s mientras no haya nadie dentro. */
+async function refrescarTrabajadoresLogin(){
+  if(quien) return;
+  try{
+    const r = await fetch("api/trabajadores", { cache: "no-store" });
+    if(!r.ok) return;
+    const d = await r.json();
+    if(!d || !d.trabajadores) return;
+    const antes = JSON.stringify(INICIALES);
+    INICIALES = d.trabajadores;
+    if(typeof actualizarGenteNotas === "function") actualizarGenteNotas();
+    if(JSON.stringify(INICIALES) !== antes) pintarLogin();
+  }catch(e){}
+}
+window.addEventListener("focus", () => { if(!quien) refrescarTrabajadoresLogin(); });
+document.addEventListener("visibilitychange", () => {
+  if(!document.hidden && !quien) refrescarTrabajadoresLogin();
+});
+setInterval(() => { if(!quien) refrescarTrabajadoresLogin(); }, 12000);
 /* si este dispositivo ya entró esta semana, no se pide la contraseña (D-365) */
 (async () => {
   try{

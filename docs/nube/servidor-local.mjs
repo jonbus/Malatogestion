@@ -935,6 +935,12 @@ const servidor = http.createServer(async (req, res) => {
     if (sesion && sesion.prueba && url.pathname === '/api/registro') {
       return responderJson(res, 200, { ok: true, registro: [] });
     }
+    /* Las horas de contrato de Turno solo las cambia la Jefa: se exige su
+       cookie de gerencia además de la comprobación que hace el núcleo. */
+    if (url.pathname === '/api/turnos/contratos' && req.method === 'POST' &&
+        !gerenciaValida(req)) {
+      return responderJson(res, 401, { ok: false, error: 'solo la Jefa' });
+    }
     const salida = await (sesion && sesion.prueba ? manejarPrueba : manejar)(
       { metodo: req.method, ruta: url.pathname, cuerpo });
     const cabeceras = { 'Content-Type': 'application/json; charset=utf-8',

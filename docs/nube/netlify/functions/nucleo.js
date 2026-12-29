@@ -51,7 +51,33 @@ function estadoVacio() {
    (la base no viaja aquí). Así el KV no duplica las 53 semanas y se puede
    auditar qué celdas cambian en cada publicación. */
 function turnosVacio() {
-  return { version: 0, borrador: null, publicado: null, historial: [] };
+  return { version: 0, borrador: null, publicado: null, historial: [], contratos: {} };
+}
+
+/* Horas de contrato por persona y año (las fija la gestoría). Se guardan
+   dentro del estado de turnos, aparte del borrador/publicado, y solo la Jefa
+   puede cambiarlas. Estructura: { '2026': { 'OP 1': 938.5, ..., 'YO': 2060 },
+   '2027': { ... } }. Los años vacíos se conservan como {} para poder borrar
+   todas las horas de un año. */
+const CONTRATO_PERSONAS_TURNO = ['OP 1', 'OP 2', 'OP 3', 'COORD 1', 'COORD 2', 'YO'];
+function normalizarContratosTurno(raw) {
+  const salida = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return salida;
+  for (const anio of Object.keys(raw).slice(0, 4)) {
+    if (!/^20\d{2}$/.test(anio)) continue;
+    const y = raw[anio];
+    if (!y || typeof y !== 'object' || Array.isArray(y)) continue;
+    const horas = {};
+    for (const persona of CONTRATO_PERSONAS_TURNO) {
+      if (!Object.prototype.hasOwnProperty.call(y, persona)) continue;
+      const v = y[persona];
+      if (v === null || v === '' || v === undefined) continue;
+      const n = Number(v);
+      if (Number.isFinite(n) && n >= 0 && n <= 3000) horas[persona] = Math.round(n * 100) / 100;
+    }
+    salida[anio] = horas;
+  }
+  return salida;
 }
 
 function celdaTurnoNormalizada(raw) {
@@ -122,6 +148,7 @@ function turnosNormalizados(raw) {
   salida.historial = Array.isArray(raw.historial)
     ? raw.historial.filter(x => x && typeof x === 'object').slice(-TURNOS_HISTORIAL_MAX)
     : [];
+  salida.contratos = normalizarContratosTurno(raw.contratos);
   return salida;
 }
 
@@ -152,6 +179,7 @@ function respuestaTurnos(t) {
     version: t.version,
     borrador: t.borrador,
     publicado: t.publicado,
+    contratos: t.contratos || {},
     historial: t.historial.slice(-12).map(h => {
       const copia = Object.assign({}, h);
       delete copia.ediciones;
@@ -278,10 +306,11 @@ function normalizaNotas(x) {
      guarda la ficha (fecha, quién la realizó, motivo, respuesta del
      proveedor y fecha prevista de cobro/devolución). La casilla «Reclamado»
      del Listado activo abre esa ficha; al guardarla, el retirado pasa a la
-     pestaña «Reclamados». Puede apuntarla CUALQUIER trabajador, igual que el
-     alta; después solo puede cambiarla la Jefa, coordinación o quien la
-     apuntó (`recPor`). `/api/retirado-desreclamar` la quita y devuelve el
-     retirado al Listado activo (mismos permisos).
+     pestaña «Reclamados». La reclamación es de gestión: solo la Jefa o
+     coordinación pueden apuntarla, cambiarla o quitarla. Tienda solo apunta
+     el retirado (alta), no ve la casilla Reclamado.
+     `/api/retirado-desreclamar` la quita y devuelve el retirado al Listado
+     activo (mismos permisos).
    · El `quien` del registro es quien lo apuntó y NO se toca al editar; las
      ediciones se anotan aparte en qEdit/hEdit/fEdit.
    · Se guardan 400 días y como mucho 500 registros (ver podar).
@@ -877,6 +906,27 @@ function crearManejador(opciones) {
       await escribirTurnos(turnos);
       return { status: 200, body: respuestaTurnos(turnos) };
     }
+    /* Horas de contrato por persona y año: solo la Jefa. El servidor local
+       exige además la cookie de gerencia; aquí se comprueba que `quien` sea
+       de gerencia para que el núcleo también lo proteja. */
+    if (ruta.endsWith('/turnos/contratos') && metodo === 'POST') {
+      if (!cuerpo || typeof cuerpo !== 'object' || Array.isArray(cuerpo)) {
+        return { status: 400, body: { ok: false, error: 'faltan los datos' } };
+      }
+      if (!esQuienValido(marca) || puestoDeId(marca) !== 'gerencia') {
+        return { status: 403, body: { ok: false, error: 'solo la Jefa puede cambiar las horas de contrato' } };
+      }
+      const anio = String(cuerpo.anio || '').trim();
+      if (!/^20(26|27)$/.test(anio)) {
+        return { status: 400, body: { ok: false, error: 'año no válido (2026 o 2027)' } };
+      }
+      const turnos = await leerTurnos();
+      if (!turnos.contratos || typeof turnos.contratos !== 'object') turnos.contratos = {};
+      const horas = normalizarContratosTurno({ [anio]: cuerpo.horas || {} })[anio] || {};
+      turnos.contratos[anio] = horas;
+      await escribirTurnos(turnos);
+      return { status: 200, body: respuestaTurnos(turnos) };
+    }
 
     /* -------- novedades */
     if (ruta.endsWith('/novedades') && metodo === 'GET') {
@@ -1076,9 +1126,8 @@ function crearManejador(opciones) {
     }
 
     /* -------- reclamar un retirado (D-428): guarda o cambia la ficha de
-       reclamación y lo pasa a la pestaña «Reclamados». Cualquier trabajador
-       puede apuntarla, igual que el alta; después solo la Jefa, coordinación
-       o quien la apuntó (`recPor`) pueden cambiarla. */
+       reclamación y lo pasa a la pestaña «Reclamados». Solo la Jefa y las
+       coordinadoras: Tienda apunta el retirado, pero no reclama. */
     if (ruta.endsWith('/retirado-reclamar') && metodo === 'POST') {
       if (!cuerpo || typeof cuerpo !== 'object' || Array.isArray(cuerpo)) {
         return { status: 400, body: { ok: false, error: 'faltan los datos' } };
@@ -1088,6 +1137,10 @@ function crearManejador(opciones) {
       if (!marca) return { status: 400, body: { ok: false, error: 'falta quién' } };
       if (!esQuienValido(marca)) {
         return { status: 400, body: { ok: false, error: 'quién no válido' } };
+      }
+      if (!puedeGestionarRetirados(marca)) {
+        return { status: 403, body: { ok: false,
+          error: 'solo la Jefa y las coordinadoras pueden reclamar' } };
       }
       const campos = camposReclamacion(cuerpo);
       if (campos.error) return { status: 400, body: { ok: false, error: campos.error } };
@@ -1099,10 +1152,6 @@ function crearManejador(opciones) {
         return { status: 400, body: { ok: false, error: 'ese retirado está archivado' } };
       }
       const yaReclamado = retirado.reclamado === true;
-      if (yaReclamado && !(puedeGestionarRetirados(marca) || retirado.recPor === marca)) {
-        return { status: 403, body: { ok: false,
-          error: 'solo la Jefa, coordinación o quien la apuntó pueden cambiar la reclamación' } };
-      }
       retirado.reclamado = true;
       retirado.recFecha = campos.campos.fecha;
       retirado.recHechoPor = campos.campos.hechoPor;
@@ -1132,7 +1181,7 @@ function crearManejador(opciones) {
     }
 
     /* -------- quitar la reclamación (D-428): vuelve al Listado activo.
-       Mismos permisos que cambiarla: Jefa, coordinación o quien la apuntó. */
+       Mismos permisos que cambiarla: solo Jefa y coordinación. */
     if (ruta.endsWith('/retirado-desreclamar') && metodo === 'POST') {
       if (!cuerpo || typeof cuerpo !== 'object' || Array.isArray(cuerpo)) {
         return { status: 400, body: { ok: false, error: 'faltan los datos' } };
@@ -1143,16 +1192,16 @@ function crearManejador(opciones) {
       if (!esQuienValido(marca)) {
         return { status: 400, body: { ok: false, error: 'quién no válido' } };
       }
+      if (!puedeGestionarRetirados(marca)) {
+        return { status: 403, body: { ok: false,
+          error: 'solo la Jefa y las coordinadoras pueden quitar la reclamación' } };
+      }
       const estado = await leer();
       const lista = normalizaRetirados(estado.retirados);
       const retirado = lista.find(x => x.id === id);
       if (!retirado) return { status: 404, body: { ok: false, error: 'no existe ese retirado' } };
       if (retirado.reclamado !== true) {
         return { status: 400, body: { ok: false, error: 'ese retirado no está reclamado' } };
-      }
-      if (!(puedeGestionarRetirados(marca) || retirado.recPor === marca)) {
-        return { status: 403, body: { ok: false,
-          error: 'solo la Jefa, coordinación o quien la apuntó pueden quitar la reclamación' } };
       }
       for (const k of Object.keys(retirado)) {
         if (k === 'reclamado' || k.indexOf('rec') === 0) delete retirado[k];
