@@ -901,17 +901,21 @@ HTML = """<!DOCTYPE html>
   .mn-cumple-pct em{font-style:normal; font-size:10px; font-weight:700; opacity:.9}
   .mn-cumple-pct.t b,.mn-cumple-pct.t em{color:#F57C00}
   .mn-cumple-pct.c b,.mn-cumple-pct.c em{color:#7E22CE}
+  .mn-cumple-pct.a b,.mn-cumple-pct.a em{color:#0F8B8D}
   .mn-cumple-barras{display:flex; align-items:flex-end; gap:5px; height:44px; margin-top:2px}
   .mn-cumple-dia{flex:1; display:flex; align-items:flex-end; justify-content:center; gap:2px; height:100%}
   .mn-cumple-dia i{flex:1; max-width:8px; min-height:3px; border-radius:2px; display:block}
   .mn-cumple-dia i.t{background:#FFCC80}
   .mn-cumple-dia i.c{background:#D9C4F7}
+  .mn-cumple-dia i.a{background:#7DD3CE}
   .mn-cumple-dia i.t.hoy{background:#F57C00}
   .mn-cumple-dia i.c.hoy{background:#7E22CE}
+  .mn-cumple-dia i.a.hoy{background:#0F8B8D}
   .mn-cumple-leyenda{display:flex; align-items:center; gap:4px; font-size:8.5px; color:#7A837D; margin-top:2px}
   .mn-cumple-leyenda i{width:7px; height:7px; border-radius:2px; display:inline-block}
   .mn-cumple-leyenda i.t{background:#F57C00}
   .mn-cumple-leyenda i.c{background:#7E22CE}
+  .mn-cumple-leyenda i.a{background:#0F8B8D}
   .mn-cumple-mas{font-size:9.5px; color:#2E7D4F; font-weight:700; text-align:right; margin-top:2px}
   .mn-cumple-pie{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:2px}
   .mn-cumple-pie .mn-cumple-mas{margin-top:0}
@@ -922,6 +926,7 @@ HTML = """<!DOCTYPE html>
   .mn-cumple-bars-d .bar{width:14px; display:block; border-radius:3px 3px 0 0; min-height:4px}
   .mn-cumple-bars-d .bar.t{background:#F57C00}
   .mn-cumple-bars-d .bar.c{background:#9333EA}
+  .mn-cumple-bars-d .bar.a{background:#0F8B8D}
   .mn-cumple-dcol b{font-size:10.5px; color:#4B554F}
   .mn-cumple-dcol small{font-size:8.5px; color:#7A837D; white-space:nowrap}
   .mn-cumple-dcol em{font-style:normal; font-size:8.5px; color:#5E6E63; white-space:nowrap}
@@ -974,6 +979,10 @@ HTML = """<!DOCTYPE html>
   /* Jefa: azul eléctrico claro, distinto del naranja de Tienda y el morado de Coordinación */
   .mn-rejilla.rol-jefa .mn-bloque{background:#E0F7FF; border-color:#7DD3FC; color:#0369A1}
   .mn-rejilla.rol-jefa .mn-bloque.ahora{background:#00BFFF; border-color:#00BFFF; color:#fff}
+  .mn-rejilla.rol-asador .mn-cumple{background:#F2FBFB; border-color:#BFE7E4}
+  .mn-rejilla.rol-asador .mn-cumple-pcts{gap:8px}
+  .mn-rejilla.rol-asador .mn-bloque{background:#E0F7F5; border-color:#7DD3CE; color:#0B5F61}
+  .mn-rejilla.rol-asador .mn-bloque.ahora{background:#0F8B8D; border-color:#0F8B8D; color:#fff}
   .mn-plegable{display:flex; align-items:center; gap:8px; width:100%; margin:10px 0 4px;
                padding:11px 13px; border-radius:12px; border:1.5px solid #F0DCA8;
                background:#FBF3DC; cursor:pointer; font-family:inherit;
@@ -1471,6 +1480,37 @@ HTML = """<!DOCTYPE html>
   .ret-acc button{border:1px solid var(--borde); background:#fff; border-radius:8px; padding:5px 10px;
                   font-family:inherit; font-size:11px; font-weight:800; color:#4B5A50; cursor:pointer}
   .ret-acc .ret-archivar{color:#B03030; border-color:#F3B6B0}
+  /* reclamaciones (D-428): casilla, ficha y pestaña Reclamados */
+  .ret-rec-marca{display:flex; align-items:center; gap:7px; margin:8px 0 2px;
+                 font-size:12.5px; font-weight:800; color:#3C4A40; cursor:pointer}
+  .ret-rec-marca input{width:17px; height:17px; accent-color:#0F8B8D; margin:0; flex:0 0 auto}
+  .ret-reclamo{background:#F7FBFA; border:1px solid #CFE3DC; border-radius:13px;
+               padding:11px; margin:8px 0 4px}
+  .ret-rec-tit{display:block; font-size:13px; font-weight:900; color:#0B5F61; margin-bottom:2px}
+  .ret-rec-ayuda{font-size:11px; color:var(--gris); margin:0 0 8px; line-height:1.35}
+  .ret-rec-botones{display:flex; flex-direction:column; gap:6px}
+  .ret-rec-botones .ret-guardar{margin-top:0}
+  .ret-reclamado{border-left-color:#0F8B8D}
+  .ret-chip.recl{background:#DDF3F1; color:#0B5F61}
+  .ret-rec-info{margin-top:7px; background:#F2FBFB; border:1px solid #BFE7E4;
+                border-radius:11px; padding:9px 10px}
+  .ret-rec-info-tit{display:flex; align-items:center; justify-content:space-between; gap:6px;
+                    margin-bottom:5px; font-size:12.5px; color:#0B5F61}
+  .ret-rec-grid{display:grid; grid-template-columns:1fr 1fr; gap:6px 9px; margin-bottom:5px}
+  .ret-rec-grid > div{min-width:0}
+  .ret-rec-grid span, .ret-rec-linea span{display:block; font-size:9.5px; font-weight:800;
+    text-transform:uppercase; letter-spacing:.03em; color:var(--gris)}
+  .ret-rec-grid b{display:block; font-size:12px; font-weight:800; color:var(--tinta);
+                  overflow-wrap:anywhere}
+  .ret-rec-linea{margin-top:4px}
+  .ret-rec-linea p{margin:1px 0 0; font-size:12px; color:#3C4A40; white-space:pre-wrap;
+                   overflow-wrap:anywhere}
+  .ret-rec-aud{margin-top:6px; font-size:10.5px; color:var(--gris)}
+  .ret-rec-acc{display:flex; gap:6px; flex-wrap:wrap; margin-top:6px}
+  .ret-rec-acc button{border:1px solid var(--borde); background:#fff; border-radius:8px;
+    padding:5px 10px; font-family:inherit; font-size:11px; font-weight:800; color:#4B5A50;
+    cursor:pointer}
+  .ret-rec-acc .ret-rec-quitar{color:#B03030; border-color:#F3B6B0}
   .ret-nota{font-size:11px; color:var(--gris); margin:9px 2px 0; line-height:1.4}
   @media (max-width:620px){
     .mn-col-pan{gap:6px}
@@ -1479,12 +1519,66 @@ HTML = """<!DOCTYPE html>
     .ret-campo input[type=text], .ret-campo select, .ret-campo textarea{font-size:13px; padding:8px 9px}
     .ret-reg{padding:9px 10px}
     .ret-prod{font-size:13.5px}
-    .ret-tab{font-size:13px; padding:10px 6px}
+    .ret-tab{font-size:11.5px; padding:9px 4px; gap:4px}
+    .ret-rec-grid{grid-template-columns:1fr}
   }
+
+  /* el rol Asador va en turquesa, como la muestra */
+  body.puesto-asador h2.bloque{color:#0B5F61; border-bottom-color:#0F8B8D}
+  body.puesto-asador .tab{border-color:#0F8B8D; color:#0B5F61}
+  body.puesto-asador .tab[aria-pressed=true]{background:#0F8B8D; border-color:#0F8B8D}
+  body.puesto-asador .btn-add{background:linear-gradient(135deg,#19A3A5,#0F8B8D)}
+  body.puesto-asador .btn-add-2{border-color:#0F8B8D; color:#0B5F61}
+  body.puesto-asador .caja{border-color:#7DD3CE}
+  body.puesto-asador .item.hecha .caja{background:#0F8B8D; border-color:#0F8B8D}
+  body.puesto-asador .caja.parcial{background:#7DD3CE; border-color:#7DD3CE}
+  body.puesto-asador .cal-mes, body.puesto-asador .dia-btn{color:#0B5F61}
+  body.puesto-asador .bloque-ok{color:#0B5F61 !important}
+
+  /* el resumen total de ventas del Asador: OK / No OK por producto */
+  .res-ayuda{font-size:11.5px;color:var(--gris);margin:8px 0 10px;line-height:1.45}
+  .res-head{display:flex;justify-content:space-between;align-items:center;padding:8px 15px;
+    background:#F6FBF9;color:var(--gris);font-size:10.5px;font-weight:800;
+    text-transform:uppercase;letter-spacing:.05em}
+  .res-item{padding:10px 15px;border-top:1px solid #F2F7F3}
+  .res-cab{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+  .res-prod{font-size:14px;line-height:1.3}
+  .res-num-ent{font-size:17px;font-weight:800;color:#0B5F61;min-width:2.2em;text-align:right}
+  .res-control{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .res-okno{display:inline-flex;gap:4px;flex-wrap:wrap}
+  .res-btn{border:1.5px solid #CFE3DC;background:#fff;color:var(--gris);border-radius:999px;
+    padding:5px 10px;font:inherit;font-size:10.5px;font-weight:800;cursor:pointer}
+  .res-btn.ok.on{background:#0F8B8D;border-color:#0F8B8D;color:#fff}
+  .res-btn.no.on{background:#B3261E;border-color:#B3261E;color:#fff}
+  .res-btn:disabled{opacity:.55;cursor:default}
+  .res-num{width:120px;border:1.5px solid #CFE3DC;border-radius:9px;padding:6px 8px;
+    font:inherit;font-size:12px;color:var(--tinta);background:#fff}
+  .res-num:focus{outline:none;border-color:#0F8B8D;box-shadow:0 0 0 3px rgba(15,139,141,.12)}
+  .res-num:disabled{background:#F4F8F6;color:var(--gris)}
+  .res-estado{font-size:11px;font-weight:800}
+  .res-estado.ok{color:#0F8B8D}
+  .res-estado.no{color:#B3261E}
+  .res-nota-falta{font-size:11px;color:#8A4B00;margin:8px 0 0}
+  .btn-add:disabled{opacity:.45;cursor:not-allowed}
+  .confirmado{background:#EAF7EE;border:1px solid #BFE3CB;border-radius:12px;padding:11px 13px;
+    color:#145A2D;font-size:13px;font-weight:700;line-height:1.45;margin:0 0 10px}
+  .confirmado small{display:block;font-weight:400;color:#2F6B46;margin-top:3px}
+  .resumen-venta .btn-add-2{flex:0 0 auto;padding:5px 9px;font-size:10.5px}
+
+  .nueva-nota input[type=password]{flex:1 1 150px; border:1px solid var(--borde);
+    border-radius:8px; padding:9px 11px; font-family:inherit; font-size:13.5px}
+
+  .mes-dia.asador{background:#E0F7F5;color:#0B5F61;font-weight:700}
+  .mes-dia.festivo{background:#FFF4DC;color:#8A4B00;font-weight:700}
+  body.puesto-asador .mes-dia.sel{background:#0F8B8D;color:#fff}
+  .asador-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--gris);margin:8px 0}
+  .asador-legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .asador-legend i.asador{background:#E0F7F5;border:1px solid #7DD3CE}
+  .asador-legend i.festivo{background:#FFF4DC;border:1px solid #EBC68C}
 </style>
 </head>
 <body>
-<div id="banda-prueba" hidden>MODO PRUEBA · los cambios no se guardan en el registro real</div>
+<div id="banda-prueba" hidden>MALATO 2027 · los cambios no se guardan en los datos reales</div>
 
 <!-- AVISO: si esta página se abre desde la nube, no es la aplicación buena -->
 <!-- LA PUERTA: contraseña para entrar -->
@@ -1598,13 +1692,13 @@ function abrirPuerta(){
     </div>
 
     <button class="entrar" id="btn-entrar" disabled>Entrar</button>
-    <button class="modo-prueba-link" id="btn-modo-prueba" type="button">Modo prueba</button>
+    <button class="modo-prueba-link" id="btn-modo-prueba" type="button">Malato 2027</button>
     <p class="aviso-mini" id="aviso-pin"></p>
     <p class="aviso-mini">Lo que marques lo verán las demás al momento.</p>
   </div>
 </section>
 
-<div id="caja-prueba"><div class="prueba-panel"><h2>Modo prueba</h2><p>Entra como una persona de Tienda o Coordinación. Los cambios van a un estado de pruebas y no se registran en el historial real.</p><label>Clave maestra de prueba</label><input id="prueba-clave" type="password" autocomplete="off" placeholder="Clave"><label>Entrar como</label><select id="prueba-persona"><option value="">Cargando personas…</option></select><div id="prueba-aviso"></div><div class="prueba-acciones"><button id="prueba-cancelar" type="button">Cancelar</button><button id="prueba-entrar" type="button">Entrar en modo prueba</button></div></div></div>
+<div id="caja-prueba"><div class="prueba-panel"><h2>Malato 2027</h2><p>Espacio aparte para preparar 2027. Entra como una persona de Tienda o Coordinación; los cambios no se guardan en los datos reales ni en el historial.</p><label>Clave maestra</label><input id="prueba-clave" type="password" autocomplete="off" placeholder="Clave"><label>Entrar como</label><select id="prueba-persona"><option value="">Cargando personas…</option></select><div id="prueba-aviso"></div><div class="prueba-acciones"><button id="prueba-cancelar" type="button">Cancelar</button><button id="prueba-entrar" type="button">Entrar en Malato 2027</button></div></div></div>
 <section id="app" hidden>
   <header>
     <div class="fila-sup">
@@ -1710,8 +1804,13 @@ let notas = [];            // las notas: lista de {id,texto,fecha,tipo,quien,par
    guarda el servidor (se pinta al revés). Se carga en cargar() desde
    /api/estado. Los archivados siguen en la lista, con archivado:true. */
 let retirados = [];
-let retPestana = "alta";        // "alta" (formulario, por defecto) · "listado" (activos)
+let retPestana = "alta";        // "alta" (formulario, por defecto) · "listado" (activos) · "reclamados"
 let retEditando = "";           // id del retirado que se está editando ("" = alta nueva)
+let retVolverA = "listado";     // pestaña a la que volver al cerrar la edición de un retirado
+let retRecAbierto = "";         // id cuya ficha de reclamación está abierta
+let retRecFecha = "", retRecHechoPor = "", retRecMotivo = "", retRecRespuesta = "", retRecPrevista = "";
+let retRecAviso = "", retRecGuardando = false;
+let retAQuitar = "";            // id pendiente de confirmar que se quita la reclamación
 let retProducto = "", retCi = "", retCantidad = "", retMotivo = "caducado", retObs = "";
 let retProveedor = "", retCoste = "";   // D-427: proveedor y coste unitario (opcionales)
 let retDestino = "";            // destino elegido en el formulario ("" = ninguno)
@@ -1862,6 +1961,13 @@ let zuaCotejoFecha = "";       /* la entrega que se coteja */
 let zuaFactura = {};           /* lo que dice la factura: {fecha|pan: {e, d}} */
 let encMoverAbierto = "";  /* qué tarea tiene abierto el «pasar a otro día» (D-391) */
 let cumplimientoVer = false; /* el detalle del cumplimiento (D-393) */
+let resumenVentasK = "";          /* la tarea del resumen que está abierta */
+let resumenVentasDatos = null;    /* productos entregados de Cocina */
+let resumenVentasCargando = false;
+let resumenVentasError = "";
+let resumenVentasBorrador = {};   /* clave de la tarea -> {nombre: {estado, contado}} */
+let trabEditando = "";            /* trabajador Asador que se está editando */
+let trabAviso = "";
 const NOMBRES_K = {};           /* el nombre de cada tarea, por su clave (D-401) */
 let registroActividades = [];   /* quién hizo qué y cuándo (D-401) */
 let registroVer = false;         /* la pantalla del historial (D-401) */
@@ -1874,7 +1980,7 @@ let turnoTarea = "", tipoTarea = "extra";
 let copias = null, copiasCargando = false, copiasError = "";
 /* la cascada que se está montando: cuando se haga esta tarea, qué nace */
 let cascHijos = [];
-const NOMBRE_PUESTO = { tienda: "Tienda", coordinacion: "Coordinación", gerencia: "Gerencia" };
+const NOMBRE_PUESTO = { tienda: "Tienda", coordinacion: "Coordinación", gerencia: "Gerencia", asador: "Asador" };
 let versionVista = -1;
 let pendientes = {};       // cambios sin enviar
 let tab = "", patron = (HOY_SEMANA === "DOM" ? "B" : "A");
@@ -1891,8 +1997,88 @@ const ENC = {};   // tareas extra en pantalla
 
 /* ------------------------------------------------------------------ entrar */
 const PUESTOS = [["tienda","Tienda",3],["coordinacion","Coordinación",2]];
-let selPuesto = null, selNumero = null;
+let selPuesto = null, selNumero = null, selAsadorId = null;
 let errorPin = "";
+/* Los festivos que activan el Asador son los que da de alta la Jefa en la
+   app del Asador (Cocina). Se piden al servidor al arrancar. */
+let FESTIVOS_ASADOR = null;
+let FESTIVOS_ASADOR_INFO = [];
+let festivosAsadorListos = null;
+function esFestivoAsador(fecha){
+  const f = String(fechaBuena(fecha) || "");
+  if(FESTIVOS_ASADOR) return FESTIVOS_ASADOR.indexOf(f) >= 0;
+  return esFestivo(f);
+}
+function esDiaAsador(fecha){
+  const f = String(fechaBuena(fecha) || "");
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(f)) return false;
+  const w = semanaDe(f);
+  if(w === "SAB" || w === "DOM") return true;
+  return esFestivoAsador(f);
+}
+function esDiaAsadorHoy(){
+  return esDiaAsador(new Date().toLocaleDateString("en-CA"));
+}
+function diaAsadorLista(fecha){
+  const w = semanaDe(fecha);
+  return (w === "DOM" || esFestivoAsador(fecha)) ? "domingo" : "sabado";
+}
+/* el último y el próximo día de Asador, para poder adelantar o completar
+   trabajo cuando hoy no es sábado, domingo ni festivo */
+function diaAsadorAnterior(fecha){
+  let d = sumarDias(fecha, -1);
+  for(let i = 0; i < 370; i++){
+    if(esDiaAsador(d)) return d;
+    d = sumarDias(d, -1);
+  }
+  return "";
+}
+function diaAsadorSiguiente(fecha){
+  let d = sumarDias(fecha, 1);
+  for(let i = 0; i < 370; i++){
+    if(esDiaAsador(d)) return d;
+    d = sumarDias(d, 1);
+  }
+  return "";
+}
+function avisoDiaAsadorNoActivo(){
+  const prev = diaAsadorAnterior(fechaSel);
+  const next = diaAsadorSiguiente(fechaSel);
+  return `<div class="lista"><div class="item"><div class="cab-item" style="cursor:default"><span class="txt">` +
+    `<b>Hoy no es día de Asador</b>` +
+    `<span class="n">El Asador trabaja sábados, domingos y festivos. Puedes adelantar trabajo del próximo día de Asador o completar lo que quedó pendiente de otro día.</span>` +
+    `</span></div>` +
+    `<div style="padding:0 14px 10px;display:flex;gap:6px;flex-wrap:wrap">` +
+    (prev ? `<button class="btn-add-2" type="button" onclick="fechaSel='${prev}'; pinta();">◀ ${bonito(prev)}</button>` : "") +
+    (next ? `<button class="btn-add-2" type="button" onclick="fechaSel='${next}'; pinta();">${bonito(next)} ▶</button>` : "") +
+    `<button class="btn-add-2" type="button" onclick="abrirSeccion('calendario')">📅 Elegir en Agenda</button>` +
+    `</div></div></div>`;
+}
+function asadoresLista(){
+  return Object.keys(INICIALES || {})
+    .filter(id => (INICIALES[id] || {}).puesto === "asador")
+    .map(id => ({ id: id, ini: (INICIALES[id] || {}).ini || "",
+      numero: Number((INICIALES[id] || {}).numero) || 0 }))
+    .sort((a, b) => a.numero - b.numero);
+}
+function avisarLogin(texto){
+  document.querySelectorAll("#aviso-pin").forEach(a => { a.textContent = texto || ""; });
+}
+async function cargarFestivosAsador(){
+  try{
+    const r = await fetch("/api/asador/festivos", { cache: "no-store" });
+    if(!r.ok) throw new Error("HTTP " + r.status);
+    const d = await r.json();
+    if(d && d.ok && Array.isArray(d.festivos)){
+      FESTIVOS_ASADOR_INFO = d.festivos
+        .map(x => ({ f: String(x.f || ""), nombre: String(x.nombre || "") }))
+        .filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x.f));
+      FESTIVOS_ASADOR = FESTIVOS_ASADOR_INFO.map(x => x.f);
+      if(!quien) pintarLogin();
+    }
+  }catch(e){}
+  return FESTIVOS_ASADOR;
+}
 
 /* La clave de la Jefa, una vez metida en un dispositivo, vale una semana (D-310).
    Antes se volvía a pedir a las 15:00 del mismo día. */
@@ -1917,15 +2103,22 @@ function recordarGerencia(abrir){
 
 function pintarLogin(){
   const c1 = document.getElementById("op-puesto"); c1.innerHTML = "";
+  const listaAsadores = asadoresLista();
+  const puestos = PUESTOS.slice();
+  /* El botón del Asador sale CUALQUIER día: puede querer adelantar trabajo
+     del próximo día de Asador o completar lo que quedó pendiente del anterior. */
+  if(listaAsadores.length){
+    puestos.push(["asador", "Asador", listaAsadores.length]);
+  }
   /* la Jefa NO está en la lista (entra por el logo): si el dispositivo se quedó
      con su sesión, «Salir» no puede reventar aquí (D-314) */
-  const fila = PUESTOS.find(p => p[0] === selPuesto) || null;
-  if(selPuesto && !fila){ selPuesto = ""; selNumero = null; }
-  PUESTOS.forEach(([k,n])=>{
+  const fila = puestos.find(p => p[0] === selPuesto) || null;
+  if(selPuesto && !fila){ selPuesto = ""; selNumero = null; selAsadorId = null; }
+  puestos.forEach(([k,n])=>{
     const b = document.createElement("button");
     b.className = "op"; b.type = "button"; b.textContent = n;
     b.setAttribute("aria-pressed", k === selPuesto);
-    b.addEventListener("click", ()=>{ selPuesto = k; selNumero = null; pintarLogin(); });
+    b.addEventListener("click", ()=>{ selPuesto = k; selNumero = null; selAsadorId = null; pintarLogin(); });
     c1.appendChild(b);
   });
   const c2 = document.getElementById("op-numero"); c2.innerHTML = "";
@@ -1933,24 +2126,37 @@ function pintarLogin(){
   if(!cuantos){
     c2.innerHTML = '<span class="aviso-mini" style="margin:0">Elige primero el puesto.</span>';
   }
-  const prefijo = selPuesto === "tienda" ? "op" : "co";
-  for(let i = 1; i <= cuantos; i++){
-    const b = document.createElement("button");
-    b.className = "op"; b.type = "button";
-    b.textContent = (INICIALES[prefijo + i] || {}).ini || i;
-    b.setAttribute("aria-pressed", i === selNumero);
-    b.addEventListener("click", ()=>{ selNumero = i; pintarLogin(); });
-    c2.appendChild(b);
+  if(selPuesto === "asador"){
+    listaAsadores.forEach(p => {
+      const b = document.createElement("button");
+      b.className = "op"; b.type = "button";
+      b.textContent = p.ini || ("Asador " + p.numero);
+      b.setAttribute("aria-pressed", p.id === selAsadorId);
+      b.addEventListener("click", ()=>{ selAsadorId = p.id; selNumero = p.numero; pintarLogin(); });
+      c2.appendChild(b);
+    });
+  } else {
+    const prefijo = selPuesto === "tienda" ? "op" : "co";
+    for(let i = 1; i <= cuantos; i++){
+      const b = document.createElement("button");
+      b.className = "op"; b.type = "button";
+      b.textContent = (INICIALES[prefijo + i] || {}).ini || i;
+      b.setAttribute("aria-pressed", i === selNumero);
+      b.addEventListener("click", ()=>{ selNumero = i; pintarLogin(); });
+      c2.appendChild(b);
+    }
   }
   const c3 = document.getElementById("op-pin"); c3.hidden = true; c3.innerHTML = "";
-  document.getElementById("btn-entrar").disabled = !(selPuesto && selNumero);
+  const listo = selPuesto === "asador" ? !!selAsadorId : !!(selPuesto && selNumero);
+  document.getElementById("btn-entrar").disabled = !listo;
 }
-
 document.getElementById("btn-entrar").addEventListener("click", async ()=>{
-  const aviso = document.getElementById("aviso-pin");
-  const id = (selPuesto === "tienda" ? "op" : selPuesto === "gerencia" ? "ge" : "co") + selNumero;
+  const id = selPuesto === "tienda" ? "op" + selNumero
+    : selPuesto === "coordinacion" ? "co" + selNumero
+    : selPuesto === "asador" ? selAsadorId
+    : "ge" + selNumero;
   const clave = String((document.getElementById("clave-login") || {}).value || "").trim();
-  aviso.textContent = "";
+  avisarLogin("");
   try{
     const r = await fetch("api/entrar", {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -1958,8 +2164,8 @@ document.getElementById("btn-entrar").addEventListener("click", async ()=>{
     });
     const d = await r.json();
     if(!r.ok){
-      aviso.textContent = d.error === "contraseña incorrecta"
-        ? "Esa contraseña no es" : (d.error || "No se pudo entrar");
+      avisarLogin(d.error === "contraseña incorrecta"
+        ? "Esa contraseña no es" : (d.error || "No se pudo entrar"));
       return;
     }
     /* la sesión queda abierta una semana en este dispositivo (la cookie) */
@@ -1969,10 +2175,9 @@ document.getElementById("btn-entrar").addEventListener("click", async ()=>{
     entrar();
     guardaVista();
   }catch(e){
-    aviso.textContent = "No se pudo entrar: " + e.message;
+    avisarLogin("No se pudo entrar: " + e.message);
   }
 });
-
 /* ---------------------------------------------- modo prueba aislado */
 async function abrirModoPrueba(){
   const caja = document.getElementById('caja-prueba');
@@ -1986,7 +2191,7 @@ async function abrirModoPrueba(){
     const r = await fetch('api/trabajadores', {cache:'no-store'});
     const d = await r.json();
     const personas = Object.entries(d.trabajadores || {})
-      .filter(([id,p]) => p.puesto !== 'gerencia')
+      .filter(([id,p]) => p.puesto !== 'gerencia' && p.puesto !== 'asador')
       .map(([id,p]) => ({id, ini:p.ini || id, puesto:p.puesto}));
     sel.innerHTML = personas.length ? personas.map(p =>
       `<option value="${p.id}">${p.ini} · ${p.puesto === 'tienda' ? 'Tienda' : 'Coordinación'}</option>`).join('')
@@ -2216,7 +2421,7 @@ function bonito(f){
    tiene que aparecer en la lista de coordinación; si coordinación hace las
    de tienda, en la de tienda. Quién lo hizo se guarda aparte (`q`). */
 function puestoQueSeHace(){ return prestado || (quien && quien.puesto) || ""; }
-function prefijoPuesto(){ return puestoQueSeHace() === "tienda" ? "op" : "co"; }
+function prefijoPuesto(){ const p = puestoQueSeHace(); return p === "tienda" ? "op" : p === "asador" ? "as" : "co"; }
 function claveEn(f, k){ return f + "|" + prefijoPuesto() + "|" + k; }
 function hechaEn(f, k){ return !!marcas[claveEn(f, k)]; }
 function clave(k){ return claveEn(fechaSel, k); }
@@ -2708,6 +2913,8 @@ function bloque(titulo, tareas, pre, extra, abierto, accion){
     const k = pre + i; REG[k] = t; NOMBRES_K[k] = String(t.t || '');
     /* el Recuento Asador: la tarea abre la pantalla del recuento (D-302) */
     if(t.recuento){ html += filaRecuento(k, t); return; }
+    /* el resumen total de ventas: abre los entregados de Cocina */
+    if(t.resumen){ html += filaResumenVentas(k, t); return; }
     const partes = t.partes || [];
     const hp = partes.filter((_, j) => hecha(k + "." + j)).length;
     const abierta = hecha("ab:" + k);
@@ -4836,10 +5043,14 @@ function pintaTabs(){
   const b = document.createElement("button");
   b.className = "tab" + (prestado ? " tab-prestado" : "");
   b.type = "button";
+  const esResumen = (tab === "resumen-ventas");
   b.textContent = prestado
     ? "◀ Salir de " + (NOMBRE_PUESTO[prestado] || prestado)
-    : "◀ Menú";
-  b.addEventListener("click", ()=>{ tab = "menu"; prestado = ""; pintaTabs(); pinta(); guardaVista(); });
+    : (esResumen ? "◀ En el Asador" : "◀ Menú");
+  b.addEventListener("click", ()=>{
+    if(esResumen && !prestado){ volverAEnElAsador(); return; }
+    tab = "menu"; prestado = ""; pintaTabs(); pinta(); guardaVista();
+  });
   c.appendChild(b);
   return;
   const lista = [];
@@ -4934,6 +5145,7 @@ function nombreDe(id){
   if(!m) return s;
   if(m[1] === "op") return "Tienda " + m[2];
   if(m[1] === "co") return "Coordinadora " + m[2];
+  if(m[1] === "as") return (INICIALES && INICIALES[s] && INICIALES[s].ini) || ("Asador " + m[2]);
   return s;
 }
 /* ------------------------------------------- EL CALENDARIO LABORAL (D-321)
@@ -5138,7 +5350,53 @@ function diaCerrado(f){
   return mmdd === "12-25" || mmdd === "01-01";
 }
 
+function pintaAsadorLaboral(){
+  const c = document.getElementById("cuerpo");
+  const s = document.getElementById("sub");
+  const mes = mesLaboral || String(DIA).slice(0, 7);
+  const p = mes.split("-").map(Number);
+  const primero = new Date(p[0], p[1] - 1, 1);
+  const ultimo = new Date(p[0], p[1], 0);
+  const hueco = (primero.getDay() + 6) % 7;
+  const tituloMes = (MESES[p[1] - 1] || "") + " " + p[0];
+  let html = `<div class="ger-cab"><b>Calendario laboral · ${tituloMes}</b>` +
+    `<span>Asador</span></div>` +
+    `<div class="notas-barra">` +
+    `<button class="btn-add-2" type="button" onclick="moverMesLaboral(-1)">◀ mes</button>` +
+    `<button class="btn-add-2" type="button" onclick="mesLaboral=''; pinta();">este mes</button>` +
+    `<button class="btn-add-2" type="button" onclick="moverMesLaboral(1)">mes ▶</button>` +
+    `</div><div class="mes">`;
+  ["L","M","X","J","V","S","D"].forEach(x => { html += `<div class="mes-cab">${x}</div>`; });
+  for(let i = 0; i < hueco; i++) html += `<div></div>`;
+  for(let d = 1; d <= ultimo.getDate(); d++){
+    const f = p[0] + "-" + String(p[1]).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+    const activo = esDiaAsador(f);
+    const fest = esFestivoAsador(f);
+    let cl = "mes-dia";
+    if(f === DIA) cl += " hoy";
+    if(f === fechaSel) cl += " sel";
+    if(activo) cl += " asador";
+    if(fest) cl += " festivo";
+    html += `<div class="${cl}" title="${activo ? (fest ? "Festivo · Asador activo" : "Fin de semana · Asador activo") : "Asador no activo"}">${d}</div>`;
+  }
+  html += `</div>`;
+  html += `<div class="asador-legend"><span><i class="asador"></i> sábados y domingos</span>` +
+    `<span><i class="festivo"></i> festivos</span></div>`;
+  const festMes = (FESTIVOS_ASADOR_INFO || []).filter(x => x.f.slice(0, 7) === mes);
+  if(festMes.length){
+    html += `<div class="lista"><div class="item"><div class="cab-item" style="cursor:default"><span class="txt">` +
+      `<b>Festivos de ${MESES[p[1] - 1] || mes}</b><span class="n">` +
+      festMes.map(x => ddmm(x.f) + (x.nombre ? " · " + x.nombre : "")).join(" · ") +
+      `</span></span></div></div></div>`;
+  }
+  html += `<p class="pista">El Asador solo está activo sábados, domingos y los festivos que das de alta en la app del Asador (Cocina). ` +
+    `Hoy: ${esDiaAsadorHoy() ? "activo" : "no activo"}.</p>`;
+  c.innerHTML = html;
+  if(s) s.textContent = "Calendario laboral · Asador";
+}
+
 function pintaLaboral(){
+  if(quien.puesto === "asador"){ pintaAsadorLaboral(); return; }
   const c = document.getElementById("cuerpo");
   const yo = miFicha();
   const mes = mesLaboral || String(DIA).slice(0, 7);
@@ -5253,7 +5511,7 @@ const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio",
    · personal: `para` es el puesto destinatario; cada puesto ve la suya y
      la Jefa las ve todas, con el nombre de quien la escribió.
    El puesto es tienda · coordinacion · gerencia; `quien` es la persona. */
-const NOMBRE_DE_PUESTO = { tienda: "Tienda", coordinacion: "Coordinación", gerencia: "Jefa" };
+const NOMBRE_DE_PUESTO = { tienda: "Tienda", coordinacion: "Coordinación", gerencia: "Jefa", asador: "Asador" };
 
 /* ¿esta nota la puede ver quien está delante? */
 /* la nota personal puede ir a un PUESTO (tienda, coordinación) o a una
@@ -5696,7 +5954,7 @@ function panelEdicion(){
         <input type="text" id="ed-t" maxlength="300" value="${(e.t || "").replace(/"/g, "&quot;")}">
       </div>
       <div class="nueva-nota">
-        <select id="ed-p">${opc("tienda", "Tienda", e.p)}${opc("coordinacion", "Coordinación", e.p)}${opc("gerencia", "Jefa", e.p)}</select>
+        <select id="ed-p">${opc("tienda", "Tienda", e.p)}${opc("coordinacion", "Coordinación", e.p)}${opc("gerencia", "Jefa", e.p)}${opc("asador", "Asador", e.p)}</select>
         <select id="ed-turno">${opc("", "Sin turno", e.turno || "")}${opc("manana", "Mañana", e.turno)}${opc("tarde", "Tarde", e.turno)}</select>
         <select id="ed-tipo">${opc("extra", "Extra", e.tipo)}${opc("urgente", "Urgente", e.tipo)}${opc("arreglar", "Para arreglar", e.tipo)}</select>
         <input type="date" id="ed-f" value="${e.f || fechaSel}">
@@ -7015,7 +7273,8 @@ function pintaCalendario(){
   if(formTarea && calBloque === "tareas"){
     const ops = `<option value="tienda"${puestoTarea==="tienda"?" selected":""}>Tienda</option>` +
       `<option value="coordinacion"${puestoTarea==="coordinacion"?" selected":""}>Coordinación</option>` +
-      `<option value="gerencia"${puestoTarea==="gerencia"?" selected":""}>Jefa</option>`;
+      `<option value="gerencia"${puestoTarea==="gerencia"?" selected":""}>Jefa</option>` +
+      `<option value="asador"${puestoTarea==="asador"?" selected":""}>Asador</option>`;
     /* ¿tarea extra normal, o una que lanza una cascada? (D-316) */
     const puedeCasc = (quien.puesto === "coordinacion" || quien.puesto === "gerencia");
     html += `<div class="nueva-nota">
@@ -7122,11 +7381,28 @@ function notaDelDiaTexto(f){
    Crear nota · Ver notas (las que están sin hacer) · Histórico (las hechas).
    Personal: la ve solo su puesto (la Jefa, todas). General: la ve todo el mundo. */
 /* las personas, para las notas personales de uno en uno (D-319) */
-const GENTE_NOTAS = [
+let GENTE_NOTAS = [
   ["op1", "Tienda 1"], ["op2", "Tienda 2"], ["op3", "Tienda 3"],
   ["co1", "Coordinadora 1"], ["co2", "Coordinadora 2"],
   ["ge1", "Jefa"]
 ];
+function actualizarGenteNotas(){
+  /* quita l@s asadores/as que ya no estén dados de alta y añade los nuevos */
+  GENTE_NOTAS = GENTE_NOTAS.filter(x => {
+    const id = x[0];
+    if(/^(op|co|ge)/.test(id)) return true;
+    const p = (INICIALES || {})[id];
+    return !!(p && p.puesto === "asador");
+  });
+  const vistos = new Set(GENTE_NOTAS.map(x => x[0]));
+  Object.keys(INICIALES || {}).forEach(id=>{
+    const p = INICIALES[id] || {};
+    if(p.puesto === "asador" && !vistos.has(id)){
+      GENTE_NOTAS.push([id, p.ini || id]);
+      vistos.add(id);
+    }
+  });
+}
 let notasTipo = "";
 let fechaNota = "";   /* la fecha de la nota nueva; vacía = hoy (D-409) */    /* "" = elegir · "personal" · "general" */
 let notasPuesto = "";   /* la Jefa: ver las personales de un puesto ("" = todas) */
@@ -7136,6 +7412,8 @@ function notaDePuesto(n, puesto){
   if(!puesto) return true;
   const para = String((n || {}).para || "");
   if(para === puesto) return true;
+  const info = (INICIALES || {})[para];
+  if(info && info.puesto) return info.puesto === puesto;
   const g = (GENTE_NOTAS || []).find(x => x[0] === para);
   if(!g) return false;
   return (puesto === "tienda" && para.indexOf("op") === 0) ||
@@ -7239,7 +7517,8 @@ function bloqueNotas(){
   /* la Jefa: las personales, separadas por puesto (D-343) */
   if(tipo === "personal" && quien && quien.puesto === "gerencia"){
     const puestos = [["", "Todas"], ["tienda", "Tienda"],
-                     ["coordinacion", "Coordinación"], ["gerencia", "Jefa"]];
+                     ["coordinacion", "Coordinación"], ["gerencia", "Jefa"],
+                     ["asador", "Asador"]];
     const cuenta = (p) => (notas || []).filter(n => n.tipo === "personal" &&
       !n.hecha && notaVisible(n) && notaDePuesto(n, p)).length;
     html += `<div class="notas-barra">` + puestos.map(([k, n]) =>
@@ -7480,7 +7759,7 @@ function filaHijo(h, i){
         <div id="sugh${i}" class="sug-caja" style="position:absolute; left:0; right:0"></div>
       </div>
       <select onchange="ponerHijo(${i},'p',this.value)">
-        ${opc("tienda","Tienda",h.p)}${opc("coordinacion","Coordinación",h.p)}${opc("gerencia","Jefa",h.p)}
+        ${opc("tienda","Tienda",h.p)}${opc("coordinacion","Coordinación",h.p)}${opc("gerencia","Jefa",h.p)}${opc("asador","Asador",h.p)}
       </select>
       <select onchange="ponerHijo(${i},'turno',this.value)">
         ${opc("","Sin turno",h.turno)}${opc("manana","Mañana",h.turno)}${opc("tarde","Tarde",h.turno)}
@@ -7688,6 +7967,7 @@ function bloqueLlamada(){
     `<option value="tienda"${(llamPara || quien.puesto) === "tienda" ? " selected" : ""}>Tienda</option>` +
     `<option value="coordinacion"${(llamPara || quien.puesto) === "coordinacion" ? " selected" : ""}>Coordinación</option>` +
     `<option value="gerencia"${(llamPara || quien.puesto) === "gerencia" ? " selected" : ""}>Jefa</option>` +
+    `<option value="asador"${(llamPara || quien.puesto) === "asador" ? " selected" : ""}>Asador</option>` +
     `</select>` +
     `<button class="btn-add" type="button" onclick="anadirLlamada()">Añadir la llamada</button>` +
     `</div></div>`;
@@ -8261,6 +8541,7 @@ function atenderClic(e){
   if(!cab) return;
   const it = cab.closest(".item");
   if(!it) return;
+  if(it.classList.contains("resumen-venta")) return;
   if(e.target.closest(".partes")) return;
   const k = it.dataset.k;
     /* las de «SIN HACER» se tachan EN SU DÍA, no en el que se está mirando.
@@ -8310,6 +8591,7 @@ document.addEventListener('click', e=>{
 function engancharItems(){
   const c = document.getElementById("cuerpo");
     c.querySelectorAll(".item").forEach(it=>{
+      if(it.classList.contains("resumen-venta")) return;
       const k = it.dataset.k;
       it.querySelector(".cab-item").addEventListener("click", e=>{
         if(e.target.closest(".partes") || e.target.closest(".pasarlo") || e.target.closest("select") || e.target.closest("button")) return;
@@ -8674,6 +8956,345 @@ async function deshacerVentana(clave){
   pinta();
 }
 
+
+/* ================================================================ ASADOR */
+function pintaAsadorInicio(){
+  const c = document.getElementById("cuerpo");
+  const s = document.getElementById("sub");
+  if(s) s.textContent = "Inicio de jornada · " + bonito(fechaSel);
+  if(!esDiaAsador(fechaSel)){
+    c.innerHTML = avisoDiaAsadorNoActivo();
+    return;
+  }
+  const lista = diaAsadorLista(fechaSel);
+  const D = (DATOS.asador.inicio || {})[lista] || {};
+  c.innerHTML = bloque(D.titulo || ("Tareas ordinarias de " + lista), D.tareas || [],
+    lista === "sabado" ? "is" : "id", "", true);
+}
+function pintaAsadorEnAsador(){
+  const c = document.getElementById("cuerpo");
+  const s = document.getElementById("sub");
+  if(s) s.textContent = "En el Asador · " + bonito(fechaSel);
+  if(!esDiaAsador(fechaSel)){
+    c.innerHTML = avisoDiaAsadorNoActivo();
+    return;
+  }
+  let html = "";
+  (DATOS.asador.enAsador || []).forEach((b, i)=>{
+    html += bloque(b.titulo || ("Bloque " + (i + 1)), b.tareas || [], "e" + i + "_", "", i === 0);
+  });
+  c.innerHTML = html;
+}
+function filaResumenVentas(k, t){
+  const m = marcas[clave(k)];
+  const hecho = !!m;
+  const res = (m && m.resumen && typeof m.resumen === "object") ? m.resumen : {};
+  const noOk = Object.keys(res).filter(n => res[n] && res[n].estado === "no").length;
+  const sub = hecho
+    ? ("Resumen confirmado" + (noOk ? " · " + noOk + " en No OK" : ""))
+    : "Revisar los entregados de Cocina y confirmar";
+  const quienMarco = (m && m.q) ? `<span class="quien-marco">${nombreDe(m.q)} · ${m.h || ""}</span>` : "";
+  return `<div class="item resumen-venta${hecho ? " hecha" : ""}" data-k="${k}">` +
+    `<div class="cab-item" onclick="abrirResumenVentas('${k}')">` +
+      `<span class="caja"></span>` +
+      `<span class="txt"><b>${escapaTexto(t.t)}</b><span class="n">${sub}</span>${quienMarco}</span>` +
+      `<button class="btn-add-2" type="button">Ver resumen</button>` +
+    `</div></div>`;
+}
+function borradorResumen(k){
+  const c = clave(k);
+  if(!resumenVentasBorrador[c]){
+    const m = marcas[c];
+    const r = (m && m.resumen && typeof m.resumen === "object") ? m.resumen : {};
+    resumenVentasBorrador[c] = JSON.parse(JSON.stringify(r));
+  }
+  return resumenVentasBorrador[c];
+}
+function productosResumenVentas(){
+  return (resumenVentasDatos && Array.isArray(resumenVentasDatos.productos))
+    ? resumenVentasDatos.productos : [];
+}
+function resumenAsadorFaltan(k){
+  const prods = productosResumenVentas();
+  const b = borradorResumen(k);
+  return prods.filter(p=>{
+    const x = b[p.nombre];
+    return !x || !x.estado || (x.estado === "no" &&
+      String(x.contado == null ? "" : x.contado).trim() === "");
+  }).length;
+}
+function actualizarBotonResumenAsador(){
+  const b = document.getElementById("res-confirmar");
+  if(!b) return;
+  const n = resumenAsadorFaltan(resumenVentasK);
+  b.disabled = n > 0;
+  const f = document.getElementById("res-falta");
+  if(f) f.textContent = n
+    ? `Faltan ${n} ${n === 1 ? "producto" : "productos"} por marcar o con el número contabilizado sin poner.`
+    : "";
+}
+function resumenAsadorEstado(i, estado){
+  const p = productosResumenVentas()[i];
+  if(!p) return;
+  const b = borradorResumen(resumenVentasK);
+  const x = b[p.nombre] || { estado: "", contado: "" };
+  x.estado = estado;
+  if(estado === "ok") x.contado = "";
+  b[p.nombre] = x;
+  pinta();
+}
+function resumenAsadorContado(i, valor){
+  const p = productosResumenVentas()[i];
+  if(!p) return;
+  const b = borradorResumen(resumenVentasK);
+  const x = b[p.nombre] || { estado: "no", contado: "" };
+  x.estado = "no"; x.contado = valor;
+  b[p.nombre] = x;
+  actualizarBotonResumenAsador();
+}
+function tocarResumenVentas(k, resumen){
+  const c = clave(k);
+  marcas[c] = { q: quien.id, h: new Date().toLocaleTimeString("es-ES",
+    { hour: "2-digit", minute: "2-digit" }), resumen: resumen };
+  delete estados[c];
+  pendientes[c] = { resumen: resumen };
+  pinta();
+  programarEnvio();
+  apuntarEnRegistro(k, true, (REG[k] && REG[k].t) || NOMBRES_K[k] || "Hacer resumen total de ventas");
+}
+function quitarResumenVentas(k){
+  const c = clave(k);
+  delete marcas[c];
+  delete estados[c];
+  pendientes[c] = false;
+  pinta();
+  programarEnvio();
+  apuntarEnRegistro(k, false, (REG[k] && REG[k].t) || NOMBRES_K[k] || "Hacer resumen total de ventas");
+}
+function confirmarResumenAsador(){
+  const k = resumenVentasK;
+  if(!k || !resumenVentasDatos) return;
+  if(resumenAsadorFaltan(k) > 0){
+    ponerSync("error", "Marca OK o No OK en todos los productos");
+    return;
+  }
+  const b = borradorResumen(k);
+  const limpio = {};
+  productosResumenVentas().forEach(p=>{
+    const x = b[p.nombre];
+    if(x && x.estado === "ok") limpio[p.nombre] = { estado: "ok" };
+    else if(x && x.estado === "no"){
+      limpio[p.nombre] = { estado: "no",
+        contado: String(x.contado == null ? "" : x.contado) };
+    }
+  });
+  tocarResumenVentas(k, limpio);
+}
+function abrirResumenVentas(k){
+  resumenVentasK = k;
+  resumenVentasDatos = null;
+  resumenVentasError = "";
+  resumenVentasCargando = false;
+  tab = "resumen-ventas";
+  borradorResumen(k);
+  pintaTabs();
+  pinta();
+  cargarCocinaResumen(k);
+}
+async function cargarCocinaResumen(k){
+  resumenVentasCargando = true;
+  resumenVentasError = "";
+  resumenVentasDatos = null;
+  pinta();
+  try{
+    const r = await fetch("/api/asador/cocina?fecha=" + encodeURIComponent(fechaSel),
+      { cache: "no-store" });
+    const d = await r.json().catch(() => ({}));
+    if(!r.ok || !d.ok) throw new Error(d.error || ("HTTP " + r.status));
+    resumenVentasDatos = { fecha: fechaSel,
+      productos: Array.isArray(d.productos) ? d.productos : [] };
+  }catch(e){
+    resumenVentasError = e.message || "No se pudo leer Cocina";
+  }
+  resumenVentasCargando = false;
+  if(resumenVentasK === k) pinta();
+}
+function pintaResumenVentas(){
+  const c = document.getElementById("cuerpo");
+  const s = document.getElementById("sub");
+  if(s) s.textContent = "Resumen total de ventas · " + bonito(fechaSel);
+  const k = resumenVentasK;
+  if(!k){
+    c.innerHTML = `<div class="lista"><div class="aviso-item">` +
+      `Abre la tarea «Hacer resumen total de ventas».</div></div>`;
+    return;
+  }
+  const hecho = hecha(k);
+  let html = `<h2 class="bloque">Resumen total de ventas<small>${bonito(fechaSel)}</small></h2>` +
+    `<p class="res-ayuda">Productos entregados en Cocina. Marca <b>OK</b> o <b>No OK</b> en cada producto; ` +
+    `si es No OK, pon el número contabilizado.</p>`;
+  if(resumenVentasCargando){
+    html += `<div class="lista"><div class="aviso-item">Leyendo los entregados de Cocina…</div></div>`;
+  } else if(resumenVentasError){
+    html += `<div class="lista"><div class="aviso-item">No se pudieron leer los entregados de Cocina: ` +
+      `${escapaTexto(resumenVentasError)}. ` +
+      `<button class="btn-add-2" type="button" onclick="cargarCocinaResumen('${k}')">Reintentar</button></div></div>`;
+  } else if(resumenVentasDatos){
+    const prods = productosResumenVentas();
+    const b = borradorResumen(k);
+    const faltan = resumenAsadorFaltan(k);
+    const filas = prods.map((p, i)=>{
+      const n = Number(p.entregados) || 0;
+      const x = b[p.nombre] || {};
+      const est = x.estado || "";
+      let control = "";
+      if(hecho){
+        if(est === "ok") control = `<span class="res-estado ok">✓ OK</span>`;
+        else if(est === "no") control = `<span class="res-estado no">No OK · contabilizado: ` +
+          `${escapaTexto(x.contado || "")}</span>`;
+        else control = `<span class="res-estado">Sin marcar</span>`;
+      }else{
+        const botones = `<span class="res-okno">` +
+          `<button class="res-btn ok${est === "ok" ? " on" : ""}" type="button" ` +
+            `onclick="resumenAsadorEstado(${i},'ok')">OK</button>` +
+          `<button class="res-btn no${est === "no" ? " on" : ""}" type="button" ` +
+            `onclick="resumenAsadorEstado(${i},'no')">No OK</button></span>`;
+        const cont = est === "no"
+          ? `<input class="res-num" type="number" min="0" inputmode="numeric" ` +
+            `placeholder="Nº contabilizado" value="${escapaTexto(x.contado || "")}" ` +
+            `oninput="resumenAsadorContado(${i},this.value)">`
+          : "";
+        control = botones + cont;
+      }
+      return `<div class="res-item"><div class="res-cab"><span class="res-prod">` +
+        `${escapaTexto(p.nombre)}</span><b class="res-num-ent">${n}</b></div>` +
+        `<div class="res-control">${control}</div></div>`;
+    }).join("");
+    html += `<div class="lista"><div class="res-head"><span>Producto</span><span>Entregados</span></div>` +
+      filas + `</div>` +
+      `<p class="pista">Entregados que aparecen en Cocina para ese día.</p>`;
+    if(hecho){
+      const noOk = Object.keys(b).filter(n=>b[n] && b[n].estado === "no").length;
+      html += `<div class="confirmado">✓ Resumen total de ventas confirmado` +
+        (noOk ? `<small>${noOk} ${noOk === 1 ? "producto" : "productos"} en No OK, ` +
+          `con su número contabilizado.</small>` : ``) +
+        `<small>La tarea «Hacer resumen total de ventas» queda hecha para este día.</small></div>` +
+        `<button class="btn-add-2" type="button" onclick="quitarResumenVentas('${k}')">` +
+        `↩ Deshacer confirmación</button>`;
+    }else{
+      html += `<button id="res-confirmar" class="btn-add" type="button" ` +
+        `style="width:100%;margin-top:10px" onclick="confirmarResumenAsador()"` +
+        `${faltan ? " disabled" : ""}>Confirmar resumen total de ventas</button>` +
+        `<p class="res-nota-falta" id="res-falta">` +
+        (faltan ? `Faltan ${faltan} ${faltan === 1 ? "producto" : "productos"} por marcar o con el número contabilizado sin poner.` : ``) +
+        `</p>`;
+    }
+  }
+  c.innerHTML = html;
+}
+function volverAEnElAsador(){
+  tab = "asador";
+  resumenVentasK = "";
+  try{
+    const b = (DATOS.asador.enAsador || [])[2];
+    if(b) PLEGADOS[claveBloque("e2_", b.titulo)] = false;
+  }catch(e){}
+  pintaTabs(); pinta(); guardaVista();
+}
+
+
+/* ------------------------------------------------ Trabajadores (Jefa) */
+async function recargarTrabajadores(){
+  try{
+    const r = await fetch("api/trabajadores", { cache: "no-store" });
+    const d = await r.json().catch(() => ({}));
+    if(d && d.ok && d.trabajadores){
+      INICIALES = d.trabajadores;
+      if(typeof actualizarGenteNotas === "function") actualizarGenteNotas();
+      if(typeof pintarLogin === "function") pintarLogin();
+    }
+  }catch(e){}
+}
+async function guardarTrabajadorAsador(editar){
+  const ini = String(valorDe("trab-ini", "") || "").trim();
+  const clave = String(valorDe("trab-clave", "") || "");
+  trabAviso = "";
+  if(!ini){ trabAviso = "Escribe el nombre o las iniciales."; pinta(); return; }
+  if(!editar && !clave){ trabAviso = "Pon una contraseña."; pinta(); return; }
+  try{
+    const r = await fetch("/api/trabajadores", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: editar || "", ini: ini, clave: clave })
+    });
+    const d = await r.json().catch(() => ({}));
+    if(!r.ok || !d.ok) throw new Error(d.error || ("HTTP " + r.status));
+    trabEditando = "";
+    trabAviso = "Guardado. Ya puede entrar como Asador.";
+    await recargarTrabajadores();
+    pinta();
+  }catch(e){
+    trabAviso = "No se pudo guardar: " + (e.message || "");
+    pinta();
+  }
+}
+async function borrarTrabajadorAsador(id){
+  if(!confirm("¿Quitar a este Asador?")) return;
+  try{
+    const r = await fetch("/api/trabajadores/" + encodeURIComponent(id), { method: "DELETE" });
+    const d = await r.json().catch(() => ({}));
+    if(!r.ok || !d.ok) throw new Error(d.error || ("HTTP " + r.status));
+    trabEditando = "";
+    trabAviso = "Asador quitado.";
+    await recargarTrabajadores();
+    pinta();
+  }catch(e){
+    trabAviso = "No se pudo quitar: " + (e.message || "");
+    pinta();
+  }
+}
+function pintaTrabajadoresJefa(){
+  const c = document.getElementById("cuerpo");
+  const s = document.getElementById("sub");
+  if(s) s.textContent = "Trabajadores · Jefa";
+  const as = asadoresLista();
+  if(trabEditando && !as.some(x => x.id === trabEditando)) trabEditando = "";
+  const edit = trabEditando ? as.find(x => x.id === trabEditando) : null;
+  let html = `<h2 class="bloque">Trabajadores del Asador<small>${as.length}</small></h2>` +
+    `<div class="lista"><div class="item"><div class="cab-item" style="cursor:default"><span class="txt">` +
+    `<b>Altas y contraseñas del Asador</b>` +
+    `<span class="n">La Jefa da de alta a l@s asadores/as. Tienda, Coordinación y Jefa se gestionan como siempre.</span>` +
+    `</span></div></div></div>`;
+  if(trabAviso) html += `<div class="lista"><div class="aviso-item">${escapaTexto(trabAviso)}</div></div>`;
+  html += `<h2 class="bloque">${edit ? "Cambiar Asador" : "Dar de alta un Asador"}<small>${edit ? escapaTexto(edit.ini) : "nuevo"}</small></h2>` +
+    `<div class="nueva-nota">` +
+    `<input type="text" id="trab-ini" maxlength="40" placeholder="Nombre o iniciales" value="${escapaTexto(edit ? edit.ini : "")}">` +
+    `<input type="password" id="trab-clave" autocomplete="new-password" placeholder="${edit ? "Nueva contraseña (opcional)" : "Contraseña"}">` +
+    `<button class="btn-add" type="button" onclick="guardarTrabajadorAsador('${edit ? edit.id : ""}')">${edit ? "Guardar" : "Dar de alta"}</button>` +
+    (edit ? `<button class="btn-add-2" type="button" onclick="trabEditando='';trabAviso='';pinta()">Cancelar</button>` : "") +
+    `</div>`;
+  html += `<h2 class="bloque">Asadores<small>${as.length}</small></h2>`;
+  if(!as.length){
+    html += `<div class="lista"><div class="aviso-item">Todavía no hay nadie dado de alta como Asador.</div></div>`;
+  }else{
+    html += `<div class="lista">` + as.map(p =>
+      `<div class="item"><div class="cab-item" style="cursor:default"><span class="txt">` +
+      `<b>${escapaTexto(p.ini || ("Asador " + p.numero))}</b><span class="n">Asador</span></span></div>` +
+      `<div style="padding:0 14px 10px;display:flex;gap:6px;flex-wrap:wrap">` +
+      `<button class="btn-add-2" type="button" onclick="trabEditando='${p.id}';trabAviso='';pinta()">Editar</button>` +
+      `<button class="btn-add-2" type="button" onclick="borrarTrabajadorAsador('${p.id}')">Quitar</button>` +
+      `</div></div>`).join("") + `</div>`;
+  }
+  html += `<h2 class="bloque">Festivos del Asador<small>app del Asador</small></h2>` +
+    `<div class="lista"><div class="item"><div class="cab-item" style="cursor:default"><span class="txt">` +
+    `<b>Los festivos los das de alta en la app del Asador (Cocina) → Festivos.</b>` +
+    `<span class="n">${esDiaAsadorHoy() ? "Hoy el Asador está activo." : "Hoy el Asador no está activo."}` +
+    (FESTIVOS_ASADOR_INFO.length ? ` Este año: ${FESTIVOS_ASADOR_INFO.filter(x => x.f.slice(0,4) === String(new Date().getFullYear())).map(x => ddmm(x.f) + (x.nombre ? " (" + x.nombre + ")" : "")).join(" · ") || "ninguno"}.` : " No se han podido leer los festivos.") +
+    `</span></span></div></div></div>`;
+  html += `<p class="pista">El Asador solo puede entrar sábados, domingos y los festivos que estén dados de alta ahí. ` +
+    `Si quieres probar hoy, da de alta hoy como festivo en la app del Asador.</p>`;
+  c.innerHTML = html;
+}
+
 function pintaGerencia(){
   /* sigue al día elegido en el calendario, igual que tienda y coordinación */
   const W = semanaDe(fechaSel);
@@ -8978,6 +9599,14 @@ const MENU_POR_PUESTO = {
     ["cierre", "Cierre", "🌙"],
     ["laboral", "Calendario laboral", "🗓"]
   ],
+  asador: [
+    ["calendario", "Agenda", "📅"],
+    ["panes", "Registro de panes", "🍞"],
+    ["extra", "Tareas extra", "📌"],
+    ["inicio", "Inicio de jornada", "🌅"],
+    ["asador", "En el Asador", "🔥"],
+    ["laboral", "Calendario laboral", "🗓"]
+  ],
   gerencia: [
     ["calendario", "Agenda", "🗓"],
     ["panes", "Registro de panes", "🍞"],
@@ -8985,6 +9614,7 @@ const MENU_POR_PUESTO = {
     ["actividades", "Actividades", "🧩"],
     ["informes", "Informes", "📊"],
     ["historial", "Historial", "🕘"],
+    ["trabajadores", "Trabajadores", "👥"],
     ["general", "El día", "📋"],
     ["turno", "Turno", "📅"],
     ["laboral", "Calendario laboral", "🗓"]
@@ -8995,6 +9625,7 @@ const MENU_POR_PUESTO = {
 const FILA_DIA = {
   tienda: ["manana", "tarde", "cierre"],
   coordinacion: ["apertura", "dia", "cierre"],
+  asador: ["inicio", "asador"],
   /* la Jefa: «El día» a la izquierda y «Turno» a la derecha (D-347) */
   gerencia: ["general", "turno"]
 };
@@ -9055,6 +9686,7 @@ function abrirSeccion(k){
   /* Retirados/Caducados (D-424): al entrar, siempre «Nueva alta» y el
      formulario limpio (los filtros del listado vuelven a hoy / todos). */
   if(k === "retirados") retEmpezarAlta();
+  if(k === "trabajadores"){ trabEditando = ""; trabAviso = ""; }
   pintaTabs();      /* sin esto no aparece el boton de volver */
   pinta();
   guardaVista();
@@ -9182,10 +9814,12 @@ function pintaMenu(){
     const h = Number(String(DIA).slice(0, 0) + new Date().getHours());
     if(quien.puesto === "tienda") return h < 15 ? "manana" : (h < 20 ? "tarde" : "cierre");
     if(quien.puesto === "coordinacion") return h < 8 ? "apertura" : (h < 14 ? "dia" : "cierre");
+    if(quien.puesto === "asador") return h < 14 ? "inicio" : "asador";
     return "general";
   })();
 
-  html += `<div class="mn-rejilla${quien.puesto === "coordinacion" ? " rol-coordinacion" : (quien.puesto === "gerencia" ? " rol-jefa" : "")}">` +
+  const rolClase = quien.puesto === "coordinacion" ? " rol-coordinacion" : (quien.puesto === "gerencia" ? " rol-jefa" : (quien.puesto === "asador" ? " rol-asador" : ""));
+  html += `<div class="mn-rejilla${rolClase}">` +
     /* la tarjeta grande: el cumplimiento de la jornada en curso */
     `<button class="mn-cumple" type="button" onclick="verCumplimiento()">` +
     tarjetaCumplimiento() + `</button>` +
@@ -9205,7 +9839,7 @@ function pintaMenu(){
   if(cumplimientoVer) html += bloqueCumplimiento();
 
   /* ------------------------------------- 3 · hacer de…: plegado, en una fila */
-  const OTRO = { tienda: "coordinacion", coordinacion: "tienda", gerencia: "coordinacion" }[quien.puesto];
+  const OTRO = { tienda: "coordinacion", coordinacion: "tienda", gerencia: "coordinacion", asador: "tienda" }[quien.puesto];
   if(OTRO){
     const abierto = PLEGADOS["menu-otro-" + quien.puesto] === false;
     html += `<button class="mn-plegable" type="button" onclick="plegar('menu-otro-${quien.puesto}')">` +
@@ -9251,6 +9885,11 @@ function cumplimientoHoy(){
     tot += x.tot; hec += x.hec;
   };
   try{
+    if(quien.puesto === "asador"){
+      if(!esDiaAsador(fechaSel)) return {pct: 0, hec: 0, tot: 0};
+      const x = cuentaPerfilDia(fechaSel, "asador");
+      return {pct: x.pct, hec: x.hec, tot: x.tot};
+    }
     if(quien.puesto === "gerencia"){
       sumar(DATOS.gerencia.entrada, "ge");
       sumar(DATOS.gerencia.hoy, "gh");
@@ -9281,6 +9920,16 @@ function cumplimientoHoy(){
 function diaTareasDe(fecha){
   const w = semanaDe(fecha);
   return (w === "DOM" || esFestivo(fecha)) ? "DOM" : w;
+}
+function bloquesAsadorDia(fecha){
+  if(!esDiaAsador(fecha)) return [];
+  const lista = diaAsadorLista(fecha);
+  const D = DATOS.asador || {};
+  const ini = (D.inicio || {})[lista] || {};
+  return [
+    { k: "inicio", listas: [[ini.tareas || [], lista === "sabado" ? "is" : "id"]] },
+    { k: "asador", listas: (D.enAsador || []).map((b, i) => [b.tareas || [], "e" + i + "_"]) }
+  ];
 }
 function bloquesTiendaDia(fecha){
   const W = diaTareasDe(fecha);
@@ -9344,6 +9993,10 @@ function sumarCumplimiento(fecha, listas, prefP){
   return {hec: hec, tot: tot, pct: tot ? Math.round(100 * hec / tot) : 0};
 }
 function cuentaPerfilDia(fecha, perfil){
+  if(perfil === "asador"){
+    if(!esDiaAsador(fecha)) return {hec: 0, tot: 0, pct: 0};
+    return sumarCumplimiento(fecha, bloquesAsadorDia(fecha).flatMap(b => b.listas), "as");
+  }
   const bloques = perfil === "tienda" ? bloquesTiendaDia(fecha) : bloquesCoordDia(fecha);
   return sumarCumplimiento(fecha, bloques.flatMap(b => b.listas), perfil === "tienda" ? "op" : "co");
 }
@@ -9363,31 +10016,44 @@ function historialCumplimiento(perfil, dias){
   return salida;
 }
 function tarjetaCumplimiento(){
+  const esAs = quien.puesto === "asador";
   const ht = historialCumplimiento("tienda", 5);
   const hc = historialCumplimiento("coordinacion", 5);
+  const ha = esAs ? historialCumplimiento("asador", 5) : null;
   const t = ht[ht.length - 1] || {pct: 0};
   const c = hc[hc.length - 1] || {pct: 0};
+  const a = ha ? (ha[ha.length - 1] || {pct: 0}) : null;
   const barras = ht.map((x, i)=>{
     const y = hc[i] || {pct: 0};
+    const z = ha ? (ha[i] || {pct: 0}) : null;
     const hoy = i === ht.length - 1;
     const th = Math.max(4, x.pct);
     const ch = Math.max(4, y.pct);
-    return `<span class="mn-cumple-dia" title="${escapaTexto(x.label)} · Tienda ${x.pct}% · Coordinadoras ${y.pct}%">` +
+    return `<span class="mn-cumple-dia" title="${escapaTexto(x.label)} · Tienda ${x.pct}% · Coordinadoras ${y.pct}%${z ? ` · Asador ${z.pct}%` : ""}">` +
       `<i class="t${hoy ? " hoy" : ""}" style="height:${th}%"></i>` +
       `<i class="c${hoy ? " hoy" : ""}" style="height:${ch}%"></i>` +
+      (z ? `<i class="a${hoy ? " hoy" : ""}" style="height:${Math.max(4, z.pct)}%"></i>` : "") +
       `</span>`;
   }).join("");
   return `<b class="mn-cumple-titulo">Cumplimiento rutinas del día</b>` +
     `<span class="mn-cumple-pcts">` +
     `<span class="mn-cumple-pct t"><b>${t.pct}%</b><em>Tienda</em></span>` +
     `<span class="mn-cumple-pct c"><b>${c.pct}%</b><em>Coordinadoras</em></span>` +
+    (a ? `<span class="mn-cumple-pct a"><b>${a.pct}%</b><em>Asador</em></span>` : "") +
     `</span>` +
     `<span class="mn-cumple-barras">${barras}</span>` +
     `<span class="mn-cumple-pie"><span>Últimos 5 días</span>` +
     `<span class="mn-cumple-mas">Ampliar ▸</span></span>`;
 }
 function cuentaBotonDia(k){
-  if(!quien || (quien.puesto !== "tienda" && quien.puesto !== "coordinacion")) return {hec: 0, tot: 0};
+  if(!quien) return {hec: 0, tot: 0};
+  if(quien.puesto === "asador"){
+    if(!esDiaAsador(fechaSel)) return {hec: 0, tot: 0};
+    const bloque = bloquesAsadorDia(fechaSel).find(b => b.k === k);
+    if(!bloque) return {hec: 0, tot: 0};
+    return sumarCumplimiento(fechaSel, bloque.listas, "as");
+  }
+  if(quien.puesto !== "tienda" && quien.puesto !== "coordinacion") return {hec: 0, tot: 0};
   const bloque = (quien.puesto === "tienda" ? bloquesTiendaDia(fechaSel) : bloquesCoordDia(fechaSel))
     .find(b => b.k === k);
   if(!bloque) return {hec: 0, tot: 0};
@@ -9412,33 +10078,37 @@ function barrasUltimos5(){
 
 /* el detalle del cumplimiento, al pulsar «Ampliar» */
 function bloqueCumplimiento(){
+  const esAs = quien.puesto === "asador";
   const ht = historialCumplimiento("tienda", 5);
   const hc = historialCumplimiento("coordinacion", 5);
+  const ha = esAs ? historialCumplimiento("asador", 5) : null;
   let html = `<h2 class="bloque">Cumplimiento` +
     `<small>jornada en curso · tareas completas sobre las previstas</small></h2>` +
     `<div class="lista"><div class="rec-ver"><div class="mn-cumple-dias">`;
   for(let i = 0; i < ht.length; i++){
     const t = ht[i] || {pct:0, hechas:0, total:0, label:""};
     const c = hc[i] || {pct:0, hechas:0, total:0, label:""};
+    const a = ha ? (ha[i] || {pct:0, hechas:0, total:0}) : null;
     html += `<div class="mn-cumple-dcol">` +
       `<div class="mn-cumple-bars-d">` +
       `<span class="bar t" style="height:${Math.max(4, Math.round(72 * t.pct / 100))}px" title="Tienda ${t.pct}%"></span>` +
       `<span class="bar c" style="height:${Math.max(4, Math.round(72 * c.pct / 100))}px" title="Coordinadoras ${c.pct}%"></span>` +
+      (a ? `<span class="bar a" style="height:${Math.max(4, Math.round(72 * a.pct / 100))}px" title="Asador ${a.pct}%"></span>` : "") +
       `</div>` +
       `<b>${escapaTexto(t.label)}</b>` +
-      `<small>T ${t.hechas}/${t.total} · C ${c.hechas}/${c.total}</small>` +
-      `<em>T ${t.pct}% · C ${c.pct}%</em>` +
+      `<small>T ${t.hechas}/${t.total} · C ${c.hechas}/${c.total}${a ? `<br>A ${a.hechas}/${a.total}` : ""}</small>` +
+      `<em>T ${t.pct}% · C ${c.pct}%${a ? `<br>A ${a.pct}%` : ""}</em>` +
       `</div>`;
   }
   html += `</div><div class="mn-cumple-leyenda" style="margin:4px 0 8px">` +
-    `<i class="t"></i> Tienda <i class="c" style="margin-left:8px"></i> Coordinadoras</div>` +
+    `<i class="t"></i> Tienda <i class="c" style="margin-left:8px"></i> Coordinadoras` +
+    (esAs ? ` <i class="a" style="margin-left:8px"></i> Asador` : ``) + `</div>` +
     `<p class="pista">Tareas completas sobre las previstas en los últimos 5 días. ` +
     `Una tarea con subtareas cuenta como completa cuando están todas.</p>` +
     `<button class="btn-add-2" type="button" onclick="cumplimientoVer=false; pinta()">` +
     `✕ cerrar</button></div></div>`;
   return html;
 }
-
 function verCumplimiento(){
   cumplimientoVer = !cumplimientoVer;
   pinta();
@@ -9573,6 +10243,8 @@ function pintaInformesJefa(){
 function pintaPantalla(){
   /* el marco naranja de la pantalla cuando se hacen las tareas de otro puesto */
   try{ document.body.classList.toggle("haciendo-de", !!prestado); }catch(e){}
+  /* el rol Asador va en turquesa; si hace de Tienda, vuelve el color de Tienda */
+  try{ document.body.classList.toggle("puesto-asador", !!(quien && quien.puesto === "asador" && !prestado)); }catch(e){}
   /* D-418: la pestaña «Turno» de la Jefa (la tabla semanal) va a lo ancho */
   try{ document.body.classList.toggle("turnos-ancho", !!(quien && quien.puesto === "gerencia" && !prestado && tab === "turno")); }catch(e){}
   /* el bocadillo de «¿seguro?» al borrar: va lo primero, porque el calendario
@@ -9590,6 +10262,10 @@ function pintaPantalla(){
   if(tab === "notas"){ pintaNotas(); return; }
   if(tab === "novedades"){ pintaNovedades(); return; }
   if(tab === "retirados"){ pintaRetirados(); return; }   /* D-424: nueva alta / listado activo */
+  if(tab === "trabajadores" && quien.puesto === "gerencia"){ pintaTrabajadoresJefa(); return; }
+  if(tab === "inicio" && quien.puesto === "asador"){ pintaAsadorInicio(); return; }
+  if(tab === "asador" && quien.puesto === "asador"){ pintaAsadorEnAsador(); return; }
+  if(tab === "resumen-ventas" && quien.puesto === "asador"){ pintaResumenVentas(); return; }
   /* la pestaña «General» es de tienda y coordinación; la Jefa tiene la suya */
   if(tab === "general" && quien.puesto !== "gerencia"){ pintaTurnos(); return; }
   if(tab === "calendario"){ pintaCalendario(); return; }
@@ -10106,7 +10782,10 @@ function retLimpiarCampos(){
 function retEmpezarAlta(){
   retLimpiarCampos();
   retPestana = "alta";
-  retVerFoto = ""; retAArchivar = "";
+  retVolverA = "listado";
+  retVerFoto = ""; retAArchivar = ""; retAQuitar = "";
+  retRecAbierto = ""; retRecAviso = ""; retRecGuardando = false;
+  retRecFecha = ""; retRecHechoPor = ""; retRecMotivo = ""; retRecRespuesta = ""; retRecPrevista = "";
   retDia = ""; retFiltroMotivo = ""; retFiltroDestino = "";
 }
 function retCampo(campo, valor){
@@ -10123,19 +10802,14 @@ function retCampo(campo, valor){
   if(a){ a.hidden = true; a.textContent = ""; }
 }
 
-/* ------------------------------------------------ las dos pestañas */
+/* ------------------------------------------------ las tres pestañas:
+   «Nueva alta» · «Listado activo» · «Reclamados» */
 function retVerPestana(p){
-  if(p === "listado"){
-    /* al salir de una edición sin guardar, el formulario vuelve a estar limpio */
-    if(retEditando) retLimpiarCampos();
-    retPestana = "listado";
-    retVerFoto = ""; retAArchivar = "";
-  } else {
-    /* «Nueva alta» es un alta nueva: si se estaba editando, se deja de editar */
-    if(retEditando) retLimpiarCampos();
-    retPestana = "alta";
-    retAArchivar = "";
-  }
+  /* al salir de una edición sin guardar, el formulario vuelve a estar limpio */
+  if(retEditando) retLimpiarCampos();
+  retPestana = (p === "listado" || p === "reclamados") ? p : "alta";
+  retVerFoto = ""; retAArchivar = ""; retAQuitar = "";
+  retRecAbierto = ""; retRecAviso = ""; retRecGuardando = false;
   retAviso = "";
   pinta();
   try{ window.scrollTo(0, 0); }catch(e){}
@@ -10219,15 +10893,19 @@ function retEditar(id){
   retFotoOriginal = retFotoBuena(r.foto);
   retFoto = retFotoOriginal;
   retFotoQuitar = false;
-  retVerFoto = ""; retAArchivar = ""; retAviso = "";
+  retVerFoto = ""; retAArchivar = ""; retAQuitar = ""; retAviso = "";
+  retRecAbierto = ""; retRecAviso = "";
+  retVolverA = (r.reclamado === true) ? "reclamados" : "listado";
   retPestana = "alta";
   pinta();
   llevarA("#ret-form");
   setTimeout(function(){ try{ const el = document.getElementById("ret-producto"); if(el) el.focus(); }catch(e){} }, 140);
 }
 function retCancelarEdicion(){
+  const volver = retVolverA || "listado";
   retLimpiarCampos();
-  retPestana = "listado";
+  retVolverA = "listado";
+  retPestana = volver;
   pinta();
 }
 
@@ -10252,7 +10930,7 @@ function retConfirmarArchivarHtml(){
       `<b class="conf-tit">¿Archivar este retirado?</b>` +
       `<p class="conf-texto">Vas a archivar <b>${escapaTexto(r.producto)}</b>` +
         `${r.cantidad !== undefined ? " (" + retCantTxt(r.cantidad) + ")" : ""}.</p>` +
-      `<p class="conf-aviso">Dejará de salir en el Listado activo` +
+      `<p class="conf-aviso">Dejará de salir de ${r.reclamado === true ? "Reclamados" : "el Listado activo"}` +
         `${r.foto ? " y se borrará su foto" : ""}. No se puede deshacer.</p>` +
       `<div class="conf-botones">` +
         `<button class="conf-si" type="button" onclick="retConfirmarArchivar()">Sí, archivarlo</button>` +
@@ -10280,6 +10958,7 @@ async function retConfirmarArchivar(){
     }
     if(retEditando === id) retLimpiarCampos();
     if(retVerFoto === id) retVerFoto = "";
+    if(String(retRecAbierto) === String(id)) { retRecAbierto = ""; retRecAviso = ""; }
     ponerSync("ok", "Retirado archivado");
   }catch(e){
     retAviso = "No se pudo archivar: " + (e.message || "error");
@@ -10308,6 +10987,7 @@ function retiradosVisibles(){
   const dia = retDiaElegido();
   return (retirados || []).filter(r => {
     if(!r || r.archivado === true) return false;
+    if(r.reclamado === true) return false;   /* los reclamados van a su pestaña */
     if(String(r.fecha || "") !== dia) return false;
     if(gestion){
       if(retFiltroMotivo && r.motivo !== retFiltroMotivo) return false;
@@ -10315,6 +10995,17 @@ function retiradosVisibles(){
     }
     return true;
   }).reverse();
+}
+/* Los reclamados salen de cualquier día (una reclamación puede tardar en
+   resolverse), lo más reciente arriba: por fecha de reclamación y, si
+   coinciden, por el momento en que se apuntó. */
+function retiradosReclamados(){
+  return (retirados || []).filter(r => r && r.reclamado === true && r.archivado !== true)
+    .slice().sort((a, b) => {
+      const fa = String(a.recFecha || ""), fb = String(b.recFecha || "");
+      if(fa !== fb) return fb.localeCompare(fa);
+      return String(b.recEl || "").localeCompare(String(a.recEl || ""));
+    });
 }
 function retFiltroDia(v){
   const s = String(v || "");
@@ -10355,7 +11046,240 @@ function retFiltrosHtml(){
     `</div>` +
     `</div>`;
 }
-function retFila(r){
+/* ------------------------------------------------ reclamar un retirado (D-428)
+   La casilla «Reclamado» del Listado activo abre la ficha. Al guardarla, el
+   retirado pasa a la pestaña Reclamados. Cualquier trabajador puede apuntar
+   la reclamación (igual que el alta); después solo la Jefa, coordinación o
+   quien la apuntó (`recPor`) pueden cambiarla o quitarla. */
+function retFechaTxt(f){
+  const s = String(f || "");
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(s)) return s || "—";
+  return s.slice(8, 10) + "/" + s.slice(5, 7) + "/" + s.slice(0, 4);
+}
+function retPuedeEditarReclamo(r){
+  if(!r || r.reclamado !== true) return false;
+  if(retiradosGestion()) return true;
+  return !!(quien && r.recPor && String(r.recPor) === String(quien.id));
+}
+function retRecMarcaHtml(r){
+  const abierta = String(retRecAbierto) === String(r.id);
+  const idAttr = escapaTexto(r.id);
+  return `<label class="ret-rec-marca">` +
+    `<input type="checkbox" data-id="${idAttr}" ` +
+      `onchange="retAbrirReclamo(this.dataset.id, this.checked)"${abierta ? " checked" : ""}>` +
+    `<span>Reclamado</span></label>`;
+}
+function retRecInfoHtml(r){
+  const prevista = r.recPrevista ? retFechaTxt(r.recPrevista) : "Sin fecha prevista";
+  const audit = `Apuntada por ${escapaTexto(nombreDe(r.recPor) || r.recPor || "—")}` +
+    (r.recDia ? ` el ${retFechaTxt(r.recDia)}` : "") +
+    (r.recHora ? ` a las ${escapaTexto(r.recHora)}` : "") +
+    (r.recEditadoPor ? ` · cambiada por ${escapaTexto(nombreDe(r.recEditadoPor) || r.recEditadoPor)}` : "");
+  return `<div class="ret-rec-info">` +
+    `<div class="ret-rec-info-tit"><b>Reclamación</b><span class="ret-chip recl">Reclamado</span></div>` +
+    `<div class="ret-rec-grid">` +
+      `<div><span>Fecha</span><b>${escapaTexto(retFechaTxt(r.recFecha))}</b></div>` +
+      `<div><span>Quién la realizó</span><b>${escapaTexto(r.recHechoPor || "—")}</b></div>` +
+      `<div><span>Fecha prevista de cobro/devolución</span><b>${escapaTexto(prevista)}</b></div>` +
+    `</div>` +
+    `<div class="ret-rec-linea"><span>Motivo</span><p>${escapaTexto(r.recMotivo || "—")}</p></div>` +
+    `<div class="ret-rec-linea"><span>Respuesta del proveedor</span>` +
+      `<p>${r.recRespuesta ? escapaTexto(r.recRespuesta) : "Todavía sin respuesta."}</p></div>` +
+    `<div class="ret-rec-aud">${audit}</div>` +
+  `</div>`;
+}
+function retRecFormHtml(r){
+  const editando = !!(r && r.reclamado === true);
+  const aviso = `<div id="ret-rec-aviso" class="ret-aviso"${retRecAviso ? "" : " hidden"}>${escapaTexto(retRecAviso)}</div>`;
+  return `<div class="ret-reclamo" id="ret-rec-form">` +
+    `<b class="ret-rec-tit">${editando ? "Editar la reclamación" : "Ficha de la reclamación"}</b>` +
+    `<p class="ret-rec-ayuda">Al guardarla, el retirado pasa a la pestaña <b>Reclamados</b>.</p>` +
+    `<div class="ret-dos">` +
+      `<div class="ret-campo"><label for="ret-rec-fecha">Fecha de la reclamación</label>` +
+        `<input type="date" id="ret-rec-fecha" value="${escapaTexto(retRecFecha)}" ` +
+          `oninput="retCampoRec('fecha', this.value)" onchange="retCampoRec('fecha', this.value)"></div>` +
+      `<div class="ret-campo"><label for="ret-rec-hecho-por">Quién la realizó</label>` +
+        `<input type="text" id="ret-rec-hecho-por" maxlength="80" autocomplete="off" ` +
+          `placeholder="Nombre" value="${escapaTexto(retRecHechoPor)}" ` +
+          `oninput="retCampoRec('hechoPor', this.value)"></div>` +
+    `</div>` +
+    `<div class="ret-campo"><label for="ret-rec-motivo">Breve descripción del motivo</label>` +
+      `<textarea id="ret-rec-motivo" rows="2" maxlength="300" ` +
+        `placeholder="Qué pasó y por qué se reclama" ` +
+        `oninput="retCampoRec('motivo', this.value)">${escapaTexto(retRecMotivo)}</textarea></div>` +
+    `<div class="ret-campo"><label for="ret-rec-respuesta">Respuesta del proveedor</label>` +
+      `<textarea id="ret-rec-respuesta" rows="2" maxlength="300" ` +
+        `placeholder="Opcional · lo que conteste el proveedor" ` +
+        `oninput="retCampoRec('respuesta', this.value)">${escapaTexto(retRecRespuesta)}</textarea></div>` +
+    `<div class="ret-campo"><label for="ret-rec-prevista">Fecha prevista de cobro/devolución</label>` +
+      `<input type="date" id="ret-rec-prevista" value="${escapaTexto(retRecPrevista)}" ` +
+        `oninput="retCampoRec('prevista', this.value)" onchange="retCampoRec('prevista', this.value)"></div>` +
+    aviso +
+    `<div class="ret-rec-botones">` +
+      `<button class="ret-guardar" id="ret-rec-guardar" type="button" ` +
+        `onclick="retGuardarReclamo()"${retRecGuardando ? " disabled" : ""}>` +
+        `${editando ? "Guardar la reclamación" : "Guardar y marcar como reclamado"}</button>` +
+      `<button class="ret-cancelar" type="button" onclick="retCerrarReclamo()">Cancelar</button>` +
+    `</div>` +
+  `</div>`;
+}
+function retAbrirReclamo(id, abierto){
+  const r = (retirados || []).find(x => String(x.id) === String(id));
+  if(!r || r.archivado === true || r.reclamado === true){
+    retRecAbierto = ""; pinta(); return;
+  }
+  if(!abierto){
+    retRecAbierto = ""; retRecAviso = ""; retRecGuardando = false; pinta(); return;
+  }
+  retRecAbierto = String(r.id);
+  retRecFecha = DIA || new Date().toLocaleDateString("en-CA");
+  retRecHechoPor = nombreDe(quien.id) || (quien.ini || "");
+  retRecMotivo = ""; retRecRespuesta = ""; retRecPrevista = "";
+  retRecAviso = ""; retRecGuardando = false;
+  pinta();
+  llevarA("#ret-rec-form");
+}
+function retCerrarReclamo(){
+  retRecAbierto = ""; retRecAviso = ""; retRecGuardando = false;
+  pinta();
+}
+function retCampoRec(campo, valor){
+  if(campo === "fecha") retRecFecha = valor;
+  else if(campo === "hechoPor") retRecHechoPor = valor;
+  else if(campo === "motivo") retRecMotivo = valor;
+  else if(campo === "respuesta") retRecRespuesta = valor;
+  else if(campo === "prevista") retRecPrevista = valor;
+  retRecAviso = "";
+  const a = document.getElementById("ret-rec-aviso");
+  if(a){ a.hidden = true; a.textContent = ""; }
+}
+async function retGuardarReclamo(){
+  if(retRecGuardando || !quien) return;
+  const id = retRecAbierto;
+  const r = (retirados || []).find(x => String(x.id) === String(id));
+  if(!r){ retRecAbierto = ""; pinta(); return; }
+  const fecha = String(retRecFecha || "").trim();
+  const hechoPor = String(retRecHechoPor || "").trim();
+  const motivo = String(retRecMotivo || "").trim();
+  const respuesta = String(retRecRespuesta || "").trim();
+  const prevista = String(retRecPrevista || "").trim();
+  const avisa = (msg) => {
+    retRecAviso = msg;
+    toast(msg, true);
+    pinta();
+    const a = document.getElementById("ret-rec-aviso");
+    if(a) llevarA(a);
+  };
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return avisa("Pon la fecha de la reclamación.");
+  if(!hechoPor) return avisa("Escribe quién realizó la reclamación.");
+  if(!motivo) return avisa("Escribe el motivo de la reclamación.");
+  if(prevista && !/^\d{4}-\d{2}-\d{2}$/.test(prevista)) return avisa("La fecha prevista no es válida.");
+  if(r.reclamado === true && !retPuedeEditarReclamo(r)){
+    return avisa("Solo la Jefa, coordinación o quien la apuntó pueden cambiar la reclamación.");
+  }
+  retRecGuardando = true; retRecAviso = "";
+  pinta();
+  ponerSync("trabajando", "Guardando la reclamación…");
+  try{
+    const resp = await fetch("/api/retirado-reclamar", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ quien: quien.id, id: id, fecha: fecha, hechoPor: hechoPor,
+                             motivo: motivo, respuesta: respuesta, prevista: prevista })
+    });
+    const d = await resp.json().catch(() => ({}));
+    if(!resp.ok || !d.ok) throw new Error((d && d.error) || ("HTTP " + resp.status));
+    if(Array.isArray(d.retirados)) retirados = d.retirados;
+    else if(d.retirado){
+      const i = (retirados || []).findIndex(x => String(x.id) === String(d.retirado.id));
+      if(i >= 0) retirados[i] = d.retirado;
+      else retirados = (retirados || []).concat([d.retirado]);
+    }
+    retRecGuardando = false; retRecAbierto = "";
+    retRecFecha = ""; retRecHechoPor = ""; retRecMotivo = ""; retRecRespuesta = ""; retRecPrevista = "";
+    retRecAviso = "";
+    retVerFoto = ""; retAArchivar = ""; retAQuitar = "";
+    ponerSync("ok", "Reclamación guardada");
+    toast("Reclamado: ya está en la pestaña Reclamados");
+  }catch(e){
+    retRecGuardando = false;
+    retRecAviso = "No se pudo guardar la reclamación: " + (e.message || "error");
+    ponerSync("error", "No se pudo guardar la reclamación");
+  }
+  pinta();
+}
+function retEditarReclamo(id){
+  const r = (retirados || []).find(x => String(x.id) === String(id));
+  if(!r || r.reclamado !== true) return;
+  if(!retPuedeEditarReclamo(r)){
+    toast("Solo la Jefa, coordinación o quien la apuntó pueden cambiar la reclamación.", true);
+    return;
+  }
+  retRecAbierto = String(r.id);
+  retRecFecha = r.recFecha || DIA || new Date().toLocaleDateString("en-CA");
+  retRecHechoPor = r.recHechoPor || "";
+  retRecMotivo = r.recMotivo || "";
+  retRecRespuesta = r.recRespuesta || "";
+  retRecPrevista = r.recPrevista || "";
+  retRecAviso = ""; retRecGuardando = false; retAQuitar = "";
+  pinta();
+  llevarA("#ret-rec-form");
+}
+function retPedirQuitarReclamo(id){
+  const r = (retirados || []).find(x => String(x.id) === String(id));
+  if(!r || r.reclamado !== true) return;
+  if(!retPuedeEditarReclamo(r)){
+    toast("Solo la Jefa, coordinación o quien la apuntó pueden quitar la reclamación.", true);
+    return;
+  }
+  retRecAbierto = ""; retRecAviso = ""; retAQuitar = String(r.id); retAviso = "";
+  pinta();
+}
+function retCancelarQuitarReclamo(){
+  retAQuitar = "";
+  pinta();
+}
+function retQuitarReclamoHtml(){
+  const r = (retirados || []).find(x => String(x.id) === String(retAQuitar));
+  if(!r) return "";
+  return `<div class="conf-fondo" id="ret-confirmar-quitar" onclick="retCancelarQuitarReclamo()">` +
+    `<div class="conf-caja" onclick="event.stopPropagation()">` +
+      `<b class="conf-tit">¿Quitar la reclamación?</b>` +
+      `<p class="conf-texto"><b>${escapaTexto(r.producto)}</b> volverá al Listado activo.</p>` +
+      `<p class="conf-aviso">Se borrarán los datos de la reclamación (motivo, respuesta y fecha prevista).</p>` +
+      `<div class="conf-botones">` +
+        `<button class="conf-si" type="button" onclick="retConfirmarQuitarReclamo()">Sí, quitarla</button>` +
+        `<button class="conf-no" type="button" onclick="retCancelarQuitarReclamo()">No, dejarla</button>` +
+      `</div>` +
+    `</div></div>`;
+}
+async function retConfirmarQuitarReclamo(){
+  if(!quien) return;
+  const id = retAQuitar;
+  if(!id) return;
+  retAQuitar = ""; retAviso = "";
+  ponerSync("trabajando", "Quitando la reclamación…");
+  try{
+    const resp = await fetch("/api/retirado-desreclamar", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ quien: quien.id, id: id })
+    });
+    const d = await resp.json().catch(() => ({}));
+    if(!resp.ok || !d.ok) throw new Error((d && d.error) || ("HTTP " + resp.status));
+    if(Array.isArray(d.retirados)) retirados = d.retirados;
+    else if(d.retirado){
+      retirados = (retirados || []).map(x => String(x.id) === String(id) ? d.retirado : x);
+    }
+    if(String(retRecAbierto) === String(id)) { retRecAbierto = ""; retRecAviso = ""; }
+    ponerSync("ok", "Reclamación quitada");
+    toast("Vuelve al Listado activo");
+  }catch(e){
+    retAviso = "No se pudo quitar la reclamación: " + (e.message || "error");
+    ponerSync("error", "No se pudo quitar la reclamación");
+  }
+  pinta();
+}
+
+function retFila(r, conFecha){
   const gestion = retiradosGestion();
   const idAttr = escapaTexto(r.id);
   const motivoCl = RET_MOTIVO_CLASE[r.motivo] || "otro";
@@ -10363,11 +11287,13 @@ function retFila(r){
   const cu = (r.costeUnitario === null || r.costeUnitario === undefined || r.costeUnitario === "")
     ? null : Number(r.costeUnitario);
   const totalCoste = retCosteTotal(r);
-  const quien = nombreDe(r.quien) || escapaTexto(r.quien || "");
+  const nombreApunto = nombreDe(r.quien) || escapaTexto(r.quien || "");
   const editado = r.qEdit
     ? ` · editado por ${escapaTexto(nombreDe(r.qEdit) || r.qEdit)}` +
       (r.hEdit ? " " + escapaTexto(r.hEdit) : "")
     : "";
+  const esReclamado = r.reclamado === true;
+  const recAbierta = String(retRecAbierto) === String(r.id);
   const fotoHtml = foto
     ? `<button class="ret-foto-btn" type="button" data-id="${idAttr}" ` +
         `onclick="retVerLaFoto(this.dataset.id)" title="Ver la foto" aria-label="Ver la foto">` +
@@ -10386,8 +11312,25 @@ function retFila(r){
           `onclick="retPedirArchivar(this.dataset.id)">🗄 Archivar</button>` +
       `</div>`
     : "";
-  return `<article class="ret-reg${String(retEditando) === String(r.id) ? " ret-editando" : ""}" ` +
-      `data-id="${idAttr}">` +
+  let reclamo = "";
+  if(esReclamado){
+    reclamo = retRecInfoHtml(r) +
+      (recAbierta ? retRecFormHtml(r) : "") +
+      (!recAbierta && retPuedeEditarReclamo(r)
+        ? `<div class="ret-rec-acc">` +
+            `<button type="button" class="ret-rec-editar" data-id="${idAttr}" ` +
+              `onclick="retEditarReclamo(this.dataset.id)">✎ Editar reclamación</button>` +
+            `<button type="button" class="ret-rec-quitar" data-id="${idAttr}" ` +
+              `onclick="retPedirQuitarReclamo(this.dataset.id)">↩ Quitar reclamación</button>` +
+          `</div>`
+        : "");
+  } else {
+    reclamo = retRecMarcaHtml(r) + (recAbierta ? retRecFormHtml(r) : "");
+  }
+  const cuando = (conFecha && r.fecha ? retFechaTxt(r.fecha) + " · " : "") +
+    escapaTexto(r.hora || "") + " · " + nombreApunto + editado;
+  return `<article class="ret-reg${String(retEditando) === String(r.id) ? " ret-editando" : ""}` +
+      `${esReclamado ? " ret-reclamado" : ""}" data-id="${idAttr}">` +
     `<div class="ret-top"><b class="ret-prod">${escapaTexto(r.producto)}</b>` +
       (r.ci ? `<span class="ret-ci">C.I. ${escapaTexto(r.ci)}</span>` : "") +
       `<span class="ret-cant">${retCantTxt(r.cantidad)}</span></div>` +
@@ -10401,11 +11344,11 @@ function retFila(r){
         `<span>Coste unitario: <b>${euros(cu)}</b></span> ` +
         `<span class="ret-total-coste">Total Coste: <b>${euros(totalCoste)}</b></span>` +
       `</div>`) +
-    `<div class="ret-meta">${escapaTexto(r.hora || "")} · ${quien}${editado}</div>` +
+    `<div class="ret-meta">${cuando}</div>` +
+    reclamo +
     fotoHtml + acciones +
     `</article>`;
 }
-
 /* ------------------------------------------------ el formulario (pintado) */
 function retFormHtml(){
   const editando = !!retEditando;
@@ -10544,10 +11487,14 @@ async function retGuardar(){
       else retirados = (retirados || []).concat([d.retirado]);
     }
     retGuardando = false;
+    const volver = retVolverA || "listado";
     retLimpiarCampos();
-    /* al guardar se va al listado, en hoy y sin filtros, para ver el resultado */
-    retPestana = "listado";
-    retVerFoto = ""; retAArchivar = "";
+    retVolverA = "listado";
+    /* al guardar se va al listado (o a Reclamados si se editó uno reclamado),
+       en hoy y sin filtros, para ver el resultado */
+    retPestana = volver;
+    retVerFoto = ""; retAArchivar = ""; retAQuitar = "";
+    retRecAbierto = ""; retRecAviso = "";
     retDia = ""; retFiltroMotivo = ""; retFiltroDestino = "";
     ponerSync("ok", editando ? "Cambios guardados" : "Retirado apuntado");
   }catch(e){
@@ -10563,11 +11510,12 @@ async function retGuardar(){
 function pintaRetirados(){
   const c = document.getElementById("cuerpo");
   const gestion = retiradosGestion();
-  const lista = retiradosVisibles();
-  const cuantos = lista.length;
-  const unidades = lista.reduce((s, r) => s + (Number(r.cantidad) || 0), 0);
-  const costeVisible = Math.round(lista.reduce((s, r) => s + (retCosteTotal(r) || 0), 0) * 100) / 100;
-  const pestana = (retPestana === "listado") ? "listado" : "alta";
+  const activos = retiradosVisibles();
+  const reclamados = retiradosReclamados();
+  const cuantos = activos.length;
+  const pestana = (retPestana === "listado") ? "listado"
+    : (retPestana === "reclamados" ? "reclamados" : "alta");
+  const esReclamados = pestana === "reclamados";
 
   let html = `<div class="ret-tabs" role="tablist" aria-label="Retirados/Caducados">` +
     `<button class="ret-tab${pestana === "alta" ? " activo" : ""}" id="ret-tab-alta" type="button" ` +
@@ -10577,36 +11525,68 @@ function pintaRetirados(){
       `role="tab" aria-selected="${pestana === "listado" ? "true" : "false"}" ` +
       `onclick="retVerPestana('listado')">Listado activo` +
       (cuantos ? `<span class="ret-tab-num">${cuantos}</span>` : "") + `</button>` +
+    `<button class="ret-tab${esReclamados ? " activo" : ""}" id="ret-tab-reclamados" type="button" ` +
+      `role="tab" aria-selected="${esReclamados ? "true" : "false"}" ` +
+      `onclick="retVerPestana('reclamados')">Reclamados` +
+      (reclamados.length ? `<span class="ret-tab-num">${reclamados.length}</span>` : "") + `</button>` +
     `</div>`;
 
   if(pestana === "alta"){
     html += retFormHtml() +
       `<p class="ret-nota">El retirado queda apuntado con tu nombre y la hora. ` +
       `La foto es opcional: se comprime en el móvil antes de guardarse.</p>`;
+  } else if(esReclamados){
+    if(retAviso) html += `<div id="ret-aviso" class="ret-aviso">${escapaTexto(retAviso)}</div>`;
+    const ru = reclamados.reduce((s, r) => s + (Number(r.cantidad) || 0), 0);
+    const rc = Math.round(reclamados.reduce((s, r) => s + (retCosteTotal(r) || 0), 0) * 100) / 100;
+    html += `<h2 class="bloque">Reclamados<small>${reclamados.length} ` +
+      `${reclamados.length === 1 ? "reclamado" : "reclamados"}</small></h2>`;
+    html += reclamados.length
+      ? `<div class="ret-lista">` + reclamados.map(r => retFila(r, true)).join("") + `</div>`
+      : `<div class="lista"><div class="aviso-item">Todavía no hay retirados reclamados. ` +
+        `Marca la casilla <b>Reclamado</b> en un retirado del Listado activo para pasarlo aquí.</div></div>`;
+    if(reclamados.length && gestion){
+      html += `<div class="ret-totales" id="ret-totales">Total: <b>${reclamados.length}</b> ` +
+        `${reclamados.length === 1 ? "reclamado" : "reclamados"} · <b>${retCantTxt(ru)}</b> ` +
+        `${ru === 1 ? "unidad" : "unidades"} · <b>${euros(rc)}</b></div>`;
+    }
+    html += `<p class="ret-nota">Aquí salen los retirados que ya se han reclamado, aunque sean de días anteriores. ` +
+      `La casilla <b>Reclamado</b> del Listado activo abre la ficha; se puede cambiar mientras el retirado siga aquí. ` +
+      `La Jefa y las coordinadoras pueden archivar o quitar la reclamación; quien la apuntó también puede cambiarla o quitarla.</p>`;
   } else {
-    /* si falló el archivar (permiso, red…), el motivo se queda a la vista */
+    /* Listado activo: los del día elegido, no archivados y sin reclamar */
     if(retAviso) html += `<div id="ret-aviso" class="ret-aviso">${escapaTexto(retAviso)}</div>`;
     if(gestion) html += retFiltrosHtml();
+    const unidades = activos.reduce((s, r) => s + (Number(r.cantidad) || 0), 0);
+    const costeVisible = Math.round(activos.reduce((s, r) => s + (retCosteTotal(r) || 0), 0) * 100) / 100;
+    const diaElegido = retDiaElegido();
+    const recDia = (retirados || []).filter(r => r && r.reclamado === true &&
+      r.archivado !== true && String(r.fecha || "") === diaElegido).length;
     html += `<h2 class="bloque">${retTituloDia()}<small>${cuantos} ` +
       `${cuantos === 1 ? "apunte" : "apuntes"}</small></h2>`;
     html += cuantos
-      ? `<div class="ret-lista">` + lista.map(retFila).join("") + `</div>`
+      ? `<div class="ret-lista">` + activos.map(r => retFila(r, false)).join("") + `</div>`
       : `<div class="lista"><div class="aviso-item">` +
-        (retDiaElegido() === DIA
-          ? "Todavía no hay retirados activos apuntados hoy."
-          : "No hay retirados activos apuntados ese día.") + `</div></div>`;
+        (recDia
+          ? `Todos los retirados de ${diaElegido === DIA ? "hoy" : "ese día"} ya están reclamados: ` +
+            `míralos en la pestaña <b>Reclamados</b>.`
+          : (diaElegido === DIA
+            ? "Todavía no hay retirados activos apuntados hoy."
+            : "No hay retirados activos apuntados ese día.")) + `</div></div>`;
     if(gestion){
       html += `<div class="ret-totales" id="ret-totales">Total: <b>${cuantos}</b> ` +
         `${cuantos === 1 ? "apunte" : "apuntes"} · <b>${retCantTxt(unidades)}</b> ` +
         `${unidades === 1 ? "unidad" : "unidades"} · <b>${euros(costeVisible)}</b></div>`;
     }
     html += `<p class="ret-nota">` +
+      `La casilla <b>Reclamado</b> abre la ficha y pasa el retirado a la pestaña Reclamados. ` +
       (gestion
-        ? `Los botones <b>Editar</b> y <b>Archivar</b> son de la Jefa y las coordinadoras. ` +
-          `Al archivar, el retirado sale de este listado y se borra su foto. `
-        : "") +
-      `Todo el mundo puede apuntar. Aquí solo salen los retirados activos (los archivados ya no).</p>`;
+        ? `Los botones <b>Editar</b> y <b>Archivar</b> son de la Jefa y las coordinadoras; al archivar, el retirado sale de este listado y se borra su foto. `
+        : `Solo la Jefa y las coordinadoras pueden editar o archivar. `) +
+      `Todo el mundo puede apuntar y reclamar. Aquí solo salen los retirados activos que no se han reclamado todavía ` +
+      `(los reclamados están en su pestaña; los archivados ya no salen).</p>`;
   }
+  if(retAQuitar) html += retQuitarReclamoHtml();
   if(retAArchivar) html += retConfirmarArchivarHtml();
   c.innerHTML = html;
   const s = document.getElementById("sub");
@@ -10621,8 +11601,8 @@ async function entrar(){
   if(bp) bp.hidden = !MODO_PRUEBA;
   /* el nombre de quien entra: antes solo había dos casos y la Jefa
      caía en «Coordinadora». Ahora tiene el suyo. */
-  const COMO_SE_LLAMA = { tienda: "Tienda ", coordinacion: "Coordinadora ", gerencia: "Jefa" };
-  const COMO_SE_LLAMA_PUESTO = { tienda: "Tienda", coordinacion: "Coordinación", gerencia: "Jefa" };
+  const COMO_SE_LLAMA = { tienda: "Tienda ", coordinacion: "Coordinadora ", gerencia: "Jefa", asador: "Asador " };
+  const COMO_SE_LLAMA_PUESTO = { tienda: "Tienda", coordinacion: "Coordinación", gerencia: "Jefa", asador: "Asador" };
   document.getElementById("q-nombre").textContent =
     quien.ini ? quien.ini
     : quien.puesto === "gerencia"
@@ -10745,10 +11725,12 @@ document.addEventListener("keydown", function(ev){
 }, true);
 
 /* arranque */
-const VERSION = "v-2026-12-29-180";   /* perfil Asador en Actividades (Jefa) */
+const VERSION = "v-2026-12-29-181";   /* perfil Asador en Actividades (Jefa) */
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();
+/* los festivos que activan el Asador (app del Asador) */
+festivosAsadorListos = cargarFestivosAsador();
 /* cómo se llama cada uno, para los botones (D-367) */
 (async () => {
   try{
@@ -10757,6 +11739,7 @@ pintarLogin();
     const d = await r.json();
     if(d && d.trabajadores){
       INICIALES = d.trabajadores;
+      if(typeof actualizarGenteNotas === "function") actualizarGenteNotas();
       pintarLogin();
     }
   }catch(e){}
@@ -10771,23 +11754,28 @@ pintarLogin();
     MODO_PRUEBA = !!d.prueba;
     quien = { puesto: d.puesto, numero: d.numero, id: d.id, ini: d.ini || "", prueba: !!d.prueba };
     if(!MODO_PRUEBA){ try { localStorage.setItem("tienda-quien", JSON.stringify(quien)); } catch(e){} }
+    if(festivosAsadorListos) await festivosAsadorListos;
     entrar();
     guardaVista();
   }catch(e){}
 })();
-try{
-  const g = localStorage.getItem("tienda-quien");
-  if(g){
-    const q = JSON.parse(g);
-    /* la Jefa, solo si su semana sigue abierta; si no, se le pide la clave */
-    if(q && q.puesto === "gerencia" && !gerenciaAbierta()){
-      localStorage.removeItem("tienda-quien");
-    } else if(q && q.puesto){
-      selPuesto = q.puesto; selNumero = q.numero;
-      pintarLogin(); quien = q; entrar();
+(async () => {
+  try{
+    const g = localStorage.getItem("tienda-quien");
+    if(g){
+      const q = JSON.parse(g);
+      /* la Jefa, solo si su semana sigue abierta; si no, se le pide la clave */
+      if(q && q.puesto === "gerencia" && !gerenciaAbierta()){
+        localStorage.removeItem("tienda-quien");
+      } else if(q && q.puesto){
+        selPuesto = q.puesto; selNumero = q.numero;
+        if(q.puesto === "asador") selAsadorId = q.id;
+        if(q.puesto === "asador" && festivosAsadorListos) await festivosAsadorListos;
+        pintarLogin(); quien = q; entrar();
+      }
     }
-  }
-}catch(e){}
+  }catch(e){}
+})();
 </script>
 </body>
 </html>

@@ -77,6 +77,12 @@ function leerClaves() {
     return (d && typeof d === 'object') ? d : {};
   } catch (e) { return {}; }
 }
+function guardarClaves(d) {
+  const tmp = F_CLAVES + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(d || {}, null, 1), { encoding: 'utf8', mode: 0o600 });
+  try { fs.chmodSync(tmp, 0o600); } catch (e) {}
+  fs.renameSync(tmp, F_CLAVES);
+}
 /* «s.a.» -> «SA» */
 function normIni(x) {
   return String(x || '').toUpperCase().normalize('NFD').replace(/[^A-Z0-9]/g, '');
@@ -650,6 +656,65 @@ const servidor = http.createServer(async (req, res) => {
     }
     return responderJson(res, 200, { ok: true, trabajadores: salida });
   }
+  /* Altas y contraseñas de l@s asadores/as: solo la Jefa. */
+  if (url.pathname === '/api/trabajadores' && req.method === 'POST') {
+    if (!gerenciaValida(req)) return responderJson(res, 401, { ok: false, error: 'solo Jefa' });
+    try {
+      const d = JSON.parse((await cuerpoDe(req)) || '{}');
+      const claves = leerClaves();
+      const idPedido = String(d.id || '').trim();
+      const ini = String(d.ini || '').trim().slice(0, 40);
+      const clave = String(d.clave || '');
+      if (!ini) return responderJson(res, 400, { ok: false, error: 'falta el nombre' });
+      for (const id of Object.keys(claves)) {
+        if (id === idPedido) continue;
+        if (normIni(claves[id].ini) === normIni(ini)) {
+          return responderJson(res, 400, { ok: false, error: 'ya hay alguien con ese nombre' });
+        }
+      }
+      if (idPedido) {
+        const x = claves[idPedido];
+        if (!x || x.puesto !== 'asador') {
+          return responderJson(res, 400, { ok: false, error: 'ese trabajador no es del Asador' });
+        }
+        x.ini = ini;
+        if (clave) x.pw = clave;
+        guardarClaves(claves);
+        return responderJson(res, 200, { ok: true, id: idPedido,
+          trabajador: { ini: x.ini, puesto: x.puesto, numero: x.numero } });
+      }
+      if (!clave) return responderJson(res, 400, { ok: false, error: 'falta la contraseña' });
+      let numero = 1;
+      for (const id of Object.keys(claves)) {
+        const x = claves[id] || {};
+        if (x.puesto === 'asador') numero = Math.max(numero, (Number(x.numero) || 0) + 1);
+      }
+      /* El id del Asador tiene la forma as1, as2… (como op1, co2, ge1):
+         así el núcleo lo reconoce como persona y puede validar quién apunta. */
+      let id = 'as' + numero;
+      while (claves[id]) { numero++; id = 'as' + numero; }
+      claves[id] = { ini: ini, puesto: 'asador', numero: numero, pw: clave };
+      guardarClaves(claves);
+      return responderJson(res, 200, { ok: true, id: id,
+        trabajador: { ini: ini, puesto: 'asador', numero: numero } });
+    } catch (e) {
+      return responderJson(res, 400, { ok: false, error: e.message || 'no se pudo guardar' });
+    }
+  }
+  if (url.pathname.startsWith('/api/trabajadores/') && req.method === 'DELETE') {
+    if (!gerenciaValida(req)) return responderJson(res, 401, { ok: false, error: 'solo Jefa' });
+    let id = '';
+    try { id = decodeURIComponent(url.pathname.slice('/api/trabajadores/'.length)); }
+    catch (e) { id = ''; }
+    const claves = leerClaves();
+    const x = claves[id];
+    if (!x || x.puesto !== 'asador') {
+      return responderJson(res, 400, { ok: false, error: 'ese trabajador no es del Asador' });
+    }
+    delete claves[id];
+    guardarClaves(claves);
+    return responderJson(res, 200, { ok: true, id: id });
+  }
 
   /* ¿quién está dentro en este dispositivo? (la sesión de la semana) */
   if (url.pathname === '/api/sesion' && req.method === 'GET') {
@@ -695,6 +760,60 @@ const servidor = http.createServer(async (req, res) => {
       return responderJson(res, 200, { ok: true, ...r });
     } catch (e) {
       return responderJson(res, 400, { ok: false, error: e.message || 'reserva no válida' });
+    }
+  }
+
+  /* Festivos que dan de alta la Jefa en la app del Asador. Solo lectura. */
+  if (url.pathname === '/api/asador/festivos' && req.method === 'GET') {
+    try {
+      const senal = (typeof AbortSignal !== 'undefined' && AbortSignal.timeout)
+        ? AbortSignal.timeout(3000) : undefined;
+      const r = await fetch('http://127.0.0.1:8080/api/holidays',
+        senal ? { signal: senal } : undefined);
+      if (!r.ok) return responderJson(res, 502, { ok: false, error: 'el asador no respondió' });
+      const d = await r.json();
+      const festivos = (d.holidays || []).map((h) => ({
+        f: String(h.date || ''), nombre: String(h.name || '')
+      })).filter((h) => /^\d{4}-\d{2}-\d{2}$/.test(h.f));
+      return responderJson(res, 200, { ok: true, festivos: festivos });
+    } catch (e) {
+      return responderJson(res, 502, { ok: false, error: 'no se pudo contactar con el asador' });
+    }
+  }
+
+  /* Entregados del día según Cocina: solo productos y cantidades, sin clientes. */
+  if (url.pathname === '/api/asador/cocina' && req.method === 'GET') {
+    const ses = sesionValida(req);
+    if (!ses && !gerenciaValida(req)) {
+      return responderJson(res, 401, { ok: false, error: 'no autorizado' });
+    }
+    const fecha = String(url.searchParams.get('fecha') || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+      return responderJson(res, 400, { ok: false, error: 'fecha no válida' });
+    }
+    try {
+      const senal = (typeof AbortSignal !== 'undefined' && AbortSignal.timeout)
+        ? AbortSignal.timeout(5000) : undefined;
+      const r = await fetch('http://127.0.0.1:8080/api/kitchen?date=' + encodeURIComponent(fecha),
+        senal ? { signal: senal } : undefined);
+      if (!r.ok) return responderJson(res, 502, { ok: false, error: 'el asador no respondió' });
+      const d = await r.json();
+      const stock = (d.stock || []).filter((s) => s && s.category === 'asador');
+      const idx = {};
+      stock.forEach((s) => {
+        idx[s.product_id] = { nombre: String(s.name || ''), entregados: 0 };
+      });
+      (d.lines || []).forEach((l) => {
+        const p = idx[l.product_id];
+        if (!p) return;
+        if (String(l.order_state || '') === 'ENTREGADO') {
+          p.entregados += Number(l.qty) || 0;
+        }
+      });
+      return responderJson(res, 200, { ok: true, fecha: fecha,
+        productos: stock.map((s) => idx[s.product_id]) });
+    } catch (e) {
+      return responderJson(res, 502, { ok: false, error: 'no se pudo contactar con el asador' });
     }
   }
 
