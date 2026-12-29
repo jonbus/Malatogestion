@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Zuaza · precios</title>
+<style>
+  @page { size: 148.5mm 210mm; margin: 0; }
+  html, body { margin: 0; padding: 0; background: #fff; }
+  body { width: 148.5mm; height: 210mm; overflow: hidden; }
+  .hoja {
+    position: relative; width: 105mm; height: 148.5mm; box-sizing: border-box; transform: scale(1.41421356); transform-origin: top left;
+    background: #fff; color: #000; overflow: hidden;
+    font-family: Georgia, "Times New Roman", serif;
+    text-shadow: 0.42mm 0.55mm 0.25mm rgba(0,0,0,.38);
+  }
+  /* ---- marco doble con esquinas redondeadas, como el cartel de siempre ---- */
+  .marco-ext {
+    position: absolute; left: 4.5mm; top: 4.5mm; right: 4.5mm; bottom: 4.5mm;
+    border: 1.3mm solid #000; border-radius: 7mm;
+  }
+  .marco-int {
+    position: absolute; left: 7.6mm; top: 7.6mm; right: 7.6mm; bottom: 7.6mm;
+    border: 0.35mm solid #000; border-radius: 4.6mm;
+  }
+  /* adorno en las cuatro esquinas */
+  .esq { position: absolute; width: 4.6mm; height: 4.6mm; }
+  .esq i {
+    position: absolute; left: 50%; top: 50%; width: 2.5mm; height: 2.5mm;
+    margin: -1.25mm 0 0 -1.25mm; background: #000; transform: rotate(45deg);
+  }
+  .esq.e1 { left: 12.6mm; top: 12.6mm; }
+  .esq.e2 { right: 12.6mm; top: 12.6mm; }
+  .esq.e3 { left: 12.6mm; bottom: 12.6mm; }
+  .esq.e4 { right: 12.6mm; bottom: 12.6mm; }
+
+  .titulo {
+    position: absolute; left: 0; right: 0; top: 14.5mm; text-align: center;
+    font-size: 12.5mm; font-weight: 700; letter-spacing: 2.6mm;
+    text-indent: 2.6mm; line-height: 1;
+  }
+  .sub {
+    position: absolute; left: 0; right: 0; top: 30.5mm; text-align: center;
+    font-size: 2.6mm; letter-spacing: 1.15mm; text-indent: 1.15mm; font-weight: 700;
+  }
+  .sub::before, .sub::after {
+    content: ""; display: inline-block; width: 13mm; height: 0.35mm;
+    background: #000; vertical-align: middle; margin: 0 2.4mm;
+  }
+
+  .lista {
+    position: absolute; left: 11.5mm; right: 11.5mm; top: 38.5mm; bottom: 20mm;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .fila {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 2mm; border-bottom: 0.25mm dotted #000; padding-bottom: 1.1mm;
+  }
+  .fila:last-child { border-bottom: 0; padding-bottom: 0; }
+  .pan.largo { font-size: 6.9mm; }
+  .precio.largo { font-size: 8.5mm; }
+  .pan {
+    font-size: 7.9mm; font-weight: 700; line-height: 1; white-space: nowrap;
+  }
+  .precio { font-size: 9.1mm; font-weight: 700; line-height: 1; white-space: nowrap; }
+  .precio .cts {
+    font-size: 5.6mm; vertical-align: 0.85mm; margin-left: 0.25mm;
+    text-decoration: none;
+  }
+  .precio .eur { font-size: 7.2mm; margin-left: 0.6mm; }
+
+  .pie {
+    position: absolute; left: 0; right: 0; bottom: 9.2mm; text-align: center;
+    font-size: 2.7mm; letter-spacing: 0.5mm; font-weight: 700;
+  }
+  .pie::before, .pie::after {
+    content: ""; display: inline-block; width: 9mm; height: 0.35mm;
+    background: #000; vertical-align: middle; margin: 0 2mm;
+  }
+</style>
+</head>
+<body>
+<div class="hoja">
+  <div class="marco-ext"></div>
+  <div class="marco-int"></div>
+  <div class="esq e1"><i></i></div>
+  <div class="esq e2"><i></i></div>
+
+  <div class="titulo">ZUAZA</div>
+  <div class="sub">PAN DEL D&Iacute;A</div>
+
+  <div class="lista">
+    <div class="fila"><span class="pan">Casero</span><span class="precio">3<span class="cts">85</span><span class="eur">&euro;</span></span></div>
+    <div class="fila"><span class="pan largo">Barra Casera</span><span class="precio">2<span class="cts">25</span><span class="eur">&euro;</span></span></div>
+    <div class="fila"><span class="pan">Molde</span><span class="precio">3<span class="cts">85</span><span class="eur">&euro;</span></span></div>
+    <div class="fila"><span class="pan">Integral</span><span class="precio">3<span class="cts">45</span><span class="eur">&euro;</span></span></div>
+    <div class="fila"><span class="pan">Cereales</span><span class="precio">3<span class="cts">99</span><span class="eur">&euro;</span></span></div>
+    <div class="fila"><span class="pan">Ma&iacute;z</span><span class="precio">3<span class="cts">99</span><span class="eur">&euro;</span></span></div>
+    <div class="fila"><span class="pan largo">Pasas/Nueces</span><span class="precio">4<span class="cts">85</span><span class="eur">&euro;</span></span></div>
+    <div class="fila"><span class="pan">Txoripan</span><span class="precio">1<span class="cts">95</span><span class="eur">&euro;</span></span></div>
+  </div>
+
+  <div class="pie">TIENDA MALATO</div>
+</div>
+</body>
+</html>
