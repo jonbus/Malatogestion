@@ -161,6 +161,142 @@ FESTIVOS_2026 = [
     "2026-10-12", "2026-11-01", "2026-12-06", "2026-12-08", "2026-12-25",
 ]
 
+# ============================================================== ASADOR
+# Tareas del puesto de fin de semana (Asador). Se editan desde Actividades (Jefa).
+# El sábado y el domingo tienen su lista ordinaria; dentro de En el Asador van
+# los tres bloques. La tarea con resumen=True abre el resumen de Cocina.
+ASADOR = {'inicio': {'sabado': {'titulo': 'Tareas ordinarias de sábado',
+                       'tareas': [{'t': 'Walkie', 'n': '', 'partes': []},
+                                  {'t': 'Tarea Diaria Urgente (+Quitar telarañas dentro y fuera)',
+                                   'n': '',
+                                   'partes': []},
+                                  {'t': 'Frentear leche / Yogures / Fruta / Congelado',
+                                   'n': 'A lo largo del turno',
+                                   'partes': []},
+                                  {'t': 'Preparar relleno pollos', 'n': '', 'partes': []},
+                                  {'t': 'Vaciar cubeta bajo cámara pollos y limpiar fregonas',
+                                   'n': '',
+                                   'partes': []},
+                                  {'t': 'Preparar paquetes gominolas (1 hora)', 'n': '', 'partes': []},
+                                  {'t': 'Limpiar: Freidoras / Filtros Extractor / Azulejos / Bajo Fregadera '
+                                        '/ Detrás del asador / Puertas',
+                                   'n': 'Apuntar lo que se limpia',
+                                   'partes': []},
+                                  {'t': 'Calcular envases para finde y subir: envase+tapa de: pollos, '
+                                        'codillos, 1 ración, patatas 2 raciones. Bolsas camiseta',
+                                   'n': 'TARJETA!!!!!',
+                                   'partes': []},
+                                  {'t': 'Subir Monta', 'n': '', 'partes': []},
+                                  {'t': 'Colocar tienda (MUCHO CUIDADO CON CADUCIDADES)',
+                                   'n': '',
+                                   'partes': []},
+                                  {'t': 'Ordenar almacén (30 min)', 'n': '', 'partes': []},
+                                  {'t': 'Limpiar y recoger la calle (alrededor de la tienda)',
+                                   'n': '',
+                                   'partes': []},
+                                  {'t': 'Reponer bebidas frías (no pegar atrás) (2 cámaras)',
+                                   'n': '',
+                                   'partes': []},
+                                  {'t': 'Poner el walkie a cargar a las 14:30 horas', 'n': '', 'partes': []},
+                                  {'t': 'Tirar cartones (desechos y sin plásticos)',
+                                   'n': 'Contenedor Azul',
+                                   'partes': []},
+                                  {'t': 'Tirar plásticos', 'n': 'Contenedor Amarillo', 'partes': []},
+                                  {'t': 'Tirar basuras', 'n': 'Contenedor gris (restos)', 'partes': []},
+                                  {'t': 'Recoger walkie y guardarlo en su sitio a las 15:00 horas',
+                                   'n': '',
+                                   'partes': []},
+                                  {'t': 'Antes de irnos, comprobar congeladores y cámaras frío',
+                                   'n': 'Cerrados y encendidos',
+                                   'partes': []}]},
+            'domingo': {'titulo': 'Tareas ordinarias de domingo',
+                        'tareas': [{'t': 'Walkie', 'n': '', 'partes': []},
+                                   {'t': 'Tarea Diaria Urgente y Limpiar Fregonas', 'n': '', 'partes': []},
+                                   {'t': 'Subir Monta', 'n': '', 'partes': []},
+                                   {'t': 'Subir Pan', 'n': '', 'partes': []},
+                                   {'t': 'Pintar Bollería', 'n': '', 'partes': []},
+                                   {'t': 'Colocar tienda (MUCHO CUIDADO CON CADUCIDADES)',
+                                    'n': '',
+                                    'partes': []},
+                                   {'t': 'Reponer y/o frentear pan molde (hay 2 expositores)',
+                                    'n': '',
+                                    'partes': []},
+                                   {'t': 'Reponer y/o frentear snacks y paquetería (matutano, grefusa, '
+                                         'tosfrit)',
+                                    'n': '',
+                                    'partes': []},
+                                   {'t': 'Subir Montas y colocar (CUIDADO CADUCIDADES)',
+                                    'n': '',
+                                    'partes': []},
+                                   {'t': 'Reponer bebidas frías (no pegar atrás) (2 cámaras)',
+                                    'n': '',
+                                    'partes': []},
+                                   {'t': 'Vaciar cubeta bajo cámara pollos', 'n': '', 'partes': []},
+                                   {'t': 'Poner el walkie a cargar a las 14:30 horas', 'n': '', 'partes': []},
+                                   {'t': 'Tirar cartones (desechos y sin plásticos)',
+                                    'n': 'Contenedor Azul',
+                                    'partes': []},
+                                   {'t': 'Tirar plásticos', 'n': 'Contenedor Amarillo', 'partes': []},
+                                   {'t': 'Tirar basuras', 'n': 'Contenedor gris (restos)', 'partes': []},
+                                   {'t': 'Recoger walkie y guardarlo en su sitio a las 15:00 horas',
+                                    'n': '',
+                                    'partes': []},
+                                   {'t': 'Antes de irnos, comprobar congeladores y cámaras frío',
+                                    'n': 'Cerrados y encendidos',
+                                    'partes': []}]}},
+ 'enAsador': [{'titulo': 'Inicio de jornada',
+               'tareas': [{'t': 'Desinfectar superficies y bandeja del asador', 'n': '', 'partes': []},
+                          {'t': 'Preparar pollos y codillos', 'n': '', 'partes': []},
+                          {'t': 'Verter botella de 1,5litros de agua', 'n': '', 'partes': []},
+                          {'t': 'Añadir salsa concentrada', 'n': '', 'partes': []},
+                          {'t': 'Apagar cámara frigorífica', 'n': '', 'partes': []},
+                          {'t': 'Abrir gas', 'n': '', 'partes': []},
+                          {'t': 'Encender extractor', 'n': '', 'partes': []},
+                          {'t': 'Encender ventilador (encima cámara)', 'n': '', 'partes': []},
+                          {'t': 'Encender asador (botón rojo + fuegos)', 'n': '', 'partes': []},
+                          {'t': 'Reponer TODOS los envases', 'n': '(**)', 'partes': []},
+                          {'t': 'Reponer ingredientes: relleno, sal, aceite, vinagre, guindillas, mayonesa, '
+                                'ketchup, ajos, brandy, fino,...',
+                           'n': '',
+                           'partes': []},
+                          {'t': 'Guardar el pan encargado', 'n': '', 'partes': []},
+                          {'t': 'Preparar raciones a las 12:00horas',
+                           'n': 'Cambiar enchufes ?????',
+                           'partes': []},
+                          {'t': 'Recontar los pollos y codillos a las 12:00', 'n': '', 'partes': []},
+                          {'t': 'OBLIGATORIO: bañar pollos/codillos cada 30 min máximo',
+                           'n': '',
+                           'partes': []},
+                          {'t': 'Mantener la cocina siempre limpia y recogida', 'n': '', 'partes': []},
+                          {'t': 'Domingo 12,30h congelar y contar pollos frescos en bolsas de 6ud',
+                           'n': '',
+                           'partes': []}]},
+              {'titulo': 'Final de jornada',
+               'tareas': [{'t': 'Fregar todos los utensilios, secar y dejarlos en su sitio',
+                           'n': '',
+                           'partes': []},
+                          {'t': 'Limpiar azulejos de la pared', 'n': '', 'partes': []},
+                          {'t': 'Limpiar mesas nuevas (baldas, patas y RUEDAS)',
+                           'n': 'Con trapo húmedo / alcohol quemar',
+                           'partes': []},
+                          {'t': 'Recoger la cocina (dejarla como se encontró)', 'n': '', 'partes': []},
+                          {'t': 'Apagar asador (fuegos y botón rojo)', 'n': '', 'partes': []},
+                          {'t': 'Cerrar gas', 'n': '', 'partes': []},
+                          {'t': 'Apagar extractor cuando se refresca la cocina', 'n': '', 'partes': []},
+                          {'t': 'Apagar ventilador (encima cámara)', 'n': '', 'partes': []},
+                          {'t': 'Encender cámara frigorífica', 'n': 'Cambiar enchufes ?????', 'partes': []},
+                          {'t': 'Tirar basura y cartones', 'n': '', 'partes': []},
+                          {'t': 'Fregar suelo de cocina con agua y lejía', 'n': '', 'partes': []},
+                          {'t': 'AVISAR AL ENCARGADO PARA QUE DÉ EL VISTO BUENO AL CIERRE',
+                           'n': '',
+                           'partes': []}]},
+              {'titulo': 'Cierre de tienda (14:30)',
+               'tareas': [{'t': 'Poner el walkie a cargar', 'n': 'SIN FALTA', 'partes': []},
+                          {'t': 'Hacer resumen total de ventas', 'n': '', 'resumen': True, 'partes': []},
+                          {'t': 'Recoger walkie y guardarlo en su sitio APAGADO!!!!',
+                           'n': '',
+                           'partes': []}]}]}
+
 DATOS = {
     "tienda": {
         "manana": OP["manana"],
@@ -175,6 +311,7 @@ DATOS = {
         "dia": CO["dia"],
         "cierre": CO["cierre"],
     },
+    "asador": ASADOR,
     "turnos": {
         "tienda": TURNOS_TIENDA,
         "tiendaAncla": TIENDA_ANCLA,
@@ -2084,6 +2221,7 @@ function claveEn(f, k){ return f + "|" + prefijoPuesto() + "|" + k; }
 function hechaEn(f, k){ return !!marcas[claveEn(f, k)]; }
 function clave(k){ return claveEn(fechaSel, k); }
 function hecha(k){ return !!marcas[clave(k)]; }
+function hechaRolEn(f, rol, k){ return !!marcas[f + "|" + rol + "|" + k]; }
 function tocarEn(f, k, valor){
   const c = claveEn(f, k);
   if(valor){ marcas[c] = { q: quien.id, h: new Date().toLocaleTimeString("es-ES",
@@ -10607,7 +10745,7 @@ document.addEventListener("keydown", function(ev){
 }, true);
 
 /* arranque */
-const VERSION = "v-2026-12-28-179";   /* HOY justo encima del bloque de fecha */
+const VERSION = "v-2026-12-29-180";   /* perfil Asador en Actividades (Jefa) */
 try{ document.getElementById("version").textContent = VERSION; }catch(e){}
 
 pintarLogin();
